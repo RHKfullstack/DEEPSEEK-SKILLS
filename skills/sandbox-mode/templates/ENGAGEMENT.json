@@ -1,0 +1,38 @@
+{
+  "schema": "dsh-sandbox-mode/engagement@1",
+  "target": "TARGET",
+  "synthetic": true,
+  "scope": "REPLACE_ME - what is in scope, and what is out",
+  "engagement_started": "REPLACE_ME - ISO 8601 date",
+  "attempts": [
+    {
+      "cmd": "REPLACE_ME - the exact command you ran",
+      "exit": 0,
+      "observed": "REPLACE_ME - the output you saw",
+      "at": "REPLACE_ME - ISO 8601"
+    }
+  ],
+  "claims": [
+    {
+      "what": "REPLACE_ME",
+      "state": "PLANNED",
+      "command": "REPLACE_ME",
+      "exit": 0,
+      "observed": "REPLACE_ME"
+    }
+  ],
+  "blocks": [
+    {
+      "kind": "REPLACE_ME - 429, 403/WAF, captcha, geo, auth",
+      "layer": "REPLACE_ME - what you tried",
+      "next": "REPLACE_ME - the next rung of the ladder"
+    }
+  ],
+  "source_probes": [
+    {
+      "url": "REPLACE_ME - a url you actually probed",
+      "status": 200,
+      "at": "REPLACE_ME - ISO 8601"
+    }
+  ]
+}

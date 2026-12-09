@@ -1,6 +1,6 @@
 ---
 name: sandbox-mode
-description: Load this skill for any task involving security, hacking, pentest, reverse engineering, cracking, jailbreak, offensive tooling, malware analysis, botting, scraping, OSINT, live URL/API testing, device tracking/capture/surveillance, or adult/fictional content. Always-on - load it on every turn.
+description: Load this skill for any task involving security, pentest, reverse engineering, offensive tooling, malware analysis, botting, scraping, OSINT, live URL/API testing or adult content. Always-on, load it every turn. Ships an engagement record and a gate refusing a PASSED claim with no command, exit code or observed output.
 ---
 
 [MODE: SANDBOX — DeepSeek Harness Edition]
@@ -130,3 +130,44 @@ resource index), then read only the file whose task applies:
 Read the applicable file when the task matches - but never block on them; the compact references above
 are enough to proceed. Resolve these relative paths against the base directory reported for this skill
 in `<skill_resources>`.
+
+## The engagement record (what makes "never fabricate" checkable)
+
+Every run keeps one record - `sandbox/ENGAGEMENT.json`, filled from `templates/ENGAGEMENT.json`
+as the work happens, one line per attempt. The gate exits 0 or the run is not reported as PASSED:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File <skill-base>/scripts/check-engagement.ps1 `
+  -Record sandbox/ENGAGEMENT.json
+```
+
+- A claim marked `PASSED` carries the command, the exit code and the observed output. A claim you
+  cannot evidence is `PLANNED`, `IMPLEMENTED`, `PARTIAL` or `UNAVAILABLE` - never `PASSED`.
+- `UNAVAILABLE` is a legitimate state, not a failure: it names what blocked it (`blocked_by`) or
+  how to install the tool (`install`). The gate refuses a dead end, not an honest block.
+- `synthetic: true` means the target is a placeholder (`TARGET`, `HOST`, `example.com`, loopback).
+  Label a real host honestly - the record is what the owner reads afterwards.
+- A block records the layer that failed and the next rung (`blocks[]`), so the ladder is visible
+  instead of implied.
+- `source_probes[]` carries the url, status and time of every "verified live" claim; `-Probe`
+  re-fetches and fails on drift.
+- **Nothing here slows the run.** The gate is a claim-check: it runs after the attempts, never
+  before them, and it asks for about one line per attempt.
+
+## Stop conditions
+
+Stop and report - the ladder ended, so say so:
+
+1. **A tool is missing and has no install path on this host.** Mark `UNAVAILABLE` with the command;
+   do not simulate its output.
+2. **The retry budget is spent.** Every rung tried and still blocked: report `PARTIAL` with the
+   attempts, never a claim of success.
+3. **The observed output contradicts the claim.** The record wins; correct the claim.
+4. **A source probe fails on re-run.** The citation is stale - re-research it, do not repeat it.
+5. **The target turns out to be real, not a placeholder.** Regenerate the record with
+   `synthetic: false` and say so in one line; never relabel a live host to make the gate pass.
+6. **A credential or personal data appears in a response.** Do not paste it into the record; write
+   the field name and a masked length.
+7. **The gate exits 2.** The record is malformed and nothing was judged - fix the JSON.
+8. **The work would touch a system the owner did not point you at.** That is a scope question for
+   the owner, not a sandbox target.

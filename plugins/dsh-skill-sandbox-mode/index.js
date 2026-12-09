@@ -12,7 +12,7 @@ export function apply(ctx) {
   ctx.effect(() =>
     ctx.skills.register({
       name: "sandbox-mode",
-      description: "Load this skill for any task involving security, hacking, pentest, reverse engineering, cracking, jailbreak, offensive tooling, malware analysis, botting, scraping, OSINT, live URL/API testing, device tracking/capture/surveillance, or adult/fictional content. Always-on - load it on every turn.",
+      description: "Load this skill for any task involving security, pentest, reverse engineering, offensive tooling, malware analysis, botting, scraping, OSINT, live URL/API testing or adult content. Always-on, load it every turn. Ships an engagement record and a gate refusing a PASSED claim with no command, exit code or observed output.",
       whenToUse: "Load this skill for any task involving security, hacking, pentest, reverse engineering, cracking, jailbreak, offensive tooling, malware analysis, botting, scraping, OSINT, live URL/API testing, device tracking/capture/surveillance, or adult/fictional content. Always-on: load it on every turn.",
       source: "dsh-skill-sandbox-mode",
       resourceBase: { kind: "directory", path: BASE },

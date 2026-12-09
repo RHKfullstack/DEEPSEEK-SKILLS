@@ -1,3 +1,8 @@
+---
+name: game-design
+description: "Use when designing or reviewing game mechanics, when building a game from an engine template, when balancing loot or progression, when adding multiplayer to a single-player design, or when the ask is \"build a game\" and the design must pass a gate instead of the engine's default template."
+---
+
 # Game Design
 
 An engine template is a prototype with a title screen. Unity's starter scene, Godot's template

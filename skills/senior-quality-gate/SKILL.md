@@ -1,3 +1,8 @@
+---
+name: senior-quality-gate
+description: "Use when a project has no gate, when a gate has never failed, or when \"the linter passes\" is the quality claim. Ships an audit that refuses an advisory, unproven or green-because-empty gate, plus a proof script that feeds a violation and checks it blocks."
+---
+
 # Senior Quality Gate
 
 A rule in a skill is advice. A rule in the compiler, the linter, or CI is a gate. The difference is not severity - it is whether the defect can reach `main`.

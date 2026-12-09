@@ -1,3 +1,8 @@
+---
+name: icon-design
+description: Use when a product needs its own icons, when emoji or a mixed library stands in for an icon system, when icons look muddy at 16px, or when a set needs outline/solid/duotone/mono variants. Build one 24px family and prove it with the bundled gate - exit 0 or it does not ship.
+---
+
 # Icon Design
 
 An icon is a drawing constrained to a grid. A set is one drawing system applied many times — and the

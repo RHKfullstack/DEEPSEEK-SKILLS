@@ -1,3 +1,8 @@
+---
+name: casino-game-math
+description: "Use when building or reviewing a slot, crash, dice, roulette or card game, or a client asks for \"95% RTP\". Ships a math gate - ordered reel strips, exact enumeration with the cap applied, n from the model's own sigma, exit 1 on any number it cannot recompute."
+---
+
 # Casino Game Math
 
 RTP is not a number you declare. It is a **property of an ordered model**, and it is proved by

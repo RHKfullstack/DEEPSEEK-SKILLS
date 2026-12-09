@@ -1,3 +1,8 @@
+---
+name: senior-threat-model
+description: Use when designing or changing a trust boundary - auth, payment, upload, tenancy, external API - or when asked to threat model. Ships one committed THREAT-MODEL and a checker that refuses an asset with no value, a control with no owner and a boundary nothing crosses.
+---
+
 # Senior Threat Model
 
 Produce a threat model that changes a design decision, not a document. The deliverable is one

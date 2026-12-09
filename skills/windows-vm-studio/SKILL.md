@@ -1,3 +1,8 @@
+---
+name: windows-vm-studio
+description: Use when repeated clean captures of real Windows are needed, when the host must never be touched, or when a capture must be re-shootable. Ships a capture record checked against the file - measured image, its hash, a snapshot, and a guest with no owner data.
+---
+
 # Windows VM Studio
 
 **A take does not exist until `Test-CaptureRecord.ps1` exits 0.** The VM is only how you get a clean,

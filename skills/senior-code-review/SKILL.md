@@ -1,3 +1,8 @@
+---
+name: senior-code-review
+description: "Use when reviewing or approving a pull request, patch or local diff, or writing review comments before a change lands. Ships a review-record gate - every finding carries file:line, severity and a falsifier, and an approving verdict over a blocking finding is refused."
+---
+
 # Senior Code Review
 
 Judge a change before it lands, and leave a record that can be re-checked by someone who was not in the

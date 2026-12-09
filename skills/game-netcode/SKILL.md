@@ -1,3 +1,8 @@
+---
+name: game-netcode
+description: Use when adding multiplayer, when players report rubber-banding or hits that did not register, or when the client is trusted with damage, loot or currency. Ships a machine-checked authority table; a client-owned reward path fails even when marked cosmetic.
+---
+
 # Game Netcode
 
 The network is a design constraint, not a feature added after the gameplay works. This skill does

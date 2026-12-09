@@ -1,3 +1,8 @@
+---
+name: game-client-3d
+description: Use when implementing 3D rendering, importing models, lighting or shadows, or debugging 3D frame drops. Ships a render profile gate over draw calls, triangles, texture memory and LOD chains that exits 1 on an unfilled or out-of-budget profile.
+---
+
 
 # Game Client 3D
 

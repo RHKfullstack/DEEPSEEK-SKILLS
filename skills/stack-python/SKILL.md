@@ -1,3 +1,8 @@
+---
+name: stack-python
+description: Use when the target is a Python project, or when a Python command must be reported as evidence. Ships a required evidence sheet whose gate refuses a row claiming a run with no exit code, no quoted output, or output that is not in the log behind it.
+---
+
 # Stack Python
 
 Load with `stack-index` and the senior-* skill whose phase you are in. This adapter supplies the

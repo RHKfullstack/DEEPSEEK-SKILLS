@@ -85,15 +85,20 @@ for (const name of folderSkills) {
 }
 
 // ---- 2. plugin payloads -----------------------------------------------------
-const seniorDir = join(ROOT, "plugins", "dsh-senior-engineering-skills", "skills");
-const seniorSkills = existsSync(seniorDir) ? readdirSync(seniorDir).filter((f) => f.endsWith(".md")).map((f) => f.replace(/\.md$/, "")) : [];
-if (seniorSkills.length !== 11) errors.push(`E3 senior plugin: expected 11 skill files, found ${seniorSkills.length}`);
+// The pack is one plugin per skill, so the eleven senior audits are folders under skills/ and the
+// always-on prompts live inside the policy plugins that own them. The old two-bundle layout is gone.
+const seniorSkills = readdirSync(join(ROOT, "skills"), { withFileTypes: true })
+  .filter((e) => e.isDirectory() && e.name.startsWith("senior-"))
+  .map((e) => e.name);
+if (seniorSkills.length !== 18) errors.push(`E3 senior skills: expected 18 folders under skills/, found ${seniorSkills.length}`);
 
 const coreFiles = ["sandbox-mode", "plannable", "organizer"];
-const coreDir = join(ROOT, "plugins", "dsh-deepseek-harness-skills");
+const promptRoots = readdirSync(join(ROOT, "plugins"), { withFileTypes: true })
+  .filter((e) => e.isDirectory())
+  .map((e) => join(ROOT, "plugins", e.name, "prompts"));
 for (const f of coreFiles) {
-  const p = join(coreDir, "prompts", `${f}.md`);
-  if (!existsSync(p)) errors.push(`E4 core: missing prompts/${f}.md`);
+  const found = existsSync(join(ROOT, "skills", f, "SKILL.md"));
+  if (!found) errors.push(`E4 core: skills/${f}/SKILL.md is missing`);
 }
 
 // ---- 3. the root bundle -----------------------------------------------------
@@ -114,7 +119,7 @@ const counts = {
   senior: seniorSkills.length,
   core: coreFiles.length,
 };
-const total = counts.folder + counts.senior + counts.core;
+const total = counts.folder + counts.core; // senior-* folders are part of `folder`
 
 const readmes = ["README.md", "INSTALL.md"].filter((f) => existsSync(join(ROOT, f)));
 for (const f of readmes) {

@@ -1,3 +1,8 @@
+---
+name: stack-index
+description: Use when a senior-* skill needs a concrete command for a stack that is not Laravel/PHP or Python, or when a language has no adapter - detect the stack from a real manifest and refuse unrun, uninstalled or unverified commands as gates.
+---
+
 # Stack Index
 
 One job: detect the stack from a file that exists, then write a **route** in which every gate carries a

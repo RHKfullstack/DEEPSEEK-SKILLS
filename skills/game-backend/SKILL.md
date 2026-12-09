@@ -1,3 +1,8 @@
+---
+name: game-backend
+description: Use when building a game server, adding accounts or a shop, or reviewing a backend that will hold player value. Ships an exported state package whose idempotency keys, mutation chains, audit joins and save versions a checker must accept.
+---
+
 
 # Game Backend
 

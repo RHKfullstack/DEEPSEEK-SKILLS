@@ -1,3 +1,8 @@
+---
+name: senior-architecture-review
+description: Use when reviewing a design, RFC or ADR, when a change crosses a service or module boundary, or when choosing between designs. Produces a review record and one ADR per decision, with costed rejected options, locators on every claim, data ownership, failure isolation and stop conditions.
+---
+
 # Senior Architecture Review
 
 Produce a **review record** and one **ADR per significant decision** for a design, an RFC, an ADR under

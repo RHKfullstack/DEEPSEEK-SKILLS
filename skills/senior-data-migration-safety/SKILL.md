@@ -1,3 +1,8 @@
+---
+name: senior-data-migration-safety
+description: Use for any schema migration, backfill, index build, column drop or type change, and when a migration must run without downtime or be rolled back. Ships a gate that classifies each statement from its SQL and refuses an unmeasured lock.
+---
+
 # Senior Data Migration Safety
 
 Classify the change from its SQL, measure it on production-sized data, prove the ordering and the

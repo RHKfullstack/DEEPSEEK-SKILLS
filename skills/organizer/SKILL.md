@@ -1,3 +1,8 @@
+---
+name: organizer
+description: Use whenever work creates files, and before any cleanup, handover or disk-pressure complaint. Always-on - load it on every turn. Ships a workspace gate over one artifact sink, a classified manifest, a deletion plan and its undo journal, with a named disposition per backup.
+---
+
 [ORGANIZER — DeepSeek Harness Edition]
 
 Pinned, always-on workspace hygiene for agent work: one artifact sink, one class per artifact, one

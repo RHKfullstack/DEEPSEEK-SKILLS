@@ -1,3 +1,8 @@
+---
+name: senior-app-security
+description: Use on any change touching auth, permissions, uploads, user input or rendered HTML, and before shipping a login, endpoint or multi-tenant query. Ships a 27-check scanner whose five blocker classes an artifact cannot clear; only a code fix closes them.
+---
+
 # Senior Application Security
 
 Application security is not the infrastructure hardening skill. This one asks a narrower, answerable question: **can a request from the wrong user read or change data it should not, and can attacker-controlled input execute?** It answers with an artifact a script re-checks, not with a paragraph.

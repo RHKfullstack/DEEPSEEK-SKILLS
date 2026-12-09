@@ -1,3 +1,8 @@
+---
+name: client-code-intake
+description: Use when a client hands over a repository or archive to modify, rebrand or port, before quoting the work. Ships a hashed rights instrument, a warranty and indemnity clause, and a PROVENANCE record the gate refuses until the holder is named inside it.
+---
+
 # Client Code Intake
 
 A client-supplied repository is not just code. It is an asset with a chain of title, and the

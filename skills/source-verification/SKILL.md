@@ -1,3 +1,8 @@
+---
+name: source-verification
+description: Use when choosing a library or tool, when citing a version, flag or API, when a package arrives outside a registry, when comparing two tools, or whenever a claim is about to be repeated without observation - run the command, record the exit code, output and fetch status in a citation record, and let the gate check it.
+---
+
 # Source Verification
 
 **A README is a claim. A blog post is a claim. A model's memory is a claim with better manners.**

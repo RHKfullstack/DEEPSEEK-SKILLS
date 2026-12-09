@@ -1,3 +1,8 @@
+---
+name: senior-release-gate
+description: Use before a deploy, launch, migration or production change, or when asked whether something is ready to ship. Ships a release record with 17 fixed items that refuses a GO carrying an unproven line, a missing rollback artifact or an unnamed decider.
+---
+
 # Senior Release Gate
 
 Decide, on evidence already recorded, whether one specific artifact may go to production: every gate

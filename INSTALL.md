@@ -1,5 +1,7 @@
 # Install
 
+Installed size: **53 packages** — 50 skills and 3 policy plugins, one package each.
+
 Two independent install paths. You can use either one alone.
 
 ## 1. User-level skills (no install, no restart)

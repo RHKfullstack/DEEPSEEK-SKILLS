@@ -1,3 +1,8 @@
+---
+name: senior-code-craft
+description: Use when writing or restructuring code, when a file has grown confusing, or before reporting an implementation complete. Ships a craft gate that rejects undeclared files, duplicate owner sentences, magic numbers, restating comments, orphan TODOs and half-done renames.
+---
+
 # Senior Code Craft
 
 Code is read far more often than it is written, and the reader arrives with **no memory of what you were thinking**. This skill owns the layout that makes the code obvious, and it ships a gate that refuses the residue a reader trips over.

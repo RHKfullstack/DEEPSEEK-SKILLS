@@ -1,3 +1,8 @@
+---
+name: senior-database-design
+description: Use when creating a table, reviewing a model or migration for design, or when a slow query traces to the wrong index. Ships a decision record and 22 cross-checks that refuse an index with no query, a default length and a soft-delete marker inside a unique key.
+---
+
 # Senior Database Design
 
 `senior-data-migration-safety` answers **"is this change safe to apply"**. This skill answers a different

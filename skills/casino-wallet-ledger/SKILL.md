@@ -1,3 +1,8 @@
+---
+name: casino-wallet-ledger
+description: Use when building a wallet, player balance, deposit or withdrawal flow, a bonus engine, or when balances must be explainable to a regulator or an auditor. Build a verifiable double-entry wallet - an exported evidence package, a withdrawal state machine and daily reconciliation that must balance.
+---
+
 
 # Casino Wallet and Ledger
 

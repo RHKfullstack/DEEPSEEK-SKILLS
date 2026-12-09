@@ -1,3 +1,8 @@
+---
+name: senior-work-audit
+description: Use when asked to audit, review or sweep work that already exists - a branch, a diff, a service or a whole repository. Re-runs every gate the work claims green, varies its invocation to catch a false pass, and returns a report the checker accepts.
+---
+
 # Senior Work Audit
 
 Audit one unit of work that already exists — a branch, a diff, a service, a package or a whole repository — and return a verdict a stranger can re-derive from your command log: what is wrong, ranked by exploitability and blast radius, each finding carrying a locator, an observation, an impact and a severity another auditor can check.

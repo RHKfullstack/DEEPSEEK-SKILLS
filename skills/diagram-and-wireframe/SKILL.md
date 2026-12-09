@@ -1,3 +1,8 @@
+---
+name: diagram-and-wireframe
+description: Use when explaining how something works, agreeing a flow before building it, or drawing a wireframe before UI code. Ships a diagram gate - one stated question per diagram, labelled edges, a node ceiling and a wireframe that carries its empty, loading and error states.
+---
+
 # Diagram and Wireframe
 
 A diagram exists to **settle one question**. Not to decorate a doc, not to show you can draw — to

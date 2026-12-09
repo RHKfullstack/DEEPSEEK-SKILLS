@@ -1,3 +1,8 @@
+---
+name: ad-video-engineering
+description: "Use when someone asks for a promo, demo, ad, tutorial or \"how to use\" video of an app or website, when the video must look professionally directed instead of a raw screen recording, when words and picture must land together, and when \"just record the screen\" would ship mediocrity."
+---
+
 # Ad Video Engineering
 
 A video is a file produced by a pipeline, and every defect in it is a pipeline defect. Nothing

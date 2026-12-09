@@ -1,3 +1,8 @@
+---
+name: senior-background-jobs
+description: Use when a Laravel job, listener, broadcast, command, cron task or failed_jobs policy is added or reviewed. Requires a JOB-INVENTORY that the checker accepts at exit 0 under --signoff, refusing a money retry with no idempotency.
+---
+
 # Senior Background Jobs
 
 Review Laravel's asynchronous half as an **artifact, not a narrative**: one machine-checked

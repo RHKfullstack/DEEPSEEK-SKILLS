@@ -1,12 +1,14 @@
 # DeepSeek Skills
 
+Installed size: **53 packages** — 50 skills and 3 policy plugins, one package each.
+
 A working pack of [DeepSeek Harness](https://deepseek-harness.github.io/) skills: one design family that covers web, desktop, mobile, print, slides and social, and one engineering family that audits code, queues, security, migrations, performance and releases.
 
-Every skill is a **claim-check procedure**, not an essay. Each phase ends in a named artifact, and a check that was not executed is labelled `PLANNED` or `UNAVAILABLE` â€” never `PASSED`.
+Every skill is a **claim-check procedure**, not an essay. Each phase ends in a named artifact, and a check that was not executed is labelled `PLANNED` or `UNAVAILABLE` - never `PASSED`.
 
 ## Proof
 
-Built with these skills in a separate session: a footwear storefront (React + Vite + Tailwind), screenshotted from a live dev server at `1440px` and `390px`. No retouching â€” these are direct `.screenshot()` output from the same run that produced the measurements below.
+Built with these skills in a separate session: a footwear storefront (React + Vite + Tailwind), screenshotted from a live dev server at `1440px` and `390px`. No retouching - these are direct `.screenshot()` output from the same run that produced the measurements below.
 
 ![Storefront, desktop 1440x900](assets/proof/tread-desktop-1440.png)
 
@@ -21,34 +23,34 @@ Built with these skills in a separate session: a footwear storefront (React + Vi
 | Console | 3 messages, **0 errors, 0 warnings** |
 | Horizontal scroll at `390px` | none (`scrollWidth 375` against `innerWidth 390`) |
 | Tap targets | `44px` minimum on the visible controls |
-| Typography | Instrument Serif display, one accent (rust) on cream, â‰¤4 sizes above the fold |
+| Typography | Instrument Serif display, one accent (rust) on cream, - ¤4 sizes above the fold |
 | States | filter chips, sort select, `NEW`/`LIMITED` badges, cart count |
 
-**What this does not prove.** A screenshot proves the *rendered frontend*. It does not prove the backend behind it â€” no API, database, or auth path was audited in that run. That claim needs `senior-app-security` + `senior-background-jobs` + `stack-php-mysql` against the actual code, with commands and output, not an image.
+**What this does not prove.** A screenshot proves the *rendered frontend*. It does not prove the backend behind it - no API, database, or auth path was audited in that run. That claim needs `senior-app-security` + `senior-background-jobs` + `stack-php-mysql` against the actual code, with commands and output, not an image.
 
 ## Structure
 
 ```
-dsh-deepseek-skills/                      installable DSH bundle â€” this repository root
-â”œâ”€â”€ package.json                          dsh.bundle.patch -> cordis.patch.yml
-â”œâ”€â”€ cordis.patch.yml                      inserts this package into the profile
-â”œâ”€â”€ index.js                              composes the two plugins and the folder skills
-â”‚
+dsh-deepseek-skills/ installable DSH bundle - this repository root
+ - package.json dsh.bundle.patch -> cordis.patch.yml
+ - cordis.patch.yml inserts this package into the profile
+ - index.js composes the two plugins and the folder skills
+ - 
 skills/                                   folder skills, registered by index.js
-â”œâ”€â”€ creative-designer/                     universal design method + per-medium constraints
-â”œâ”€â”€ ui-design/                             web visual craft: tokens, 8 states, screenshot loop
-â”œâ”€â”€ senior-frontend-engineering/           React correctness, WCAG 2.2 AA, CWV, Playwright
-â”œâ”€â”€ stack-index/                           any language -> its executable command set
-â”œâ”€â”€ stack-python/                          Python command set with a verification log
-â”œâ”€â”€ stack-php-mysql/                       Laravel/PHP + MySQL + Redis + Windows commands
-â”œâ”€â”€ senior-app-security/                   authz/IDOR, mass assignment, XSS, CSRF, CSP
-â”œâ”€â”€ senior-background-jobs/                queues, Horizon, retries, failed_jobs, cron
-â”œâ”€â”€ senior-production-defaults/            never ship the scaffold: build-time defaults
-â””â”€â”€ context-handoff/                       the rolling HANDOFF.md checkpoint and the resume protocol
+ - creative-designer/ universal design method + per-medium constraints
+ - ui-design/ web visual craft: tokens, 8 states, screenshot loop
+ - senior-frontend-engineering/ React correctness, WCAG 2.2 AA, CWV, Playwright
+ - stack-index/ any language -> its executable command set
+ - stack-python/ Python command set with a verification log
+ - stack-php-mysql/ Laravel/PHP + MySQL + Redis + Windows commands
+ - senior-app-security/ authz/IDOR, mass assignment, XSS, CSRF, CSP
+ - senior-background-jobs/ queues, Horizon, retries, failed_jobs, cron
+ - senior-production-defaults/ never ship the scaffold: build-time defaults
+ - context-handoff/ the rolling HANDOFF.md checkpoint and the resume protocol
 
 plugins/                                  the two original plugin packages
-â”œâ”€â”€ dsh-deepseek-harness-skills/           sandbox-mode, plannable, organizer (+ prompts, references, tools)
-â””â”€â”€ dsh-senior-engineering-skills/         11 senior-* audit skills (+ prompts, tools)
+ - dsh-deepseek-harness-skills/ sandbox-mode, plannable, organizer (+ prompts, references, tools)
+ - dsh-senior-engineering-skills/ 11 senior-* audit skills (+ prompts, tools)
 ```
 
 ## The design family
@@ -66,7 +68,7 @@ plugins/                                  the two original plugin packages
 | Skill | Covers |
 |---|---|
 | `senior-code-review` | Correctness, failure behaviour, concurrency, security, tests, interface compatibility |
-| `senior-work-audit` | Claim â†’ ground truth â†’ execution â†’ diff audit â†’ verdict |
+| `senior-work-audit` | Claim - ground truth - execution - diff audit - verdict |
 | `senior-test-adequacy` | Revert-falsification, diff coverage, mutation survival, determinism |
 | `senior-data-migration-safety` | Expand/contract ordering, lock impact, backfill, restore drill |
 | `senior-performance-audit` | Baseline, USE, profiling, query plans, overload/soak, re-measurement |
@@ -87,14 +89,14 @@ The engineering skills are stack-neutral, which is how they end up citing Postgr
 
 | Skill | Covers |
 |---|---|
-| `context-handoff` | The rolling checkpoint: `HANDOFF.md` refreshed as the work advances, the eleven sections a new session needs, the resume protocol that continues from the file instead of re-planning, and the rule that a finished job gets its content **replaced**, not updated. No context percentage anywhere â€” the trigger is an event, so a 128k window and a 1M window follow the same rule. |
+| `context-handoff` | The rolling checkpoint: `HANDOFF.md` refreshed as the work advances, the eleven sections a new session needs, the resume protocol that continues from the file instead of re-planning, and the rule that a finished job gets its content **replaced**, not updated. No context percentage anywhere - the trigger is an event, so a 128k window and a 1M window follow the same rule. |
 | `lead-delegation` | The Lead commands, the agents implement: what the Lead keeps and what it hands over, the six-field brief a worker needs (it shares none of your conversation), disjoint write scopes, an audit run by someone who did not write the code, and a return path that keeps dumps out of the Lead's context. |
 | `icon-design` | An icon set that reads as one family: the 24px grid, six primitives, named layers so a part can move, four treatments from one drawing (outline, solid, duotone, glass), motion authored per icon, and the model-independent path for a model that cannot draw curves. |
 | `motion-and-video` | Motion and video with a tool that exists here: transform/opacity only, the 120/200/320 timings, reduced motion, and the ffmpeg recipes for cut, crossfade, caption, GIF and screen capture - with the list of tools this machine does not have. |
 | `source-verification` | A tool is good when it ran here: the six-rung source ladder, registry metadata and hash match before an install, the smallest real run plus a boundary case, a measure instead of an adjective, and a dated record of what each source proves. |
 | `encoding-hygiene` | Mojibake as silent corruption: the three ways text rots (cp1252 round trip, UTF-16 where UTF-8 was expected, a BOM that hides frontmatter), writing UTF-8 without a BOM on every surface, detecting by bytes because an ANSI console shows a correct em dash and a corrupted one identically, targeted repair instead of a destructive round trip, and a gate that fails the build. |
 
-Four always-on policy sections ship with the plugin, and the newest is `deepseek-harness:handoff-policy` â€” the checkpoint rules that hold even when the skill body has not been loaded. The split is deliberate: `organizer` decides **where** the file lives, `plannable` owns the parts and the evidence, `project-quality-chain` owns the completion claim, the scale policy decides **when** a job escalates to a team while `lead-delegation` decides **how** the Lead runs it, and `context-handoff` owns **only** the transfer document.
+Four always-on policy sections ship with the plugin, and the newest is `deepseek-harness:handoff-policy` - the checkpoint rules that hold even when the skill body has not been loaded. The split is deliberate: `organizer` decides **where** the file lives, `plannable` owns the parts and the evidence, `project-quality-chain` owns the completion claim, the scale policy decides **when** a job escalates to a team while `lead-delegation` decides **how** the Lead runs it, and `context-handoff` owns **only** the transfer document.
 
 Two gates protect the catalog from drift, and both run in CI: `scripts/validate-skills.mjs` (frontmatter, counts asserted by the docs, citations resolve) and `scripts/check-duplicates.mjs` (no duplicate name, description, body, heading or line, and no two skills more than 30% similar by 8-word shingles).
 
@@ -106,7 +108,7 @@ Two gates protect the catalog from drift, and both run in CI: `scripts/validate-
 
 ## Install
 
-### As a DSH plugin â€” one step
+### As a DSH plugin - one step
 
 Point the DSH plugin installer at the repository URL:
 
@@ -114,15 +116,15 @@ Point the DSH plugin installer at the repository URL:
 https://github.com/RHKfullstack/DEEPSEEK-SKILLS.git
 ```
 
-The repository root is itself a bundle (`package.json` â†’ `dsh.bundle.patch` â†’ `cordis.patch.yml`), and `index.js` composes:
+The repository root is itself a bundle (`package.json` - `dsh.bundle.patch` - `cordis.patch.yml`), and `index.js` composes:
 
-- `sandbox-mode`, `plannable`, `organizer` â€” with their policy sections and `references/`
-- the eleven `senior-*` audits â€” with the senior policy section
+- `sandbox-mode`, `plannable`, `organizer` - with their policy sections and `references/`
+- the eleven `senior-*` audits - with the senior policy section
 - the thirty-four folder skills under `skills/`
 
-50 skills in one install. The harness plugin injects four policy sections (`skills-policy` at 150, `handoff-policy` at 165, `organizer-policy` at 170, `scale-policy` before the Agent Teams section) and the senior plugin injects its own senior-engineering policy at 160 â€” five sections in total across the two plugins. No sub-package paths, no second install.
+50 skills in one install. The harness plugin injects four policy sections (`skills-policy` at 150, `handoff-policy` at 165, `organizer-policy` at 170, `scale-policy` before the Agent Teams section) and the senior plugin injects its own senior-engineering policy at 160 - five sections in total across the two plugins. No sub-package paths, no second install.
 
-> **Fixed in 1.1.0.** Earlier commits failed with *"This package declares no bundle, so it cannot be managed as a plugin"* â€” the root had no `package.json`, so the installer had nothing to mount.
+> **Fixed in 1.1.0.** Earlier commits failed with *"This package declares no bundle, so it cannot be managed as a plugin"* - the root had no `package.json`, so the installer had nothing to mount.
 
 ### As folder skills only
 

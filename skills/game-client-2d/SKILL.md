@@ -1,3 +1,8 @@
+---
+name: game-client-2d
+description: Use when implementing 2D movement, animation, tilemaps, camera or input in a game, or when a 2D prototype must become a shipped client. Seven checked JSON artifacts - frame budget, state machine, atlas, camera, input map, buffer proof, tilemap - and a gate that refuses default work.
+---
+
 
 # Game Client 2D
 

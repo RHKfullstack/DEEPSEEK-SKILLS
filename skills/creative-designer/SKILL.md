@@ -1,3 +1,8 @@
+---
+name: creative-designer
+description: Use when the ask is to design, art-direct or critique visual work outside the browser - print, PDF, slides, social, desktop or mobile screens. Ships a design record gate that reads real PNG bytes, computes WCAG contrast and effective print dpi, and exits 1 on a copied template.
+---
+
 # Creative Designer
 
 Design is a decision system, not a decoration pass. This skill is that method for every medium

@@ -1,3 +1,8 @@
+---
+name: senior-performance-audit
+description: Use when something is slow or expensive, before and after an optimisation, or when a performance claim needs a number. Ships a record the checker rejects when there is no before number, the runs drift in environment, or the claimed gain exceeds what the profile can attribute.
+---
+
 # Senior Performance Audit
 
 Measure before changing, find the resource that is actually saturated rather than the one you suspect, and prove the change with the same command that produced the baseline — then prove what it cost elsewhere. A performance claim here is not a paragraph: it is a record file that a checker either accepts or rejects, and it is rejected when the before number is missing, when the two runs were made with different commands or in different environments, when the load generator was busier than the target, when the claim is stated as an average, when the promised gain exceeds what the profile can account for, or when nothing was measured to catch a regression.

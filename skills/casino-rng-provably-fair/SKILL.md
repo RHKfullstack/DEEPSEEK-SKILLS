@@ -1,3 +1,8 @@
+---
+name: casino-rng-provably-fair
+description: Use when a game claims provable fairness, when replacing Math.random with a crypto source, or when a player disputes an outcome. Ships a byte-exact commit-reveal derivation, an offline verifier and test vectors, and exits 1 on a broken commitment.
+---
+
 # Casino RNG and Provable Fairness
 
 A fairness claim is worth what a third party can recompute. This skill ships the

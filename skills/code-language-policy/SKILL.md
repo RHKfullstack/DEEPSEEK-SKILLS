@@ -1,3 +1,8 @@
+---
+name: code-language-policy
+description: Use whenever code is written or committed in a repo whose owner speaks another language, or comments and identifiers drift out of English. Ships a language gate (CLP001-900) that exits 2 rather than pass while the declared language is still a placeholder.
+---
+
 # Code Language Policy
 
 **The conversation has one language; the code has another.** The owner may speak Bisaya and still need

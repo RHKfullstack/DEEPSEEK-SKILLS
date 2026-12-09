@@ -1,3 +1,8 @@
+---
+name: senior-production-defaults
+description: Use when implementing, generating or scaffolding a controller, service, model, endpoint, component, hook or form, and before reporting any feature built - stops tutorial-grade framework defaults from shipping by scanning the tree and refusing to pass without a filled report.
+---
+
 # Senior Production Defaults
 
 A framework default is a starting point, not a decision. `make:controller`, a generator, a tutorial

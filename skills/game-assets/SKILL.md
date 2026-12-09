@@ -1,3 +1,8 @@
+---
+name: game-assets
+description: Use when adding art, audio or fonts to a game, or when an asset pack arrives with unclear licensing. Ships a per-file licence and provenance manifest whose gate recomputes sha256 against the bytes that ship and refuses any imported file without a record.
+---
+
 # Game Assets
 
 An asset without a licence record is a liability. An asset without a hash is a record about a

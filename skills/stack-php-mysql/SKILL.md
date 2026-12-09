@@ -1,3 +1,8 @@
+---
+name: stack-php-mysql
+description: Use when the target is a Laravel, PHP, MySQL, Redis, Livewire/Blade or React/Vite project, or when a senior-* skill needs a concrete command for that stack, because this skill owns the PHP and MySQL command set and gates the evidence for it.
+---
+
 # Stack appendix — Laravel / PHP / MySQL / Redis / Vite on Windows
 
 This file owns the concrete command set for a Laravel, PHP, MySQL, Redis, Livewire/Blade or

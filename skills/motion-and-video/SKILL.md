@@ -1,3 +1,8 @@
+---
+name: motion-and-video
+description: Use when a page needs a transition, an icon must animate, or someone asks for a video, GIF or demo clip. Ships a media gate that counts frames, measures A/V sync, loudness and faststart on the real file, and a motion gate that refuses a 600 ms transition with no reduced-motion block.
+---
+
 # Motion and Video
 
 A deliverable in this domain is three artifacts: **the thing** (a stylesheet or component change, or a

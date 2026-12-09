@@ -1,3 +1,8 @@
+---
+name: casino-compliance
+description: "Use when a client says \"build a casino/sportsbook\", when choosing a licence or its class, when adding deposits, withdrawals or KYC, when a bonus has terms, or before a licensing application. Build a licence-ready iGaming product, not a compliance narrative."
+---
+
 # Casino Compliance
 
 The licence is not paperwork collected at the end. It is a **set of features that must exist in the

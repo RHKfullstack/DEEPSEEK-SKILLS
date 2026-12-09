@@ -1,3 +1,8 @@
+---
+name: senior-supply-chain-audit
+description: Use when a dependency, lockfile, version range, registry, SBOM or CI pinning is in review, or when asked whether a dependency is safe. Ships a 30-rule scanner whose findings each need an owner and a disposition before a clean claim is accepted.
+---
+
 # Senior Supply Chain Audit
 
 Use this skill when a dependency, lockfile, version range, registry, SBOM, build provenance, signature or CI pinning is in scope: adding, bumping or removing a package; reviewing a lockfile diff; triaging an advisory; asking "is this dependency safe"; attesting where a build came from; or deciding what the build pipeline is allowed to do.

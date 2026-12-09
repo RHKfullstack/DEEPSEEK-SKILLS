@@ -1,3 +1,8 @@
+---
+name: live-preview-gate
+description: Use before any change with a running surface reaches production, and before reporting one complete - serve the change on 127.0.0.1, then validate a preview record with the bundled checker so the live URL, the screenshot hash and an approval that names a person and a time are proven instead of claimed.
+---
+
 # Live Preview Gate
 
 **Production is a decision made on a running artifact, and the decision is a record a checker reads.**

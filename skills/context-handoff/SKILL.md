@@ -1,3 +1,8 @@
+---
+name: context-handoff
+description: Use before a compaction or new session, when a task runs long, or when the owner says handoff or padayon. Ships a HANDOFF gate that fails a done row with no command, a verify block with no expected output, and a second live handoff beside the first.
+---
+
 # Context Handoff
 
 **An unrecorded conversation is work paid for twice.** Model attention degrades as the window fills (context rot), the harness compacts, and the decisions that made the work correct are gone exactly when they are needed. The next session then re-reads the repository, re-derives the decisions, re-runs the checks — or skips them and claims the state from memory.

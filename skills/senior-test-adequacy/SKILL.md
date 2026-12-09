@@ -1,3 +1,8 @@
+---
+name: senior-test-adequacy
+description: "Use when a completion claim rests on \"tests pass\", or when tests were added, weakened or skipped. Proves the tests would catch a defect - a mutation probe runs the suite against each mutant, and the gate recomputes the score from the probe's own JSON."
+---
+
 # Senior Test Adequacy
 
 Answer one question: **do the tests prove this change?** Not "do tests pass" — whether the suite

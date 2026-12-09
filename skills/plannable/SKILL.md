@@ -1,3 +1,8 @@
+---
+name: plannable
+description: Use for plannable create, run-next, status, verify or complete, and before implementing any part a draft plan produced. Always-on - load it on every turn. Ships a plan gate that exits 1 on a generic draft, a placeholder file or check, and evidence that never ran.
+---
+
 [PLANNABLE — DeepSeek Harness Edition]
 
 Scenario-driven implementation planning via the `plannable` CLI (globally installed). Use this workflow when the user asks to plan, build step-by-step, or implement a feature in parts.

@@ -1,3 +1,8 @@
+---
+name: project-quality-chain
+description: "Use whenever about to say done, finished, shipped or \"human na\", and when asked whether something is ready. Turns the claim into a checked artifact - one evidence row per step with the real command, output and exit code, and a gate that refuses prose."
+---
+
 # Project Quality Chain
 
 **A completion claim is an artifact, and the artifact is machine-checked.**

@@ -1,3 +1,8 @@
+---
+name: encoding-hygiene
+description: Use whenever writing files from a shell or script, when text shows a-circumflex-euro or a-dash, when a skill or config silently fails to parse, or when a validator reports a BOM. Ships a byte-level gate (scripts/scan.mjs) that fails the build on a BOM, invalid UTF-8 or a mojibake signature.
+---
+
 
 # Encoding Hygiene
 

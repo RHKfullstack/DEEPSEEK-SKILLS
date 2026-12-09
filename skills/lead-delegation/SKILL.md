@@ -1,3 +1,8 @@
+---
+name: lead-delegation
+description: "Use on any large or heavy task, when work spans several files or subsystems, when a teammate is available, or when the Lead's own context is the bottleneck. Produces a delegation contract, a write-scope map and an audit record by a non-author, and stops when no independent audit can be commissioned."
+---
+
 # Lead Delegation
 
 **A delegation that leaves no artifact cannot be audited, and a delegation that cannot be audited is the Lead's

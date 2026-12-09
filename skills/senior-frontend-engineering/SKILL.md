@@ -1,3 +1,8 @@
+---
+name: senior-frontend-engineering
+description: Use when writing or reviewing a React/SPA/Vite change, when state ownership, async loading/empty/error states, effect dependencies, keys, accessibility or a bundle budget are in scope, or before claiming a frontend change is done - the evidence gate must exit 0.
+---
+
 # Senior Frontend Engineering
 
 A frontend claim is not proved by a green jsdom suite, a screenshot that "looks right", or a paragraph

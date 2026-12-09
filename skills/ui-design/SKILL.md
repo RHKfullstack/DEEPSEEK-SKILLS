@@ -1,3 +1,8 @@
+---
+name: ui-design
+description: "Use whenever creating pages or components, when the UI looks bad, cheap or \"AI-looking\", or before declaring a UI task done. Ships a record gate - tokens, computed WCAG contrast, type and spacing scales, the state matrix, tap targets and real screenshot bytes."
+---
+
 # UI Design
 
 Models ship "AI-looking" UI because they optimise for *completion*: every element exists, nothing

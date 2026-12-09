@@ -1,3 +1,8 @@
+---
+name: senior-reliability-review
+description: Use for SLO, alerting and on-call readiness work, when a service is flaky or pages too often, or before and after an incident review. The record must pass the checker at exit 0 - SLI per SLO, a computed error budget, a runbook per alert and an owner per action.
+---
+
 # Senior Reliability Review
 
 A reliability review is a **record with arithmetic**, not an essay. The deliverable is

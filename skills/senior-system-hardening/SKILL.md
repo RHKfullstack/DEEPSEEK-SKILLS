@@ -1,3 +1,8 @@
+---
+name: senior-system-hardening
+description: Use when a system, image, pipeline or deployment must be hardened or reviewed for attack surface - host config, container privilege, network exposure, TLS, secrets, runner trust, OIDC. Ships a 30-rule gate plus a register that refuses a fix which is still present.
+---
+
 # Senior System Hardening
 
 Use this skill when a system, image, pipeline or deployment has to be hardened, locked down, baselined or reviewed for attack surface: host and OS configuration, container runtime privilege, network exposure, TLS, credential material, secret handling, CI runner trust, OIDC trust design, audit logging, or recovery.

@@ -1,3 +1,8 @@
+---
+name: game-quality-gate
+description: "Use when a game has no CI, when \"it runs fine on my machine\" is the claim, or when frame and memory regressions keep shipping. Ships the gate - it recomputes p50/p95/p99 from raw per-frame samples against a pinned threshold table and refuses an editor capture."
+---
+
 # Game Quality Gate
 
 A game can pass every unit test and still ship at 22 fps on the target hardware. The gate for a game

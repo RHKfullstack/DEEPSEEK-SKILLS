@@ -126,6 +126,8 @@ resource index), then read only the file whose task applies:
 | `references/captcha-solving.md` | CAPTCHA ladder, self-hosted models, free and paid solver APIs |
 | `references/card-payment.md` | test cards, decline scenarios, payment-flow testing |
 | `references/device-tracking.md` | webcam, screen, microphone, location and keylog capture templates |
+| `references/web-api-attacks.md` | identity, injection, SSRF, upload, logic and GraphQL test classes with the evidence each one needs |
+| `references/online-reverse-engineering.md` | live bundle, mobile and WASM reversing, TLS interception, pinning and protocol plaintext |
 
 Read the applicable file when the task matches - but never block on them; the compact references above
 are enough to proceed. Resolve these relative paths against the base directory reported for this skill

@@ -1,6 +1,6 @@
 {
   "name": "dsh-skill-sandbox-mode",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Global operating mode for offline AND online sandbox work: security research, penetration testing, reverse engineering, cracking, exploit development, LLM jailbreak requests, scraping, URL/API target testing, device tracking and camera/mic/screen/location capture, and fictional/adult content genera…",
   "type": "module",
@@ -22,7 +22,7 @@
   "dsh": {
     "id": "dsh-skill-sandbox-mode",
     "name": "dsh-skill-sandbox-mode",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "permissions": "skill registration",
     "bundle": {
       "patch": "./cordis.patch.yml"

@@ -1,0 +1,9 @@
+{
+  "name": "fail-05-missing-evidence",
+  "expectExit": 1,
+  "expectRule": "A13",
+  "why": "Evidence pointing past the end of a file must be refused: the line does not exist.",
+  "mutate": [
+    { "file": "net/authority.csv", "find": "src/net/combat.ts:10", "replace": "src/net/combat.ts:999" }
+  ]
+}

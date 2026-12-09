@@ -1,0 +1,36 @@
+{
+  "schema": "dsh-source-verification/citation-record@1",
+  "record": {
+    "id": "fixture-fail-hostile-403-not-dead",
+    "title": "FAILURE FIXTURE: a live server refusing this client (403) recorded as a dead source",
+    "generatedAt": "2026-12-10T02:20:00+08:00",
+    "environment": {
+      "os": "Microsoft Windows 11 [10.0.26100.9818]",
+      "shell": "powershell.exe",
+      "shellVersion": "5.1.26100.9818",
+      "pwsh": false,
+      "probedAt": "2026-12-10"
+    }
+  },
+  "claims": [
+    {
+      "id": "C1",
+      "claim": "the vendor's pricing page no longer exists",
+      "kind": "fact",
+      "rung": 1,
+      "source": "https://example.com/pricing",
+      "fetched": "2026-12-10",
+      "cmd": "curl.exe -sS -o NUL -w \"%{http_code}\" --max-time 15 https://example.com/pricing",
+      "exit": 0,
+      "observed": "403",
+      "fetch": {
+        "httpStatus": 403,
+        "curlExit": 0,
+        "tls": "ok"
+      },
+      "proves": "the URL is gone",
+      "doesNotProve": "that the pricing exists elsewhere on the site",
+      "verdict": "dead"
+    }
+  ]
+}

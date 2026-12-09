@@ -1,0 +1,30 @@
+{
+  "schema": "senior-code-craft/craft@1",
+  "change": "Add order processing to the order module",
+  "new_layer": false,
+  "convention_source": [
+    {
+      "path": "scripts/cases/pass/src/invoice/ledger.py",
+      "copied": "module docstring first, then the dataclass, then its methods"
+    },
+    {
+      "path": "scripts/cases/pass/src/invoice/refund.py",
+      "copied": "guard clauses first, ValueError for a caller mistake, one public function"
+    }
+  ],
+  "files": [
+    {
+      "path": "scripts/cases/fail-residue/src/order/process_order.js",
+      "owns": "processing one order from the queue",
+      "surface": "exports processOrder; the gateways and retry policy arrive as parameters",
+      "justifications": [],
+      "renames": []
+    }
+  ],
+  "reader": {
+    "owns": "This file owns taking one queued order and moving it to its processed state.",
+    "starts": "Execution starts at processOrder, which checks the order status before doing any work.",
+    "error_path": "Nothing in this file handles failure, so a retry loop or a paid order returns true regardless.",
+    "breaks": "Changing the status comparison breaks every caller that marks an order paid before queuing it."
+  }
+}

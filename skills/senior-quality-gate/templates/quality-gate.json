@@ -1,0 +1,34 @@
+{
+  "$schema": "quality-gate/1",
+  "project": "TODO",
+  "capturedAt": "YYYY-MM-DD",
+  "guarantees": "docs/quality/GATE-EVIDENCE.md",
+  "gates": [
+    {
+      "id": "phpstan",
+      "tool": "phpstan",
+      "command": "vendor/bin/phpstan analyse --no-progress",
+      "configPath": "phpstan.neon",
+      "paths": ["app"],
+      "threshold": "max",
+      "severityPolicy": {
+        "mode": "error",
+        "rules": [
+          { "rule": "no-swallowed-catch", "mode": "error" }
+        ]
+      },
+      "runsIn": ["local", "ci", "precommit"],
+      "required": true,
+      "requiredEvidence": { "type": "required-status-check", "ref": "TODO" },
+      "passedToday": true,
+      "proof": {
+        "badInput": "app/TODO/SwallowedCatch.php",
+        "exitCode": 1,
+        "ruleId": "TODO",
+        "capturedOutput": "docs/quality/proof/phpstan-rejection.txt",
+        "observedAt": "YYYY-MM-DD"
+      }
+    }
+  ],
+  "exclusions": []
+}

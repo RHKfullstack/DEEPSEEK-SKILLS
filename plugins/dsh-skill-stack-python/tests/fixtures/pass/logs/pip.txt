@@ -1,0 +1,3 @@
+Obtaining file:///C:/example/proj
+Successfully built proj-probe
+Successfully installed proj-probe-0.1.0

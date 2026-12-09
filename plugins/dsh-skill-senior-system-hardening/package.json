@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-senior-system-hardening",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Harden a running system or a build pipeline with a runnable gate: host, container and network baselines, TLS, secret and credential hygiene, CI runner and OIDC trust, audit logging and recovery, with every finding and every live control dispositioned in a register the gate verifies.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-senior-system-hardening",
+    "name": "dsh-skill-senior-system-hardening",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

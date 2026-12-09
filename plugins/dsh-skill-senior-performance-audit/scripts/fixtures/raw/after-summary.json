@@ -1,0 +1,9 @@
+{
+  "metrics": {
+    "http_req_duration": { "avg": 361.7, "min": 38.9, "med": 280.2, "p(90)": 903.0, "p(95)": 1290.0, "max": 6400.0 },
+    "http_reqs": { "count": 17952, "rate": 59.8 },
+    "http_req_failed": { "rate": 0.0024 }
+  },
+  "root_group": { "name": "", "path": "", "id": "d41d8cd9" },
+  "state": { "isStdOut": true, "isStdErr": false, "exitCode": 0 }
+}

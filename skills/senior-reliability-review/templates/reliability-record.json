@@ -1,0 +1,219 @@
+{
+  "schema_version": "1",
+  "service": "<service name>",
+  "reviewed_at": "<YYYY-MM-DD>",
+  "coverage": {
+    "mode": "<repo|subsystem|feature>",
+    "included": ["<path or user-visible feature>"],
+    "excluded": ["<what this review left out>"],
+    "async_work": false
+  },
+  "verdict": "<PASS|CONDITIONAL|FAIL>",
+  "sources": [
+    {
+      "id": "<source-id>",
+      "kind": "<file|url|command>",
+      "ref": "<repo-relative path, URL, or literal command>",
+      "observed_at": "<YYYY-MM-DD>",
+      "status": "<PASSED|PLANNED|UNAVAILABLE>"
+    }
+  ],
+  "slis": [
+    {
+      "id": "<sli-id>",
+      "operation": "<user-visible operation>",
+      "type": "<availability|latency|correctness|freshness|durability|throughput>",
+      "source": "<metric name and query, or the exact log query>",
+      "measurement_point": "<client|edge|app|synthetic|pipeline>",
+      "window_days": 28,
+      "gap_detection": "<how a gap in this series becomes a page>",
+      "source_id": "<source-id>",
+      "async": false,
+      "lag_from": "<required only for freshness>",
+      "threshold": "<required only for freshness, for example 60s>"
+    }
+  ],
+  "slos": [
+    {
+      "id": "<slo-id>",
+      "sli_id": "<sli-id>",
+      "target": 0.999,
+      "basis": "<time|events>",
+      "window_days": 28,
+      "allowed_bad_minutes": 0,
+      "observed_bad_minutes": 0,
+      "valid_events": 0,
+      "allowed_bad_events": 0,
+      "observed_bad_events": 0,
+      "baseline": {
+        "availability": 0.9995,
+        "window_days": 28,
+        "source_id": "<source-id>"
+      },
+      "source_id": "<source-id>",
+      "policy": {
+        "owner": "<named owner>",
+        "source_id": "<source-id>",
+        "thresholds": [
+          { "consumed_percent": 50, "decision": "<what changes at 50%>" },
+          { "consumed_percent": 75, "decision": "<what changes at 75%>" },
+          { "consumed_percent": 100, "decision": "<what changes at 100%>" }
+        ],
+        "last_invoked": null,
+        "proven": false
+      }
+    }
+  ],
+  "alerting": {
+    "page_load": {
+      "measured": false,
+      "pages_per_week": null,
+      "ceiling_per_week": null,
+      "source": "<where the page count came from>",
+      "source_id": "<source-id>"
+    },
+    "alerts": [
+      {
+        "id": "<alert-id>",
+        "name": "<alert name>",
+        "kind": "<symptom|cause>",
+        "severity": "<page|ticket|info>",
+        "owner": "<person or rotation>",
+        "expression": "<the alert expression>",
+        "for": "<duration, for example 2m>",
+        "slo_id": "<slo-id or null>",
+        "detection": {
+          "method": "<burn-rate|threshold>",
+          "slo_id": "<slo-id>",
+          "burn_rate": 0,
+          "windows": ["5m", "1h"],
+          "threshold": "<required for threshold detection>",
+          "baseline": "<measured baseline and why this threshold>"
+        },
+        "cause_precedes_failure": "<required when a cause alert pages>",
+        "runbook": {
+          "type": "<file|url>",
+          "path": "<repo-relative runbook path>",
+          "href": "<https URL for a hosted runbook>",
+          "walked_through_by": "<who walked it through>",
+          "walked_through_at": "<YYYY-MM-DD>"
+        },
+        "verified": {
+          "at": "<YYYY-MM-DD>",
+          "series": "<present|missing|unchecked>"
+        },
+        "fired_last_30d": 0,
+        "last_fired_at": null,
+        "source_id": "<source-id>"
+      }
+    ]
+  },
+  "telemetry": {
+    "trace": {
+      "status": "<PASSED|PLANNED|UNAVAILABLE>",
+      "trace_id": null,
+      "async_hop_spans": [],
+      "captured_at": null,
+      "source_id": "<source-id>"
+    },
+    "sampling": {
+      "mode": "<head|parent-based|tail|error-biased|always-on>",
+      "error_samples_retained": false,
+      "config_ref": "<config file and key>",
+      "source_id": "<source-id>"
+    },
+    "log_correlation": {
+      "status": "<PASSED|PLANNED|UNAVAILABLE>",
+      "field": "<structured field carrying the trace id>",
+      "sample": "<one real log line containing the trace id>",
+      "source_id": "<source-id>"
+    }
+  },
+  "dashboards": [
+    {
+      "id": "<dashboard-id>",
+      "name": "<dashboard name>",
+      "url": "<https URL>",
+      "signals": ["latency", "traffic", "errors", "saturation"],
+      "business_signal": "<the business number on the dashboard>",
+      "answers_is_it_broken": true,
+      "source_id": "<source-id>"
+    }
+  ],
+  "cardinality": {
+    "measured": false,
+    "source_id": "<source-id>",
+    "top_series": [],
+    "unbounded_labels": []
+  },
+  "retention": {
+    "window_days": 28,
+    "source_id": "<source-id>"
+  },
+  "dependencies": [
+    {
+      "name": "<dependency name>",
+      "call_site": "<file:line of the outbound call>",
+      "user_facing": true,
+      "timeout_ms": 1,
+      "deadline_ms": 1,
+      "retry": { "max_attempts": 1, "backoff_ms": [] },
+      "idempotent": true,
+      "containment": "<breaker|bulkhead|queue|rate-limit|none>",
+      "degraded_mode": {
+        "behaviour": "<what the user sees>",
+        "verified_at": "<YYYY-MM-DD>"
+      },
+      "source_id": "<source-id>"
+    }
+  ],
+  "incidents": [
+    {
+      "id": "<incident id>",
+      "opened_at": "<YYYY-MM-DD>",
+      "detected_at": "<YYYY-MM-DD>",
+      "resolved_at": "<YYYY-MM-DD>",
+      "trigger": "<the proximate trigger>",
+      "contributing_causes": ["<systemic cause>"],
+      "postmortem_ref": "<repo-relative path or null>",
+      "source_id": "<source-id>",
+      "action_items": [
+        {
+          "id": "<action id>",
+          "action": "<the change>",
+          "owner": "<named owner>",
+          "due_on": "<YYYY-MM-DD>",
+          "tracking": "<issue or ticket>",
+          "status": "<open|closed>",
+          "closed_at": null,
+          "verification": "<how the fix was proven>"
+        }
+      ]
+    }
+  ],
+  "incident_metrics": {
+    "window_days": 28,
+    "closed_actions": 0,
+    "open_actions": 0,
+    "overdue_actions": 0
+  },
+  "drills": [
+    {
+      "at": "<YYYY-MM-DD>",
+      "alert_id": "<alert-id>",
+      "outcome": "<paged|not-paged>",
+      "time_to_page_seconds": 0,
+      "notes": "<what was injected and what happened>",
+      "source_id": "<source-id>"
+    }
+  ],
+  "carried_risks": [
+    {
+      "code": "<stable-code>",
+      "detail": "<what is not proven and why it matters>",
+      "owner": "<named owner>",
+      "review_on": "<YYYY-MM-DD>",
+      "blocking": false
+    }
+  ]
+}

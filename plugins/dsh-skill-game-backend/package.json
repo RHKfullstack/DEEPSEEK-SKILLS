@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-game-backend",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Use when building a game server, adding accounts or a shop, designing inventory or trading, sharding an MMO world, or reviewing a backend that will hold player value. Build the server side of an online game to a checkable bar: an exported state package whose idempotency keys, mutation chains, audit joins, save versions and rate limits a checker must accept.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-game-backend",
+    "name": "dsh-skill-game-backend",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

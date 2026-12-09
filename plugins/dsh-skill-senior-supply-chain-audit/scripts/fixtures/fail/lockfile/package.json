@@ -1,0 +1,10 @@
+{
+  "name": "fixture-fail-lockfile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fail fixture: resolved entries with no integrity, an install script, and a non-expected registry host.",
+  "dependencies": {
+    "lodash": "^4.17.21",
+    "esbuild": "^0.24.0"
+  }
+}

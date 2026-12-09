@@ -1,0 +1,12 @@
+services:
+  api:
+    image: registry.internal/api:1.4.2
+    privileged: true
+    network_mode: host
+    user: root
+    cap_add:
+      - SYS_ADMIN
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "5432:5432"

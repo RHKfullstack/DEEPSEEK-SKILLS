@@ -1,0 +1,61 @@
+{
+  "schema": "senior-frontend-engineering/evidence@1",
+  "claim": {
+    "statement": "The team list renders every member in source order without unstable React keys.",
+    "revision": "a1b2c3d",
+    "browsers": ["chromium"],
+    "scope": ["src/TeamList.tsx"]
+  },
+  "rendering": {
+    "strictMode": {
+      "command": "npx playwright test e2e/rendering.spec.ts -g strict-mode",
+      "observed": "the list mounted once and StrictMode produced no duplicate render"
+    },
+    "errorBoundary": {
+      "command": "npx playwright test e2e/rendering.spec.ts -g boundary",
+      "observed": "a thrown child rendered the route fallback, not a blank page"
+    },
+    "cleanup": {
+      "command": "npx playwright test e2e/rendering.spec.ts -g cleanup",
+      "observed": "no setState or console warning after unmount"
+    },
+    "pageErrors": 0
+  },
+  "surfaces": [
+    {
+      "id": "team-list",
+      "kind": "component",
+      "component": "src/TeamList.tsx",
+      "fetch": false
+    }
+  ],
+  "state": [],
+  "waivers": [],
+  "forms": [],
+  "checks": [
+    {
+      "id": "hooks-lint",
+      "status": "PASSED",
+      "command": "npx eslint src --rule \"react-hooks/exhaustive-deps: error\" --max-warnings=0",
+      "observed": "0 errors and 0 warnings across src"
+    },
+    {
+      "id": "axe",
+      "status": "PASSED",
+      "command": "npx playwright test e2e/axe-team.spec.ts",
+      "observed": "the team list route was audited with 0 violations and 0 incomplete"
+    },
+    {
+      "id": "states",
+      "status": "PASSED",
+      "command": "npx playwright test e2e/team.states.spec.ts",
+      "observed": "the static list rendered all members in source order"
+    },
+    {
+      "id": "budget",
+      "status": "PASSED",
+      "command": "npm run build && node scripts/measure-bundle.mjs --dist dist",
+      "observed": "initial JS stayed inside the 200 KB budget"
+    }
+  ]
+}

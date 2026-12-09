@@ -1,0 +1,1 @@
+{"rps": 120, "duration_s": 600, "http_req_duration_p95": 1640, "http_req_duration_p99": 3900, "http_req_failed": 0.011, "shed_503_rate": 0.0103, "queue_depth_max": 2}

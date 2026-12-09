@@ -1,0 +1,27 @@
+{
+  "name": "dsh-policy-senior",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Always-on senior-engineering policy: which senior skill governs a turn, and what outranks it.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "prompts/senior-policy.md"
+  ],
+  "dsh": {
+    "id": "dsh-policy-senior",
+    "name": "dsh-policy-senior",
+    "version": "1.0.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

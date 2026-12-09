@@ -1,0 +1,4 @@
+﻿run 2026-12-10T02:14:00+08:00
+guest booted headless, desktop reached
+ffmpeg capture started, draw_mouse 0
+credential loaded from secrets/credential.txt (value not printed)

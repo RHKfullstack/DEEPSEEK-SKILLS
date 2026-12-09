@@ -1,0 +1,25 @@
+{
+  "_comment": "Copy this to perf/thresholds.json. The frame profile comes from the owner (references/THRESHOLDS.md); the three ceilings come from the platform spec, the store limit or the client's device matrix - never from the agent. TODO/unknown/empty basis fails the gate (S04-S06).",
+  "schema": "game-quality-gate/project-thresholds@1",
+  "owner": "game-quality-gate",
+  "profile": "60",
+  "platforms": {
+    "TODO platform key, for example windows-x64": {
+      "memory": {
+        "ceiling_mb": "TODO a number",
+        "source": "TODO https://... or spec:<name> or instrument:<name> or client:<name>",
+        "basis": "TODO the document or measurement line this number came from"
+      },
+      "build_size": {
+        "ceiling_mb": "TODO a number",
+        "source": "TODO https://... or spec:<name> or client:<name>",
+        "basis": "TODO the store limit or the client's distribution target"
+      },
+      "load": {
+        "ceiling_ms": "TODO a number",
+        "source": "TODO https://... or spec:<name> or client:<name>",
+        "basis": "TODO the cold-start target this number came from"
+      }
+    }
+  }
+}

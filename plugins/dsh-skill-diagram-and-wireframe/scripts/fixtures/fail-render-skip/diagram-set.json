@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "project": "blue-ledger",
+  "diagrams": [
+    {
+      "id": "ledger-write-path",
+      "kind": "flowchart",
+      "format": "mermaid",
+      "question": "Does the API write directly to the ledger table?",
+      "settles": "whether the ledger is written by the API or only by the settlement worker",
+      "source": "ledger-write-path.mmd",
+      "render": "npx @mermaid-js/mermaid-cli -i ledger-write-path.mmd -o out/ledger-write-path.svg",
+      "rendered": "out/ledger-write-path.svg",
+      "presented": "rendered-svg",
+      "legend": "none",
+      "owner": "lead",
+      "updated": "2026-12-09",
+      "status": "draft"
+    }
+  ]
+}

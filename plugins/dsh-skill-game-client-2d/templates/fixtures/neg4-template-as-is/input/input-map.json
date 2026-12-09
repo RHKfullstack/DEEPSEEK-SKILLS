@@ -1,0 +1,24 @@
+{
+  "schema": "game-client-2d/input@1",
+  "poll": {
+    "mode": "per_frame",
+    "location": "TODO (path to the one file that polls input into state)"
+  },
+  "rebindable": true,
+  "actions": [
+    {
+      "name": "TODO (action name; gameplay code refers to this, never to a key)",
+      "class": "edge",
+      "bindings": ["TODO (named control, e.g. space, pad_south, stick_x)"],
+      "buffer_ms": "TODO (integer: 0 for axis/hold, > 0 for edge actions)",
+      "release_buffer_ms": 0
+    }
+  ],
+  "scan": {
+    "roots": ["TODO (source dirs the gate scans, relative to this file's client dir)"],
+    "extensions": [".gd", ".cs", ".js", ".ts", ".lua", ".py", ".cpp"],
+    "waivers": [
+      { "file": "TODO (path relative to the client dir)", "line": 0, "reason": "TODO" }
+    ]
+  }
+}

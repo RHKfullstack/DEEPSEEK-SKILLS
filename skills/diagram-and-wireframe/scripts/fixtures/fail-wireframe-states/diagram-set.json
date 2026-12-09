@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "project": "blue-ledger",
+  "diagrams": [
+    {
+      "id": "invoices-list-wireframe",
+      "kind": "wireframe",
+      "format": "ascii",
+      "question": "What does the invoices list show when the owner has no invoices yet?",
+      "settles": "whether the empty state carries a primary action or only a sentence",
+      "source": "invoices-wireframe.txt",
+      "render": "none",
+      "presented": "ascii-block",
+      "legend": "the primary action is the one label in [brackets]; every other box is a label only",
+      "states": ["empty"],
+      "primary_action": "New invoice",
+      "owner": "lead",
+      "updated": "2026-12-09",
+      "status": "draft"
+    }
+  ]
+}

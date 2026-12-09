@@ -1,0 +1,5 @@
+%% question: Does the API write directly to the ledger table?
+%% owner: lead  updated: 2026-12-09
+flowchart LR
+  API["Checkout API"] -->|"read the balance"| DB[("Ledger")]
+  API -->|"post the entry"| DB

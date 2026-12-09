@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "waivers": [
+    {
+      "rule": "PD08",
+      "path": "app/Http/Controllers/ExportController.php",
+      "line": 9,
+      "reason": "for now",
+      "owner": "@lead",
+      "created": "2026-12-10",
+      "expires": "2020-01-01"
+    }
+  ]
+}

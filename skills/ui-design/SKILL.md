@@ -1,216 +1,456 @@
----
-name: ui-design
-description: Build, restyle, or judge web UI to a professional visual bar. Use whenever creating pages or components, when the user says the UI looks bad, cheap, generic, "pangit", "AI-looking", or asks to redesign/restyle, and before declaring any UI task done. Covers design tokens, layout rhythm, component states, accessibility, the AI-slop rejection list, and the screenshot-critique loop.
----
-
 # UI Design
 
-Models ship "AI-looking" UI because they optimize for *completion* — every element exists, nothing is considered. This skill replaces taste-by-default with a token-driven, reference-driven loop with a pass/fail gate.
+Models ship "AI-looking" UI because they optimise for *completion*: every element exists, nothing
+is decided. This skill replaces taste-by-default with three artifacts — a **record** that holds the
+decisions, a **gate** that proves the measurable half, and a **rubric** that names the half only a
+person can answer. A page that looks like the default now fails with a list of what to change.
 
-The single highest-leverage change is step 1. Skipping it is why the same agent produces the same ugly page twice.
+Three rules carry the upgrade. Everything else is detail.
 
-## 0. Non-negotiables
+1. **A default page fails.** `node scripts/check-ui-record.mjs <record>` reads the real stylesheet,
+   the real token file and the real PNG bytes. Raw hex outside the tokens, a `13px`, eight type
+   sizes, seven identical bordered cards, `outline: none`, `confirm()`, lorem ipsum, a missing state
+   and a blank screenshot are each a named failure with a file, a line and a fix.
+2. **A claim the source contradicts fails.** `outlineCardDefault: false` is cross-checked against
+   the CSS: the gate counts every block with a border *and* a radius *and* a background and fails
+   above the budget. You cannot assert a surface language the code does not have.
+3. **Taste is not asserted.** Fourteen rubric items. Six are computed by the gate and your verdict
+   must agree with it. Three can never be `accepted-fail`. Every answered item needs a file that
+   exists or a number attached to a metric.
 
-- **No arbitrary values.** Every `padding`, `margin`, `gap`, `font-size`, `radius`, `color`, and `shadow` resolves to a token. A raw hex or a `13px` is a defect.
-- **No new component if one exists.** Check the project's component library first.
-- **No UI task is done without a screenshot.** See §6.
-- **States are the product.** A button with one state is 1/8 of a button.
-- **Motion and video belong to `motion-and-video`.** Transform and opacity only, the `120/200/320` timings, a real reduced-motion path, and the tool to use once the artifact has to leave the browser.
+## What this skill owns — and what it points at
+
+| Ground | Owner | What this skill does instead |
+|---|---|---|
+| A web page or web app — layout, tokens, states, the visual pass | **this skill** | — |
+| Any other visual medium (print, slides, social, desktop, mobile) | `creative-designer` | hands over the brand, type and colour decisions as tokens; never re-derives another medium's layout |
+| An icon set of three or more icons | `icon-design` | checks only that the chosen family sits consistently inside the artifact |
+| A wireframe, flow or diagram | `diagram-and-wireframe` | — |
+| Transitions, video, GIFs | `motion-and-video` | `120/200/320` timings belong here; export mechanics belong there |
+| The preview the owner approves before production | `live-preview-gate` | this skill produces the shot and the gate report; that one runs the loop |
+| Component implementation, state ownership, bundle budget | `senior-frontend-engineering` | this skill decides what the component *is* |
+| Auth, uploads, rendered HTML | `senior-app-security` | — |
+| Where a file goes | `organizer` | screenshots to `.work/<run>/raw/`, reports to `logs/` |
+
+**Paths.** Every `scripts/` and `templates/` path below resolves against this skill's base
+directory, which the loader reports.
+
+## The four artifacts
+
+1. **`ui-record.json`** — copy `templates/ui-record.json`. Every `null` in it is a decision you have
+   not made. It holds the brief, the references, the system (tokens, surface language, signature),
+   one object per screen, the source-scan roots, the rubric answers, the hand-off and the decisions.
+2. **The real screenshots** — `1440×900` and `390×844` per screen, saved under
+   `.work/<run>/raw/<surface>-1440.png`. A screenshot is a file with bytes the gate parses; a path
+   in a sentence is not a screenshot.
+3. **`tokens.css`** — copied from `templates/tokens.css` and wired into the entry point *before* the
+   first component (§2). The record's `system.tokensFile` points at it, and every colour the record
+   declares must be found in it.
+4. **`gate-report.txt`** — the checker's stdout, saved. The reply carries the block from
+   `templates/gate-report.md`, filled from that output and nothing else.
+
+**Where they live.** The deliverable path the owner named is the deliverable. If they named none,
+the run sink `.work/<YYYY-MM-DD>-<slug>/out/ui/`, with the gate output under `logs/`. A record that
+exists only in the chat is not an artifact.
+
+**Write the record's `brief` and `system` before the first component.** If they only appear after
+the build, they describe what you made instead of driving it.
+
+## The loop — six steps, in this order
+
+| Step | Do | Produces |
+|---|---|---|
+| 1 Decide | Brief, references, surface language, signature decision | `brief.*`, `references[]`, `system.*` in the record |
+| 2 Tokenise | Copy `templates/tokens.css`, replace the palette with the brand's, wire it in | `tokens.css`, `system.colour`, `system.contrastPairs` |
+| 3 Build | Compose against the tokens and the state matrix | the page, and one `screens[]` entry |
+| 4 Shoot | `1440×900` and `390×844`, saved to the sink `raw/` | `screens[].shots[]` |
+| 5 Gate | `node scripts/check-ui-record.mjs <record>` | `gate-report.txt` |
+| 6 Critique | Walk the fourteen rubric items **against the shot**, not from memory | `critique.items[]` |
+
+Then fix the smallest failing thing and re-run. Stop when the gate exits `0` **and** no rubric item
+is `fail`. Report done only after that, quoting the ratios and counts the gate printed.
+
+**Show the screenshot inline in the reply, not just its path.** A preview the owner has to go find
+is not a preview. A report that names `.work/.../shot.png` and never displays it has done the work
+and hidden the result.
 
 ## 1. Before writing any markup
 
-1. **Find the tokens.** Look for `tokens.css`, `theme.css`, `tailwind.config.*`, `:root { --... }`, a design-system folder. Read them.
-2. **If there are none, create `tokens.css` first** and wire it into the entry point. Do not style components before the token file exists — this is the step that makes output consistent instead of random.
-3. **Identify the component library.** Tailwind + shadcn/ui, MUI, Chakra, Bootstrap, Laravel Blade components, whatever is installed. Use it. If none is installed and the user has not forbidden dependencies, prefer Tailwind + shadcn/ui for React, or hand-authored primitives driven by the tokens for server-rendered stacks.
-4. **Get one reference.** Ask the user for a screenshot of a screen whose quality bar they want matched, or pick one concrete reference (a public product in the same category). Match its *spacing and type rhythm*, not its brand.
-5. **Count the surfaces.** List the screens/states you will build. If the user asked for "a dashboard", the deliverable includes empty, loading, and error dashboards — not just the happy path with fake data.
+1. **Find the tokens.** `tokens.css`, `theme.css`, `tailwind.config.*`, `:root { --… }`, a
+   design-system folder. Read them.
+2. **If there are none, create one first** from `templates/tokens.css` and wire it into the entry
+   point. Do not style a component before the token file exists — this is the step that makes the
+   output consistent instead of random, and the gate cannot check a palette it cannot read.
+3. **Identify the component library.** Tailwind + shadcn/ui, MUI, Chakra, Bootstrap, Blade
+   components — whatever is installed. Use it. If none is installed and dependencies are not
+   forbidden, prefer Tailwind + shadcn/ui for React, or hand-authored primitives driven by the
+   tokens for server-rendered stacks.
+4. **Get one reference.** A screenshot of a screen whose quality bar the owner wants matched, or one
+   concrete public product in the same category. Read it with the eight rows below, then match its
+   *spacing and type rhythm*, not its brand.
+5. **Count the surfaces.** List the screens and states you will build. "A dashboard" includes the
+   empty, loading and error dashboards — not just the happy path with fake data.
+
+### Reading any reference — the eight rows
+
+A reference is read the same way every time. `references[].borrow` must name at least one of these
+rows; a borrow of "premium feel" is rejected by the gate.
+
+| Row | The question to answer |
+|---|---|
+| `measure` | one reading column, or lines that run the full width? |
+| `surfaces` | is anything outlined, and does every container share one treatment? |
+| `weight` | how many things are heavy, and does that match what matters? |
+| `first-visual` | does the product appear before the prose, or after it? |
+| `type` | how many sizes, and does the hierarchy survive a squint? |
+| `bands` | how many background steps, and does each one mean something? |
+| `signature` | the one thing a competitor would not accidentally copy |
+| `restraint` | what is deliberately absent — cards, shadows, icons, colour? |
 
 ## 1b. The direction decision — the outline card is not a design
 
-**The default this pack keeps producing: a white card, a 1px neutral border, a 16px radius, repeated for every object on the screen.** It is the default because it needs no decision — any model can emit `border: 1px solid #e5e7eb; border-radius: 16px`. It is also why a finished build reads as a prototype: when every surface is outlined the same way, nothing on the page carries more weight than anything else.
+**The default this pack keeps producing: a white card, a 1px neutral border, a 16px radius,
+repeated for every object on the screen.** It needs no decision — any model can emit
+`border: 1px solid #e5e7eb; border-radius: 16px`. When every surface is outlined the same way,
+nothing on the page carries more weight than anything else.
 
-So the surface language is **decided once, written down, and applied to every container**. On the web this section owns that decision; every other medium takes the same choice from `creative-designer`, which defers here rather than restating it:
+So the surface language is **decided once, written in the record, and applied to every container**:
 
-| Direction | The container is | What it needs | Fails when |
+| Direction (`system.surfaceLanguage.choice`) | The container is | What it needs | Fails when |
 |---|---|---|---|
-| **Tinted surfaces** | a surface colour step, no border, no shadow | a 3-step tinted neutral ramp | the ramp is too subtle to see |
-| **Elevation** | a shadow only, no border | tinted shadows, using only the two lower elevation tokens | the shadow sits on a bordered card |
-| **Hairline on tint** | a 1px border in a *tinted* neutral, on a tinted background | a border token that is not `#e5e7eb` | it is the same border on white |
-| **Borderless structure** | no container at all — spacing and type do the grouping | real hierarchy and generous rhythm | the grouping becomes unreadable |
-| **Editorial split** | an asymmetric background change, or one accent panel per view | layout confidence | it becomes decoration without meaning |
+| `tinted` | a surface colour step, no border, no shadow | a 3-step tinted neutral ramp | the ramp is too subtle to see |
+| `elevation` | a shadow only, no border | tinted shadows, two lower levels at most | the shadow sits on a bordered card |
+| `hairline` | a 1px border in a *tinted* neutral, on a tinted background | a border token that is not `#e5e7eb` | it is the same border on white |
+| `borderless` | no container — spacing and type do the grouping | real hierarchy and generous rhythm | the grouping becomes unreadable |
+| `editorial` | an asymmetric background change, or one accent panel per view | layout confidence | it becomes decoration without meaning |
 
-- **Exactly one direction per project.** Two surface languages on one screen is the "outlined *and* shadowed" mess that reads as assembled rather than designed.
-- **The direction is written down before the first component** — one line in the plan or the file header: `surface language: tinted, --surface-1/2/3, no border on content containers`.
-- **If a container needs a border to be understood as hierarchy, the hierarchy has failed** — a hairline used as the chosen surface treatment is fine; a border added to rescue an unclear grouping is not.
+- **Exactly one direction per project.** Two surface languages on one screen is the
+  "outlined *and* shadowed" mess that reads as assembled rather than designed.
+- **The gate enforces the claim.** `system.outlineCardDefault` must be `false`; the gate then counts
+  bordered+rounded+background blocks and fails above `system.outlineCardBudget` — `4` by default, or
+  `12` when the direction is `hairline` and the field is not set, because there the border *is* the
+  language.
+- **A border may not rescue an unclear grouping.** A hairline used as the chosen treatment is fine;
+  a border added to make a vague grouping legible is not.
 
 ### The signature decision
 
-Tokens make a page *correct*. One deliberate decision makes it *designed*, and it has to be specific to this product rather than inherited from a library:
-
-- a type pairing — a display face used in exactly one place, body at one size;
-- an accent hue derived from the brand, used in one role only;
-- a grid break — a full-bleed band, an off-grid image, an asymmetric column;
-- an icon family with one stroke weight and one corner treatment (`icon-design`);
-- a surface the product owns — a dark panel that only the primary action lives in, a paper texture, a hard edge instead of a radius.
+Tokens make a page *correct*. One deliberate decision makes it *designed*, and it has to be specific
+to this product rather than inherited from a library. `system.signatureDecision.kind` is one of:
+`type-pairing`, `accent-role`, `grid-break`, `icon-family`, `owned-surface`.
 
 **One, not five.** Three signature moves cancel each other and read as noise.
 
 ### The cover test
 
-Cover the logo. **Could this screen be any product?** If yes, there is no direction — go back to the table. A screen that survives the cover test has at least one thing a competitor would not accidentally copy.
-
-**EVIDENCE: the one-line surface language and the one signature decision, both written before the first component.**
-
-### Reading any reference
-
-A reference is read the same way every time: list what it does that a default build would not. Eight things are worth looking at, and a reference that answers none of them is not a reference.
-
-| Look for | The question to answer |
-|---|---|
-| The measure | one reading column, or lines that run the full width? |
-| Surfaces | is anything outlined, and does every container share one treatment? |
-| Weight | how many things are heavy, and does that match what matters? |
-| The first visual | does the product appear before the prose, or after it? |
-| Type | how many sizes, and does the hierarchy survive a squint? |
-| Bands | how many background steps, and does each one mean something? |
-| The signature | the one thing a competitor would not accidentally copy |
-| Restraint | what is deliberately absent - cards, shadows, icons, colour? |
-
-Write the answers down before building anything. "Match the rhythm, not the brand" only becomes actionable once you can name the rhythm in those eight rows. No site is the reference here: the rows are.
+Cover the logo. **Could this screen be any product?** If yes, there is no direction — go back to the
+table. A screen that survives the cover test has at least one thing a competitor would not
+accidentally copy.
 
 ## 2. Tokens — the actual values
 
-Use these unless the project already defines its own. Adapt, do not invent a fourth scale.
+`templates/tokens.css` ships these. Replace the palette with the brand's; do not invent a fourth
+scale.
 
-**Spacing (4px base):** `4 8 12 16 24 32 48 64 96`. Gaps and padding come from this set only. Default section padding is 24–32; default card padding is 20–24; never below 16 inside a card.
+**Spacing (4px base):** `4 8 12 16 24 32 48 64 96`. Gaps and padding come from this set only.
+Default section padding 24–32; card padding 20–24; never below 16 inside a card.
 
-**Type scale (1.25):** `12 14 16 20 25 31 39 49`. Body 16, UI labels 14, captions 12, h1 39/49, h2 31, h3 25, h4 20. **At most 4 sizes on one screen.**
+**Type scale (1.25):** `12 14 16 20 25 31 39 49`. Body 16, UI labels 14, captions 12. **At most 4
+sizes on one screen**, and the largest is at least `1.5×` the smallest — four sizes within two
+pixels of each other is not a hierarchy.
 
 **Line height:** body `1.5`, UI `1.25`, headings `1.15`. Never `1` on wrapped text.
 
-**Weight:** `400` body, `500` labels and buttons, `600` headings. Avoid `700+` except one hero line; avoid `300` below 20px.
+**Weight:** `400` body, `500` labels and buttons, `600` headings. Avoid `700+` except one hero line;
+avoid `300` below 20px.
 
-**Radius:** `sm 6`, `md 10`, `lg 16`, `full 999`. One family: pick md for controls, lg for cards. **Never mix unrelated radii** (`4px` inputs with `12px` cards is the tell).
+**Radius:** `sm 6`, `md 10`, `lg 16`, `full 999`. One family — at most **three** values below 100px.
+Controls at `md`, cards at `lg`. **Never mix unrelated radii** (`4px` inputs with `12px` cards is
+the tell).
 
-**Elevation (3 levels max):** `sm 0 1px 2px rgb(0 0 0 / .06)`, `md 0 4px 12px rgb(0 0 0 / .08)`, `lg 0 12px 32px rgb(0 0 0 / .12)`. Shadows are tinted by the background hue, never pure black. A flat surface gets **neither a shadow nor a border by default** — §1b decides which one this project uses, and it is one, applied everywhere.
+**Elevation (3 levels max):** `sm 0 1px 2px`, `md 0 4px 12px`, `lg 0 12px 32px`, tinted by the
+background hue, never pure black. A flat surface gets **neither a shadow nor a border by default** —
+§1b decides which, and it is one, applied everywhere.
 
-**Color roles (not hex names):** `--bg`, `--surface`, `--surface-2`, `--border`, `--text`, `--text-muted`, `--accent`, `--accent-contrast`, `--success`, `--warning`, `--danger`. One accent. Neutrals are *tinted* (a hint of the accent hue) — pure `#000`/`#fff` and pure grays look cheap.
+**Color roles (not hex names):** `bg`, `surface`, `surface2`, `border`, `borderStrong`, `text`,
+`textMuted`, `accent`, `accentContrast`, `success`, `warning`, `danger`. One accent. Neutrals are
+*tinted* (a hint of the accent hue) — pure `#000`/`#fff` and pure greys fail the gate.
 
-**Dark mode:** never invert. Re-derive: surfaces get lighter as they come forward (`#0b0b0d → #141417 → #1c1c20`), text drops to ~`#e8e8ea` not `#fff`, borders drop to ~10–14% alpha, and shadows are replaced by a lighter border + slightly higher surface.
+**Dark mode:** never invert. Re-derive: surfaces get lighter as they come forward, text drops off
+pure white, borders lose contrast. `system.darkMode` is `derived` or `not-supported`; `derived`
+requires a dark block in the token file.
 
 ## 3. Layout and hierarchy
 
 - **8pt rhythm.** Vertical spacing between blocks is a multiple of 8; inside components, 4 is allowed.
-- **One primary action per view.** Secondary actions are quiet (ghost/outline), destructive ones are never adjacent to the primary.
-- **Hierarchy order is size → weight → color → space.** Do not use color alone to separate two items at the same level.
-- **Prose measure:** 60–75 characters (`max-width: 65ch`). Reading column max `720px`; app content max `1200–1280px`.
-- **Alignment:** pick left-aligned text for anything longer than a headline. Centered text is for heroes and empty states only.
-- **Density:** if a card has fewer than three pieces of information, it is not a card — it is a line of text. **Never nest cards.**
-- **Skeletons over layout shift:** reserve space for async content so the page does not jump.
+- **Section breathing room ≥ 24px** (`screens[].sectionGapPx`) — `gap: 4px` everywhere is the cheap tell.
+- **One primary action per view.** Secondary actions are quiet; destructive ones are never adjacent
+  to the primary.
+- **Hierarchy order is size → weight → color → space.** Never colour alone to separate two items at
+  the same level.
+- **Prose measure:** 60–75 characters (`max-width: 65ch`). Reading column max `720px`; app content
+  max `1200–1280px`.
+- **Alignment:** left-aligned text for anything longer than a headline. Centred text is for heroes
+  and empty states only.
+- **Density:** a card with fewer than three pieces of information is a line of text. **Never nest cards.**
+- **Skeletons over layout shift:** reserve space for async content.
 
-## 4. Components — the eight states
+## 4. Components — the state matrix
 
-Every interactive element and every data surface ships these or it is incomplete:
+Every component declares a `kind`, a `probe` (a selector that must exist in the source) and its
+states. The gate owes each kind this set and fails the missing ones by name:
+
+| `kind` | States it must ship |
+|---|---|
+| `action` (button) | `default`, `hover`, `active`, `focus-visible`, `disabled`, `loading` |
+| `control` (link, tab, toggle) | `default`, `hover`, `active`, `focus-visible`, `disabled` |
+| `field` (input, select, textarea) | `default`, `hover`, `focus-visible`, `disabled`, `error` |
+| `surface` (table, list, dashboard) | `default`, `loading`, `empty`, `error` |
 
 | State | Requirement |
 |---|---|
 | default | token-driven, no ad-hoc overrides |
 | hover | surface or border shift, no layout movement |
 | active | 1px press translate or darker surface |
-| focus-visible | 2px ring + 2px offset, accent colored. **Never `outline: none` without a visible replacement.** |
+| focus-visible | 2px ring + 2px offset, accent coloured. **Never `outline: none` without a visible replacement.** |
 | disabled | 40–50% opacity, `pointer-events: none`, `aria-disabled` |
-| loading | skeleton for content, inline spinner only for actions under ~1s, button label swaps without width jump |
+| loading | skeleton for content, inline spinner only for actions under ~1s, label swaps without width jump |
 | empty | says what would be here, why it is empty, and offers exactly one action |
 | error | human sentence + retry, never a raw stack trace or `Error: undefined` |
 
-Form rules: label above input (not placeholder-as-label), helper text below, error replaces helper and is `aria-describedby`-linked, required is marked in the label not by `*` alone, and the submit button reflects pending state.
+If `screens[].dataSurface` is `true`, the page must declare `loading`, `empty` and `error` somewhere.
+
+Fives rule for forms: label above input (not placeholder-as-label), helper text below, error
+replaces the helper and is `aria-describedby`-linked, required marked in the label not by `*`
+alone, and the submit button reflects pending state.
+
+**Give every touch control an explicit `min-height` (and `min-width`) of at least `44px`.** The gate
+measures the number out of the real stylesheet — it cannot measure a target sized by padding
+alone, so the declaration is also what makes the target auditable.
 
 ## 4b. Never ship the platform default
 
-A browser control is not a design — it is the absence of one, and it is the fastest way for a finished page to read as a prototype.
+A browser control is not a design — it is the absence of one, and the fastest way for a finished
+page to read as a prototype.
 
-**The test:** does the platform own this surface, or does the product? The platform owns the OS file picker in a desktop build and the share sheet on mobile. The product owns confirmation, feedback, selection, validation, navigation, and every empty state. On a surface the product owns, the browser default is a defect.
+**The test:** does the platform own this surface, or does the product? The platform owns the OS file
+picker in a desktop build and the share sheet on mobile. The product owns confirmation, feedback,
+selection, validation, navigation, and every empty state. On a surface the product owns, the browser
+default is a defect.
 
 | Never ship | Ship instead |
 |---|---|
-| `window.confirm()` before a destructive action | the project's modal, naming the object, with a destructive-styled primary and cancel holding the default focus |
+| `window.confirm()` before a destructive action | the project's modal, naming the object, destructive-styled primary, cancel focused by default |
 | `window.alert()` / `window.prompt()` | an inline message or a toast; a form for input |
 | `<select>` with browser chrome | the project's listbox/combobox, or the styled select it already has |
 | unstyled `<input type="date">` / `type="file"` | the project's date picker / drop zone, with the chosen filename shown |
-| native validation bubbles as the only error UI | inline error text tied by `aria-describedby`; the bubble is a fallback, never the design |
+| native validation bubbles as the only error UI | inline error text tied by `aria-describedby`; the bubble is a fallback |
 | `title=""` as a tooltip | the project's tooltip |
-| a library toast with its default theme | the project's toast: same radius, shadow, type, and placement |
+| a library toast with its default theme | the project's toast: same radius, shadow, type, placement |
 | unstyled `<dialog>` | the project's modal, with focus trap, Escape, and scroll lock |
 | default scrollbars inside a designed panel | a styled scrollbar, or no scroll container |
 
-**Before building any interactive surface, inventory the project's components** (`components/`, `ui/`, a design-system folder, or the framework's kit). If one exists, use it — a second modal in one project is a defect. If none exists, build it from the §2 tokens and add it to the shared set; never inline a one-off in one page.
-
-**The default is only correct when it is the platform's own convention** — the OS file picker in Electron, the action sheet on iOS. `confirm()` is Chromium's convention, not the user's, and it belongs to the browser rather than to your product.
+**Before building any interactive surface, inventory the project's components** (`components/`,
+`ui/`, a design-system folder, the framework's kit). If one exists, use it — a second modal in one
+project is a defect. If none exists, build it from the §2 tokens and add it to the shared set;
+never inline a one-off in one page. `confirm()`, `alert()` and `prompt()` are detected by the gate.
 
 ## 5. The rejection list — any hit is a fail
 
-- Purple→blue (or any) gradient used as the default surface treatment.
-- Emoji standing in for icons.
-- Everything centered.
-- Mixed radii and mixed grays (5 near-identical grays is the classic tell).
-- Drop shadows on flat cards that also have borders.
-- Body text below 14px, or captions below 12px.
-- Three font families, or a display font used for body copy.
+Items marked **(gate)** are detected by a source scan or a computation; the rest are rubric items.
+
+- Purple→blue (or any) gradient used as the default surface treatment. **(gate: a surface language of `gradient` is rejected)**
+- Emoji standing in for icons. **(gate)**
+- Everything centred.
+- Mixed radii and mixed grays. **(gate: radii family, tinted neutrals)**
+- Drop shadows on flat cards that also have borders. **(gate)**
+- Body text below 14px, or captions below 12px. **(gate)**
+- Three font families, or a display font used for body copy. **(gate)**
 - Placeholder text as the only label.
-- Uniform visual weight: no clear h1/h2/body/caption distinction.
-- Cramped: no 24px+ breathing room between sections, or `gap: 4px` everywhere.
-- `border: 1px solid #e5e7eb` applied indiscriminately to every container.
-- **The outline-card default**: every object is a white card with a 1px neutral border and the same radius (§1b). One outlined card is a decision; twelve of them is the absence of one.
-- **No named direction** — no surface language, no signature decision, nothing a competitor would not accidentally copy (§1b cover test).
+- Uniform visual weight: no clear h1/h2/body/caption distinction. **(gate: hierarchy ratio)**
+- Cramped: no 24px+ breathing room between sections. **(gate)**
+- `border: 1px solid #e5e7eb` on every container. **(gate: outline-card count)**
+- The outline-card default repeated (§1b). **(gate)**
+- No named direction, no signature decision. **(gate: `surfaceLanguage`, `signatureDecision`)**
 - Multiple competing CTA styles in one viewport.
 - Icon-only buttons with no `aria-label` and no tooltip.
-- Fake data that pretends to be real (`Lorem ipsum`, `John Doe`, `$1,234.56`) in a demo that is meant to look finished — use plausible, category-correct content.
-- A `confirm()`, `alert()`, or `prompt()` anywhere in the diff (§4b).
-- An unstyled native select, date picker, or file input inside a designed form.
+- Fake data in a demo meant to look finished — `Lorem ipsum`, `John Doe`, `$1,234.56`. **(gate)**
+- A `confirm()`, `alert()` or `prompt()` anywhere in the diff. **(gate)**
+- An unstyled native select, date picker or file input inside a designed form.
 - Two different modals, or two toast styles, in one project.
 
-## 6. The loop — mandatory, in this order
+## 6. The gate
 
-1. **Build** against the tokens.
-2. **Screenshot** at `1440×900` (desktop) and `390×844` (mobile). Save each capture to `.work/<run>/raw/<surface>-1440.png` - never the process directory (organizer Rule O1). Use the Playwright or devtools MCP tools when available; otherwise the project's own screenshot script.
-3. **Critique with the image attached** — walk §7 line by line against the actual screenshot, and §5 against the actual code. Do not critique from memory of what you wrote.
-4. **Fix**, smallest diff first.
-5. **Re-screenshot.** Stop when the rubric has zero failures.
+```
+node scripts/check-ui-record.mjs <ui-record.json> [--json] [--quiet]
+node scripts/check-ui-record.mjs --rubric
+```
 
-Report the UI as done only after step 5, and quote what the screenshots showed. "Looks good" without a screenshot is not a result.
-A screenshot is not a preview. Serve the page on `127.0.0.1`, give the owner the URL, and get an explicit approval before any production edit — `live-preview-gate`.
+Exit codes: `0` pass · `1` fail · `2` blocked by a stop condition · `3` usage or IO error.
 
-**Show the screenshot inline in the reply, not just its path.** A preview the user has to go find is not a preview: attach the image in the answer (markdown image or the image tool) and keep the path only as a caption. A report that names `.work/.../raw/shot.png` and never displays it has done the work and hidden the result.
+**What it proves.** The record is complete and free of placeholders; the declared colours exist in
+the real token file; the neutrals are tinted, not pure greys; every contrast pair is above its WCAG
+floor **computed from the declared hex pairs**; every type size, space and radius is a member of the
+declared scales; the type ceiling and the hierarchy ratio; the radius family; the font count and the
+licensing flag; the surface language is one of the five and `outlineCardDefault` is `false`; the
+signature decision has a kind and a statement that is not an adjective; each screen's screenshots
+**exist, are valid PNGs, are the declared size at the declared dpr, and are not blank** (the gate
+decodes the pixels); each component's states are declared **and each state's probe is found in the
+real source**; each tap target is measured out of the real stylesheet and meets the floor; no raw
+hex or colour function outside the token file; no off-scale `font-size`, `border-radius`, padding,
+margin or gap; no `outline: none` without a `:focus-visible` in the same file; no
+`confirm`/`alert`/`prompt`; no emoji in UI source; no lorem ipsum or fake names; no `filter: invert`;
+the font-family count; the outline-card count against the budget; no container with both a border
+and a shadow; every rubric item answered with an existing file or a countable number; the computed
+items agree with the gate; `critique.ranAgainst` is one of the screenshots; at least three decisions
+with rejected options.
 
-## 7. Acceptance rubric
+**What it cannot prove.** Whether the focal point is the right one. Whether the hierarchy reads at a
+squint. Whether the alignment is optically true. Whether the reference was read or browsed. Whether
+the screenshot is of the page you think it is. Whether a measured tap target is the one the user
+hits. Whether a font licence actually exists (the record asserts it). Whether the record was written
+before the build or backwards from it. Whether anyone will want the result. That is the rubric —
+answered by the designer, audited by a person. **A pass is not a verdict on taste, and this skill
+never claims one.**
 
-- [ ] Every spacing/size/color value resolves to a token (§0, §2)
-- [ ] One surface language, named and applied to every container — no outline-card repetition (§1b)
-- [ ] One signature decision, specific to this product; the page survives the cover test (§1b)
-- [ ] ≤4 type sizes on the screen; hierarchy readable at a squint
-- [ ] Contrast ≥ `4.5:1` body, ≥ `3:1` large text and UI borders
-- [ ] All 8 states present on interactive elements (§4)
-- [ ] Focus ring visible on every focusable element, keyboard tab order sane
-- [ ] At `390px`: no horizontal scroll, tap targets ≥ `44×44`
-- [ ] No hit on the rejection list (§5)
-- [ ] Empty / loading / error rendered, not just the happy path
-- [ ] One primary action per view
-- [ ] Dark mode (if supported) is re-derived, not inverted
+**Iterate, do not negotiate.** Fix the smallest failing thing and re-run. Never edit the record to
+weaken a decision just to reach exit 0 — the JSON is the decision, not the target. If a threshold is
+genuinely wrong for this product, change the declared value and say why in `decisions`; if the value
+is a floor the gate owns (contrast, tap target, type floor), it is not negotiable.
 
-## 8. Fast fixes for a page that already looks cheap
+The gate ships with its own proof: `node scripts/selftest.mjs` runs every fixture and prints the
+exit code it produced.
+
+| Fixture | Exit | What it proves |
+|---|---|---|
+| `scripts/fixtures/pass` | 0 | a decided page passes |
+| `templates/ui-record.json` | 1 | the shipped template is not a passing artifact |
+| `scripts/fixtures/fail-default-output` | 1 | the generic page fails on 20+ named findings |
+| `scripts/fixtures/fail-contrast` | 1 | grey-on-grey is caught by computation, not by eye |
+| `scripts/fixtures/fail-asserted-only` | 1 | a record that claims taste it does not have is refused |
+| `scripts/fixtures/fail-blocked` | 2 | a stop condition reports blocked, never done |
+
+The fixtures are proof, not templates. `scripts/fixtures/make-shots.mjs` builds their PNGs with no
+image library and no browser, so the screenshot checks are exercised on real bytes.
+
+## 7. The judgement rubric
+
+`node scripts/check-ui-record.mjs --rubric` prints this. **gate** items are computed and your verdict
+must agree with the gate's; **you** items are answered with a file that exists or a countable number.
+
+| Item | Source | What must be true |
+|---|---|---|
+| `tokens-only` | gate | every colour, size and space resolves to a token |
+| `one-surface-language` | you | one direction visible on every container; no outline-card repetition |
+| `signature-decision` | you | cover the logo and the artifact is still identifiable |
+| `cover-test` | you | could this screen be any product? if yes, it has no direction |
+| `type-hierarchy` | gate | at most four sizes, ratio ≥ 1.5, readable at a squint |
+| `contrast` | gate | 4.5 body, 3.0 large text and control boundaries |
+| `state-coverage` | gate | every component owes its kind's states; page has empty/loading/error |
+| `keyboard-order` | you | tab order follows reading order; every focusable shows a ring |
+| `rhythm` | you | section breathing room ≥ 24px, one spacing scale |
+| `mobile-390` | you | at 390px: no horizontal scroll, targets ≥ 44, nothing clipped |
+| `one-primary-action` | you | exactly one primary action per view |
+| `real-content` | gate | no lorem ipsum, no fake names |
+| `platform-controls` | gate | no `confirm`/`alert`/`prompt`, no unstyled native control |
+| `dark-mode` | you | re-derived, never inverted (`n/a` when the product has one theme) |
+
+**Evidence rule.** Every answered item carries at least one of: `{kind:"file", path}` pointing at a
+real file, or `{kind:"count", metric, value}` with a number attached (`4 distinct type sizes`,
+`48px section gap`, `9 focusables with a ring`). "Looks clean", "modern feel", "reads well" are not
+evidence: the gate rejects the words and so does the reviewer.
+
+**Accepted fails.** A failed item is fixed, or recorded as `accepted-fail` with a reason — at most
+**two**, and never for `one-surface-language`, `signature-decision` or `cover-test`. An accepted fail
+appears in the report even when everything else passes. More than two is a failed review, not an
+accepted risk.
+
+## 8. Stop conditions
+
+Stop, set `status: "blocked"`, name the condition in `stopConditionsHit` and `blockedReason`, and
+report the work as **blocked, never as done**. The gate exits `2`. A `blocked` record with an empty
+`blockedReason` is malformed, not blocked, and the gate exits `3` until you say why.
+
+1. **S1 — two primary jobs.** Split the page or ask the owner which ships first. Do not average them.
+2. **S2 — the tokens do not exist and the project forbids new files.** Cite the conflict; do not
+   silently hardcode a palette.
+3. **S3 — no browser or screenshot tool is available.** Do not claim a render you did not produce.
+   Say what is blocked and hand over the record with the shots missing.
+4. **S4 — the brand colour or logo is unknown.** Do not invent one and do not sample a colour from
+   a screenshot.
+5. **S5 — the font is unlicensed or not embeddable.** Never substitute silently; the design changes.
+6. **S6 — the real page cannot be reached** (login, build broken, service down). A screenshot of a
+   placeholder document is not a screenshot of the page.
+7. **S7 — a state cannot exist yet** (no async layer, no error path in the API). Say which state is
+   unrepresentable and why; do not fake it with static markup.
+8. **S8 — a rubric failure changes the brief.** If the fix moves the primary job, stop and re-brief;
+   do not silently redesign the message.
+
+## 9. Kill the default
+
+The rejection list in §5 names the tells; this table names the *structural* defaults — the ones a
+model ships without deciding anything — and the check that refuses each one.
+
+| The default an unassisted model ships | Caught by |
+|---|---|
+| White card + 1px `#e5e7eb` border + one radius on every object | gate: outline-card count vs budget, plus the `outlineCardDefault` cross-check |
+| Pure `#fff` background, pure `#000` text, five near-identical greys | gate: tinted-neutral rule + three semantic neutral roles |
+| Eight type sizes because each component "looked better" alone | gate: type ceiling + hierarchy ratio + off-scale `font-size` scan |
+| `13px` and `18px` spacing that "looked right" | gate: spacing-scale membership |
+| A button with only a default state, a table with only a happy path | gate: state matrix + probe search + the empty/loading/error requirement |
+| A source file with no screenshot, or a flat PNG standing in for one | gate: the shot must exist, be the declared size, and decode to more than a blank field |
+| A record written after the build, claiming whatever it sees | gate: six computed items must agree, and the surface language claim is checked against the CSS |
+| "Looks clean" as the review verdict | gate: vibe-word rejection on every borrow, decision, reason and evidence line |
+
+## 10. Definition of done
+
+- [ ] `node scripts/check-ui-record.mjs <record>` exits `0`, and `gate-report.txt` holds that stdout.
+- [ ] Both screenshots exist at `1440×900` and `390×844`, are attached inline in the reply, and the
+      gate parsed them (dimensions and colour count appear in the report).
+- [ ] All fourteen rubric items are answered; no item is `fail`; at most two `accepted-fail`, each
+      with a reason, and none of the three core items.
+- [ ] The computed items agree with the gate — meaning the record was written against the real
+      source, not against an intention.
+- [ ] `tokens.css` is the token file the record names, every declared colour is in it, and the next
+      screen in this product can read `system.*` without re-picking a scale.
+- [ ] No stop condition was hit. If one was, the record says `blocked` and the reply says blocked.
+
+## 11. Fast fixes for a page that already looks cheap
 
 In order of impact per line changed:
 
-1. Set a consistent spacing scale and apply it — most "cheap" is inconsistent rhythm.
-2. **Kill the outline card.** Pick one surface language from §1b and apply it everywhere; the single fastest visual upgrade is deleting twelve 1px borders and letting surface tone or elevation do the work.
-3. Reduce the number of font sizes from ~7 to 4, and raise body to 16px.
-3. Replace 5 grays with 3 semantic roles, and tint the neutrals.
-4. Remove all shadows from bordered cards; keep one elevation level for overlays only.
-5. Increase section padding to 24–32 and line-height to 1.5.
-6. Unify radius to one value per element type.
-7. Add a real focus ring and disabled state.
-8. Left-align body copy and cap the measure at 65ch.
+1. **Kill the outline card.** Pick one direction from §1b and apply it everywhere; deleting twelve
+   1px borders and letting surface tone do the work is the single fastest visual upgrade.
+2. Set a consistent spacing scale and apply it — most "cheap" is inconsistent rhythm.
+3. Reduce the number of font sizes to four, and raise body to 16px.
+4. Replace five greys with three semantic roles, and tint the neutrals.
+5. Remove all shadows from bordered cards; keep one elevation level for overlays only.
+6. Increase section padding to 24–32 and body line-height to 1.5.
+7. Unify radius to one value per element type.
+8. Add a real focus ring and a disabled state.
+9. Left-align body copy and cap the measure at 65ch.
 
-## 9. Scope discipline
+## 12. Scope discipline
 
-"Make it look better" means **restyle**, not rebuild. Do not change routes, data flow, or component APIs while restyling. If the structure itself is the problem (nested cards, no hierarchy, wrong information density), say so explicitly, propose the structural change, and do it as a separate step after the visual pass — mixing both makes review and rollback impossible.
+"Make it look better" means **restyle**, not rebuild. Do not change routes, data flow or component
+APIs while restyling. If the structure is the problem (nested cards, no hierarchy, wrong information
+density), say so explicitly, propose the structural change, and do it as a separate step after the
+visual pass — mixing both makes review and rollback impossible.
+
+## Numbers that are not facts
+
+The token values, the `4.5:1`/`3:1` floors and the type ratio are arithmetic and stable. Four other
+numbers are starting points, not law, and this skill states their basis so nobody repeats them as a
+measurement:
+
+- **44px touch target** — this skill's floor. WCAG 2.5.5 (AAA) is 44×44 CSS px, WCAG 2.5.8 (AA) is
+  24×24, Apple HIG says 44pt and Material says 48dp. A platform that specifies its own minimum
+  overrides this one via `system.tapTargetMinPx`, and the gate never accepts below 44.
+- **`1440×900` and `390×844`** — the two viewports this gate reviews at. They are a review size, not
+  a device census; a product with a documented target device should add that viewport and shoot it.
+- **`120/200/320ms` motion** — the defaults in `motion-and-video`, not a measurement of your product.
+- **`300dpi`, bleed and platform presets** — owned by `creative-designer` for other mediums. This
+  skill makes no print claim.
+
+Anything else that came from a remembered convention rather than this file's arithmetic is
+`unverified` and must be recorded as such in the record's `decisions`, not presented as a fact.

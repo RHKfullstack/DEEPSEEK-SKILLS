@@ -1,0 +1,186 @@
+{
+  "_help": "Passing fixture for the gate. Synthetic client and content: it proves the checker accepts a complete record, not that this is a good postcard.",
+  "recordVersion": "1.0",
+  "status": "complete",
+  "blockedReason": null,
+  "stopConditionsHit": [],
+
+  "artifact": {
+    "title": "Nocturne winter flight - postcard and feed cut",
+    "medium": "print",
+    "surfaceForm": "A5 postcard, front only, plus a 1080 square feed cut",
+    "owner": "Nocturne Coffee (fixture)",
+    "date": "2026-12-10"
+  },
+
+  "brief": {
+    "audience": "Returning specialty-coffee customers within 40km",
+    "primaryJob": "Convince a returning customer to book the winter tasting flight before 20 December.",
+    "viewerMustNotice": "The date and one accent line - nothing else competes.",
+    "primaryAction": "Scan the QR code and book.",
+    "successSignal": "Bookings in the first 72 hours against the November mailer baseline.",
+    "singlePrimaryJob": true
+  },
+
+  "references": [
+    {
+      "source": "https://example.com/reference/editorial-grid",
+      "borrow": "grid",
+      "notBorrowing": "brand palette, logo, photography"
+    }
+  ],
+
+  "system": {
+    "typeScale": [12, 14, 16, 20, 25, 31, 39, 49],
+    "spacingScale": [4, 8, 12, 16, 24, 32, 48, 64, 96],
+    "fonts": [
+      { "role": "display", "family": "Fixture Serif", "weights": [400, 600], "licensed": true },
+      { "role": "text", "family": "Fixture Sans", "weights": [400, 500], "licensed": true }
+    ],
+    "colour": {
+      "bg": "#F6F2EA",
+      "surface": "#EFE8DC",
+      "surface2": "#E6DCCB",
+      "border": "#D8CBB4",
+      "text": "#241F1A",
+      "textMuted": "#5C5248",
+      "accent": "#B23A2E",
+      "accentContrast": "#FFF8F0",
+      "success": "#2F6B4F",
+      "warning": "#8A5A12",
+      "danger": "#8C2F2F"
+    },
+    "contrastPairs": [
+      { "fg": "text", "bg": "bg", "sizeClass": "body" },
+      { "fg": "textMuted", "bg": "bg", "sizeClass": "large" },
+      { "fg": "accentContrast", "bg": "accent", "sizeClass": "large" }
+    ],
+    "radiusFamily": [2, 6, 10],
+    "elevationLevels": 1,
+    "motionMs": null,
+    "bgIsPaper": false
+  },
+
+  "concept": {
+    "statement": "A printed invitation that behaves like a booking slip: one date, one price, one mark to scan, set on warm uncoated stock.",
+    "surfaceLanguage": {
+      "choice": "hairline-on-tint",
+      "howApplied": "Every container is a tint step with one hairline on the boundary; no fills, no shadows anywhere."
+    },
+    "outlineCardDefault": false,
+    "signatureDecision": {
+      "kind": "grid-break",
+      "statement": "The date column breaks the 12-column grid at 38% width and repeats at the same position on the feed cut.",
+      "whereItShows": "masthead block"
+    },
+    "rejectedAlternatives": [
+      {
+        "option": "Full-bleed photograph with the date reversed out",
+        "whyRejected": "At 300dpi on uncoated stock the ink load muddies the date the viewer must notice first."
+      }
+    ]
+  },
+
+  "constraints": {
+    "basis": "medium-router",
+    "physicalSize": "148 x 105 mm",
+    "viewingDistance": "arm's length",
+    "inputMethod": "none",
+    "outputFidelity": "CMYK offset, 350gsm uncoated",
+    "applied": [
+      "300dpi at final size",
+      "3mm bleed with crop marks",
+      "CMYK via FOGRA39",
+      "12mm margins, 9.5pt body minimum"
+    ],
+    "testedAt": [
+      { "condition": "proof printed at 100% on 350gsm stock", "evidence": "media/postcard-148x105.png" }
+    ]
+  },
+
+  "outputs": [
+    {
+      "id": "postcard-front",
+      "medium": "print",
+      "file": "media/postcard-148x105.png",
+      "sourceFile": null,
+      "format": "png",
+      "canvas": { "width": 1748, "height": 1240 },
+      "physical": { "widthMm": 148, "heightMm": 105 },
+      "dpi": 300,
+      "printerSpecDpi": null,
+      "printIntent": true,
+      "colourSpace": "CMYK",
+      "platformSpec": null,
+      "typeSizesUsed": [14, 20, 31, 49],
+      "spacingUsed": [8, 16, 24, 32],
+      "radiiUsed": [2],
+      "frame": { "primaryFocalPoint": "the date", "elements": 5 }
+    },
+    {
+      "id": "feed-cut",
+      "medium": "social",
+      "file": "media/feed-1080x1080.png",
+      "sourceFile": null,
+      "format": "png",
+      "canvas": { "width": 1080, "height": 1080 },
+      "physical": null,
+      "dpi": null,
+      "printerSpecDpi": null,
+      "printIntent": false,
+      "colourSpace": "sRGB",
+      "platformSpec": null,
+      "typeSizesUsed": [14, 25, 39],
+      "spacingUsed": [8, 16, 24],
+      "radiiUsed": [2],
+      "frame": { "primaryFocalPoint": "the date", "elements": 3 }
+    }
+  ],
+
+  "critique": {
+    "ranAgainst": "media/postcard-148x105.png",
+    "items": [
+      { "id": "focal-point", "verdict": "pass", "evidence": ["media/postcard-148x105.png", "headline covers 38% of the printed area"], "reason": null },
+      { "id": "thumbnail-legibility", "verdict": "pass", "evidence": ["media/feed-1080x1080.png", "16pt caption measures 4.8px at 30% scale and still reads"], "reason": null },
+      { "id": "surface-language-applied", "verdict": "pass", "evidence": ["media/postcard-148x105.png", "surface sits 4.1% below bg in lightness; no 1px border on any container"], "reason": null },
+      { "id": "signature-decision-visible", "verdict": "pass", "evidence": ["media/postcard-148x105.png", "grid break at 38% width repeats on the feed cut with the logo covered"], "reason": null },
+      { "id": "optical-alignment", "verdict": "pass", "evidence": ["media/postcard-148x105.png", "body block aligns to the T stem with a 6px optical overhang on the left"], "reason": null },
+      { "id": "density", "verdict": "pass", "evidence": ["media/postcard-148x105.png", "three information groups - date, price, booking mark - and no nested container"], "reason": null },
+      { "id": "real-content", "verdict": "pass", "evidence": ["14 text blocks, 0 placeholder strings", "media/feed-1080x1080.png"], "reason": null },
+      { "id": "export-fidelity", "verdict": "pass", "evidence": ["media/postcard-148x105.png", "300.0dpi effective, 3mm bleed, FOGRA39 profile embedded"], "reason": null }
+    ]
+  },
+
+  "handoff": {
+    "exportSettings": "PDF/X-4 proof, images 300dpi at final size, 3mm bleed, crop marks, fonts embedded",
+    "colourProfile": "FOGRA39 (CMYK)",
+    "bleedMm": 3,
+    "fontsEmbedded": true,
+    "files": ["media/postcard-148x105.png", "media/feed-1080x1080.png"],
+    "notes": "Print proof signed off at 100% on 350gsm uncoated."
+  },
+
+  "decisions": [
+    {
+      "decision": "Surface language",
+      "options": ["hairline-on-tint", "outline-card", "elevation"],
+      "chosen": "hairline-on-tint",
+      "why": "A tint step plus one hairline keeps the paper feel and survives 300dpi uncoated better than a shadow.",
+      "reversible": true
+    },
+    {
+      "decision": "Accent role",
+      "options": ["accent on the date only", "accent on every heading", "two accents"],
+      "chosen": "accent on the date only",
+      "why": "The date is the one thing the viewer must notice; a second accent would split that attention.",
+      "reversible": false
+    },
+    {
+      "decision": "Type pairing",
+      "options": ["display serif plus text sans", "two sans families", "one serif everywhere"],
+      "chosen": "display serif plus text sans",
+      "why": "The serif carries the invitation voice; the sans keeps 9.5pt details legible on uncoated stock.",
+      "reversible": true
+    }
+  ]
+}

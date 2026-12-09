@@ -1,0 +1,69 @@
+{
+  "$schema": "quality-gate/1",
+  "project": "fixture-pass-complete",
+  "capturedAt": "2026-12-10",
+  "guarantees": "docs/quality/GATE-EVIDENCE.md",
+  "gates": [
+    {
+      "id": "phpstan",
+      "tool": "phpstan",
+      "command": "vendor/bin/phpstan analyse --no-progress",
+      "configPath": "phpstan.neon",
+      "paths": ["app"],
+      "threshold": "max",
+      "severityPolicy": {
+        "mode": "error",
+        "rules": [
+          { "rule": "no-swallowed-catch", "mode": "error" },
+          { "rule": "no-unpaginated-query", "mode": "error" }
+        ]
+      },
+      "runsIn": ["local", "ci", "precommit"],
+      "required": true,
+      "requiredEvidence": { "type": "required-status-check", "ref": "Quality Gate / phpstan" },
+      "passedToday": true,
+      "proof": {
+        "badInput": "app/QualityGateProbe/SwallowedCatch.php",
+        "exitCode": 1,
+        "ruleId": "catch.neverThrows",
+        "capturedOutput": "docs/quality/proof/phpstan-rejection.txt",
+        "observedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "eslint",
+      "tool": "eslint",
+      "command": "npx eslint .",
+      "configPath": "eslint.config.js",
+      "paths": ["src"],
+      "threshold": "no-empty: error",
+      "severityPolicy": {
+        "mode": "error",
+        "rules": [
+          { "rule": "no-empty", "mode": "error" },
+          { "rule": "@typescript-eslint/no-explicit-any", "mode": "error" }
+        ]
+      },
+      "runsIn": ["local", "ci", "precommit"],
+      "required": true,
+      "requiredEvidence": { "type": "required-status-check", "ref": "Quality Gate / eslint" },
+      "passedToday": true,
+      "proof": {
+        "badInput": "src/__gate_probe.ts",
+        "exitCode": 1,
+        "ruleId": "no-empty",
+        "capturedOutput": "docs/quality/proof/eslint-rejection.txt",
+        "observedAt": "2026-12-10"
+      }
+    }
+  ],
+  "exclusions": [
+    {
+      "path": "app/Legacy/**",
+      "owner": "@team-backend",
+      "date": "2026-12-10",
+      "reason": "Extracted verbatim from the pre-2019 vendor drop; port is tracked in BACKLOG-214.",
+      "expires": "2027-06-30"
+    }
+  ]
+}

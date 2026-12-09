@@ -1,0 +1,73 @@
+{
+  "schema": "game-client-2d/anim-state-machine@1",
+  "frame_unit": "frames",
+  "sample_rate": 60,
+  "initial": "idle",
+  "states": [
+    { "name": "idle", "clip": "hero_idle_00", "loop": true, "terminal": false, "timeout_frames": 600 },
+    { "name": "run", "clip": "hero_run_00", "loop": true, "terminal": false, "timeout_frames": 600 },
+    { "name": "jump", "clip": "hero_jump_00", "loop": false, "terminal": false, "timeout_frames": 45 },
+    { "name": "fall", "clip": "hero_fall_00", "loop": true, "terminal": false, "timeout_frames": 600 },
+    { "name": "land", "clip": "hero_land_00", "loop": false, "terminal": false, "timeout_frames": 6 },
+    { "name": "attack", "clip": "hero_attack_00", "loop": false, "terminal": false, "timeout_frames": 11 },
+    { "name": "hurt", "clip": "hero_hurt_00", "loop": false, "terminal": false, "timeout_frames": 8 },
+    { "name": "die", "clip": "hero_die_00", "loop": false, "terminal": true, "timeout_frames": 900 }
+  ],
+  "transitions": [
+    { "from": "idle", "to": "run", "trigger": "|move_x| > 0.1", "exit_condition": "the axis is non-zero for one frame", "kind": "condition" },
+    { "from": "run", "to": "idle", "trigger": "|move_x| < 0.1", "exit_condition": "the axis falls to zero", "kind": "condition" },
+    { "from": "idle", "to": "jump", "trigger": "jump buffered", "exit_condition": "grounded and buffer age <= buffer_ms", "kind": "input" },
+    { "from": "run", "to": "jump", "trigger": "jump buffered", "exit_condition": "grounded and buffer age <= buffer_ms", "kind": "input" },
+    { "from": "jump", "to": "fall", "trigger": "vy <= 0", "exit_condition": "vertical velocity reaches the apex", "kind": "condition" },
+    { "from": "fall", "to": "land", "trigger": "grounded", "exit_condition": "a downward probe hits the collision layer", "kind": "condition" },
+    { "from": "land", "to": "idle", "trigger": "land animation done", "exit_condition": "timeout_frames reached or the clip ends, whichever is first", "kind": "timer" },
+    { "from": "idle", "to": "attack", "trigger": "attack_light pressed", "exit_condition": "attack is not on cooldown", "kind": "input" },
+    { "from": "run", "to": "attack", "trigger": "attack_light pressed", "exit_condition": "attack is not on cooldown", "kind": "input" },
+    { "from": "attack", "to": "idle", "trigger": "action frames elapsed", "exit_condition": "startup + active + recovery = 11 frames", "kind": "timer" },
+    { "from": "idle", "to": "hurt", "trigger": "damage_taken", "exit_condition": "the hazard hitbox overlaps the player hurtbox", "kind": "condition" },
+    { "from": "run", "to": "hurt", "trigger": "damage_taken", "exit_condition": "the hazard hitbox overlaps the player hurtbox", "kind": "condition" },
+    { "from": "jump", "to": "hurt", "trigger": "damage_taken", "exit_condition": "the hazard hitbox overlaps the player hurtbox", "kind": "condition" },
+    { "from": "fall", "to": "hurt", "trigger": "damage_taken", "exit_condition": "the hazard hitbox overlaps the player hurtbox", "kind": "condition" },
+    { "from": "attack", "to": "hurt", "trigger": "damage_taken", "exit_condition": "the hazard hitbox overlaps the player hurtbox", "kind": "condition" },
+    { "from": "hurt", "to": "idle", "trigger": "hurt recovery done", "exit_condition": "timeout_frames reached or the clip ends, whichever is first", "kind": "timer" },
+    { "from": "idle", "to": "die", "trigger": "health <= 0", "exit_condition": "health is zero", "kind": "condition" },
+    { "from": "run", "to": "die", "trigger": "health <= 0", "exit_condition": "health is zero", "kind": "condition" },
+    { "from": "jump", "to": "die", "trigger": "health <= 0", "exit_condition": "health is zero", "kind": "condition" },
+    { "from": "fall", "to": "die", "trigger": "health <= 0", "exit_condition": "health is zero", "kind": "condition" },
+    { "from": "hurt", "to": "die", "trigger": "health <= 0", "exit_condition": "health is zero", "kind": "condition" },
+    { "from": "attack", "to": "die", "trigger": "health <= 0", "exit_condition": "health is zero", "kind": "condition" }
+  ],
+  "actions": [
+    {
+      "name": "attack_light",
+      "startup": 3,
+      "active": 2,
+      "recovery": 6,
+      "hitbox_frames": [3, 4],
+      "hurtbox_frames": [0, 10],
+      "invuln_frames": [],
+      "cancel": { "recovery_cancellable": false, "windows": [] }
+    },
+    {
+      "name": "attack_heavy",
+      "startup": 6,
+      "active": 3,
+      "recovery": 9,
+      "hitbox_frames": [6, 8],
+      "hurtbox_frames": [0, 17],
+      "invuln_frames": [],
+      "cancel": { "recovery_cancellable": true, "windows": [[12, 17]] }
+    },
+    {
+      "name": "hurt_recoil",
+      "startup": 0,
+      "active": 0,
+      "recovery": 8,
+      "hitbox_frames": [],
+      "hurtbox_frames": [0, 7],
+      "invuln_frames": [[5, 7]],
+      "cancel": { "recovery_cancellable": false, "windows": [] }
+    }
+  ],
+  "scan_waivers": []
+}

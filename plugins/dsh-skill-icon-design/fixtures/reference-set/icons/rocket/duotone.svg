@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <g id="body--tint" data-pass="tint" fill="currentColor" fill-opacity="0.2" stroke="none">
+    <path d="M12 3.5 L16 8.5 L16 15 L12 19 L8 15 L8 8.5 Z" data-shape="closed" fill="currentColor" stroke="none"/>
+  </g>
+  <g id="body">
+    <path d="M12 3.5 L16 8.5 L16 15 L12 19 L8 15 L8 8.5 Z" data-shape="closed"/>
+  </g>
+  <g id="window">
+    <path d="M12 9 A1.5 1.5 0 1 0 12 12 A1.5 1.5 0 1 0 12 9" data-shape="arc"/>
+  </g>
+  <g id="fins">
+    <polyline points="8,11.5 5.5,14 8,15" data-shape="polyline"/>
+    <polyline points="16,11.5 18.5,14 16,15" data-shape="polyline"/>
+  </g>
+  <g id="flame--tint" data-pass="tint" fill="currentColor" fill-opacity="0.2" stroke="none">
+    <path d="M12 19 L10.5 21.5 L12 21 L13.5 21.5 Z" data-shape="closed" fill="currentColor" stroke="none"/>
+  </g>
+  <g id="flame">
+    <path d="M12 19 L10.5 21.5 L12 21 L13.5 21.5 Z" data-shape="closed"/>
+  </g>
+</svg>

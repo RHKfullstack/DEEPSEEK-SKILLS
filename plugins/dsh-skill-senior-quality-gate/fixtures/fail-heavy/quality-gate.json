@@ -1,0 +1,102 @@
+{
+  "$schema": "quality-gate/1",
+  "project": "fixture-fail-heavy",
+  "capturedAt": "2026-12-10",
+  "guarantees": "docs/quality/GATE-EVIDENCE.md",
+  "gates": [
+    {
+      "id": "phpstan",
+      "tool": "phpstan",
+      "command": "vendor/bin/phpstan analyse --no-progress",
+      "configPath": "phpstan.neon",
+      "paths": ["app"],
+      "threshold": "8",
+      "severityPolicy": { "mode": "error", "rules": [{ "rule": "no-swallowed-catch", "mode": "error" }] },
+      "runsIn": ["local", "ci"],
+      "required": true,
+      "requiredEvidence": { "type": "required-status-check", "ref": "Quality Gate / phpstan" },
+      "passedToday": true,
+      "proof": {
+        "badInput": "app/QualityGateProbe/SwallowedCatch.php",
+        "exitCode": 1,
+        "ruleId": "catch.neverThrows",
+        "capturedOutput": "docs/quality/proof/phpstan-rejection.txt",
+        "observedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "eslint",
+      "tool": "eslint",
+      "command": "npx eslint .",
+      "configPath": "eslint.config.js",
+      "paths": ["src"],
+      "threshold": "TODO",
+      "severityPolicy": { "mode": "error", "rules": [{ "rule": "no-empty", "mode": "error" }] },
+      "runsIn": ["local", "ci"],
+      "required": true,
+      "requiredEvidence": { "type": "required-status-check", "ref": "Quality Gate / eslint" },
+      "passedToday": true,
+      "proof": {
+        "badInput": "src/__gate_probe.ts",
+        "exitCode": 1,
+        "ruleId": "no-empty",
+        "capturedOutput": "docs/quality/proof/eslint-rejection.txt",
+        "observedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "tsc",
+      "tool": "typescript",
+      "command": "npx tsc --noEmit",
+      "configPath": "tsconfig.json",
+      "paths": ["app"],
+      "threshold": "strict: true",
+      "severityPolicy": { "mode": "error", "rules": [{ "rule": "strict", "mode": "error" }] },
+      "runsIn": ["local", "ci"],
+      "required": true,
+      "requiredEvidence": { "type": "required-status-check", "ref": "Quality Gate / tsc" },
+      "passedToday": true,
+      "proof": {
+        "badInput": "app/QualityGateProbe/any.ts",
+        "exitCode": 2,
+        "ruleId": "TS2322",
+        "capturedOutput": "docs/quality/proof/tsc-rejection.txt",
+        "observedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "eslint",
+      "tool": "eslint",
+      "command": "npx eslint src",
+      "configPath": "eslint.config.js",
+      "paths": ["src"],
+      "threshold": "no-empty: error",
+      "severityPolicy": { "mode": "error", "rules": [{ "rule": "no-empty", "mode": "error" }] },
+      "runsIn": ["local", "ci"],
+      "required": true,
+      "requiredEvidence": { "type": "ruleset", "ref": "Quality Gate / lint" },
+      "passedToday": true,
+      "proof": {
+        "badInput": "src/__gate_probe.ts",
+        "exitCode": 1,
+        "ruleId": "no-empty",
+        "capturedOutput": "docs/quality/proof/eslint-rejection.txt",
+        "observedAt": "2026-12-10"
+      }
+    }
+  ],
+  "exclusions": [
+    {
+      "path": "app/Legacy/**",
+      "date": "10-12-2026",
+      "reason": ""
+    },
+    {
+      "path": "src/ported/**",
+      "owner": "",
+      "date": "2026-01-01",
+      "reason": "Ported from the previous repo.",
+      "expires": "2026-06-30"
+    }
+  ]
+}

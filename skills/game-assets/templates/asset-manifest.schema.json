@@ -1,0 +1,250 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/dsh-skill-game-assets/asset-manifest.schema.json",
+  "title": "game-assets manifest (schemaVersion game-assets/1)",
+  "description": "The licence and provenance record for a game project. The enforced checker is scripts/check-assets.ps1; this schema documents the same contract for editors and other tooling, and adds the cross-file checks (credits text, disk hashes, import tree scan) that a schema cannot express.",
+  "$comment": "Additional properties are allowed so a project can carry its own notes. Required-field and licence-condition rules are duplicated here on purpose: two independent readers of one contract, and the PowerShell gate is the one that decides.",
+  "type": "object",
+  "required": ["schemaVersion", "project", "layers", "credits", "assets"],
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": { "const": "game-assets/1" },
+    "project": { "type": "string", "minLength": 1 },
+    "layers": {
+      "type": "object",
+      "required": ["sourceRoot", "importRoot", "buildRoot", "buildCommitted"],
+      "additionalProperties": true,
+      "properties": {
+        "sourceRoot": { "type": "string", "pattern": "^[^/]+.*/$" },
+        "importRoot": { "type": "string", "pattern": "^[^/]+.*/$" },
+        "buildRoot": { "type": "string", "pattern": "^[^/]+.*/$" },
+        "buildCommitted": { "const": false }
+      }
+    },
+    "importPresets": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": ["kinds", "platform", "format"],
+        "additionalProperties": true,
+        "properties": {
+          "kinds": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "enum": ["sprite", "texture", "model", "audio", "font", "ui"] }
+          },
+          "platform": { "type": ["string", "array"] },
+          "format": { "type": "string", "minLength": 1 },
+          "compression": { "type": "string" }
+        }
+      }
+    },
+    "credits": {
+      "type": "object",
+      "required": ["recordFile"],
+      "additionalProperties": true,
+      "properties": {
+        "recordFile": { "type": "string", "minLength": 1 },
+        "inGameScreen": {
+          "type": "string",
+          "minLength": 1,
+          "$comment": "Required by the gate whenever a licence in use requires attribution."
+        }
+      }
+    },
+    "localization": {
+      "type": "object",
+      "required": ["locales", "pseudoLocalization"],
+      "additionalProperties": true,
+      "properties": {
+        "locales": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})*$" }
+        },
+        "stringTable": {
+          "type": "string",
+          "minLength": 1,
+          "$comment": "Required by the gate when more than one locale ships."
+        },
+        "pseudoLocalization": {
+          "type": "object",
+          "required": ["ran", "capture"],
+          "additionalProperties": true,
+          "properties": {
+            "ran": { "const": true },
+            "capture": { "type": "string", "minLength": 1 },
+            "expansion": { "type": "string" }
+          }
+        }
+      }
+    },
+    "audio": {
+      "type": "object",
+      "required": ["buses", "loudness", "voiceLimit"],
+      "additionalProperties": true,
+      "properties": {
+        "sampleRate": { "type": "integer", "minimum": 8000 },
+        "buses": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name", "role", "parent", "volumeDb"],
+            "additionalProperties": true,
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "role": { "enum": ["master", "music", "sfx", "ui", "voice", "ambient"] },
+              "parent": { "type": ["string", "null"] },
+              "volumeDb": { "type": "number", "maximum": 0 },
+              "ducking": {
+                "type": "object",
+                "required": ["under", "duckDb", "attackMs", "releaseMs"],
+                "additionalProperties": true,
+                "properties": {
+                  "under": { "type": "string" },
+                  "duckDb": { "type": "number", "exclusiveMaximum": 0 },
+                  "attackMs": { "type": "number", "minimum": 0 },
+                  "releaseMs": { "type": "number", "minimum": 0 }
+                }
+              }
+            }
+          }
+        },
+        "loudness": {
+          "type": "object",
+          "required": ["integratedLufs", "truePeakDbfs", "measured"],
+          "additionalProperties": true,
+          "properties": {
+            "integratedLufs": { "type": "number" },
+            "truePeakDbfs": { "type": "number", "maximum": 0 },
+            "measured": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["assetPath", "integratedLufs", "truePeakDbfs", "analyser"],
+                "additionalProperties": true,
+                "properties": {
+                  "assetPath": { "type": "string" },
+                  "integratedLufs": { "type": "number" },
+                  "truePeakDbfs": { "type": "number", "maximum": 0 },
+                  "analyser": { "type": "string", "minLength": 1 }
+                }
+              }
+            }
+          }
+        },
+        "voiceLimit": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/asset" }
+    }
+  },
+  "$defs": {
+    "attributionLicences": {
+      "enum": ["CC-BY-3.0", "CC-BY-4.0", "CC-BY-SA-3.0", "CC-BY-SA-4.0", "OGA-BY-3.0", "OFL-1.1", "MIT"]
+    },
+    "documentLicences": {
+      "enum": ["CC-BY-SA-3.0", "CC-BY-SA-4.0", "OFL-1.1", "MIT", "purchased", "commissioned"]
+    },
+    "holderLicences": { "enum": ["purchased", "commissioned"] },
+    "shareAlikeLicences": { "enum": ["CC-BY-SA-3.0", "CC-BY-SA-4.0"] },
+    "asset": {
+      "type": "object",
+      "required": ["path", "kind", "license", "sourceUrl", "author", "sha256", "modified", "importPreset"],
+      "additionalProperties": true,
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^[^/].*/[^/]+\\.[a-z0-9]{1,8}$",
+          "$comment": "Repo-relative, forward slashes, under layers.importRoot, lowercase [a-z0-9_] filename."
+        },
+        "kind": { "enum": ["sprite", "texture", "model", "audio", "font", "ui"] },
+        "license": {
+          "enum": ["CC0-1.0", "CC-BY-3.0", "CC-BY-4.0", "CC-BY-SA-3.0", "CC-BY-SA-4.0", "OGA-BY-3.0", "OFL-1.1", "MIT", "purchased", "commissioned", "in-house"]
+        },
+        "sourceUrl": {
+          "type": "string",
+          "minLength": 1,
+          "$comment": "An absolute http(s) URL recorded at download time, or exactly \"in-house\"."
+        },
+        "author": { "type": "string", "minLength": 1 },
+        "attribution": { "type": "string", "minLength": 1 },
+        "licenseFile": { "type": "string", "minLength": 1 },
+        "licenseHolder": { "type": "string", "minLength": 1 },
+        "legalReview": {
+          "type": "object",
+          "required": ["reviewed", "reference", "date"],
+          "additionalProperties": true,
+          "properties": {
+            "reviewed": { "const": true },
+            "reference": { "type": "string", "minLength": 1 },
+            "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+          }
+        },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "modified": { "type": "boolean" },
+        "modifications": { "type": "string", "minLength": 1 },
+        "importPreset": { "type": "string", "minLength": 1 },
+        "sourcePath": {
+          "type": "string",
+          "minLength": 1,
+          "$comment": "Editable source under layers.sourceRoot, when the project keeps one."
+        },
+        "bus": { "type": "string", "minLength": 1 },
+        "loop": { "type": "boolean" },
+        "loopStartSample": { "type": "integer", "minimum": 0 },
+        "loopEndSample": { "type": "integer", "minimum": 1 },
+        "covers": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})*$" }
+        },
+        "reservedFontName": { "type": "boolean" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "license": { "$ref": "#/$defs/attributionLicences" } }, "required": ["license"] },
+          "then": { "required": ["attribution"] }
+        },
+        {
+          "if": { "properties": { "license": { "$ref": "#/$defs/documentLicences" } }, "required": ["license"] },
+          "then": { "required": ["licenseFile"] }
+        },
+        {
+          "if": { "properties": { "license": { "$ref": "#/$defs/holderLicences" } }, "required": ["license"] },
+          "then": { "required": ["licenseHolder"] }
+        },
+        {
+          "if": { "properties": { "license": { "$ref": "#/$defs/shareAlikeLicences" } }, "required": ["license"] },
+          "then": { "required": ["legalReview"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "audio" } }, "required": ["kind"] },
+          "then": { "required": ["bus", "loop"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "font" } }, "required": ["kind"] },
+          "then": { "required": ["covers"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "sprite" } }, "required": ["kind"] },
+          "then": {
+            "properties": {
+              "path": { "pattern": ".*_[a-z0-9]+_[0-9]{2,}\\.[a-z0-9]{1,8}$" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "modified": { "const": true } }, "required": ["modified"] },
+          "then": { "required": ["modifications"] }
+        }
+      ]
+    }
+  }
+}

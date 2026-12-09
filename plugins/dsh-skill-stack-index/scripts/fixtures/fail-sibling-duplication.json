@@ -1,0 +1,62 @@
+{
+  "schema": "stack-route/1",
+  "language": "Python 3.14",
+  "owner": "stack-index",
+  "detection": {
+    "manifests": ["pyproject.toml"],
+    "lockfiles": ["uv.lock"],
+    "matched": "pyproject.toml",
+    "evidence": "declared pyproject.toml"
+  },
+  "phases": {
+    "install": {
+      "command": "python -m pip install -e .",
+      "state": "unverified",
+      "exit": null,
+      "date": null,
+      "note": "python 3.14.4 is on PATH; this stack belongs to stack-python and must not be repeated here"
+    },
+    "test": {
+      "command": "python -m pytest -q",
+      "state": "missing",
+      "exit": null,
+      "date": null,
+      "note": "python -m pip install pytest"
+    },
+    "lint": {
+      "command": "python -m ruff check .",
+      "state": "missing",
+      "exit": null,
+      "date": null,
+      "note": "python -m pip install ruff"
+    },
+    "typecheck": {
+      "command": "python -m mypy .",
+      "state": "missing",
+      "exit": null,
+      "date": null,
+      "note": "python -m pip install mypy"
+    },
+    "build": {
+      "command": "python -m build",
+      "state": "missing",
+      "exit": null,
+      "date": null,
+      "note": "python -m pip install build"
+    },
+    "coverage": {
+      "command": "python -m coverage run -m pytest",
+      "state": "missing",
+      "exit": null,
+      "date": null,
+      "note": "python -m pip install coverage"
+    },
+    "audit": {
+      "command": "python -m pip_audit",
+      "state": "missing",
+      "exit": null,
+      "date": null,
+      "note": "python -m pip install pip-audit"
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "schema": "stack-route/1",
+  "language": "Go 1.23 TODO",
+  "owner": "stack-index",
+  "detection": {
+    "manifests": ["go.mod"],
+    "lockfiles": [],
+    "matched": "go.mod",
+    "evidence": "declared go.mod, never checked"
+  },
+  "phases": {
+    "install": {
+      "command": "go mod tidy",
+      "state": "missing",
+      "exit": null,
+      "date": null,
+      "note": "install the Go toolchain from the vendor release page"
+    },
+    "test": {
+      "command": "go test ./...",
+      "state": "unverified",
+      "exit": null,
+      "date": null,
+      "note": "go is not on PATH here, so calling this unrun is too generous"
+    },
+    "lint": {
+      "command": "go vet ./...",
+      "state": "missing",
+      "exit": null,
+      "date": null,
+      "note": "install the Go toolchain from the vendor release page"
+    },
+    "type-check": {
+      "command": "go build ./...",
+      "state": "run",
+      "exit": 0,
+      "date": "2026-12-10",
+      "note": "claimed as run even though the go executable does not exist on this host"
+    },
+    "build": {
+      "command": "go build ./...",
+      "state": "missing",
+      "exit": null,
+      "date": null,
+      "note": "install the Go toolchain from the vendor release page"
+    },
+    "coverage": {
+      "command": "go test -coverprofile=cover.out ./...",
+      "state": "missing",
+      "exit": null,
+      "date": null,
+      "note": "install the Go toolchain from the vendor release page"
+    },
+    "audit": {
+      "command": "govulncheck ./...",
+      "state": "missing",
+      "exit": null,
+      "date": null,
+      "note": "install govulncheck from the vendor release page"
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "_about": "Template for the windows-vm-studio capture record. Replace every __FILL__ with an observed value. The gate refuses this file as shipped (E003/E004) - that is the point: a template is not an answer.",
+  "_gate": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\Test-CaptureRecord.ps1 -RecordPath <this file>",
+  "record_version": "1.0",
+  "take": {
+    "id": "__FILL__ e.g. take-003",
+    "scene": "__FILL__ what the viewer must see, one line",
+    "kind": "__FILL__ stills | video",
+    "captured_at": "__FILL__ ISO-8601 with offset, e.g. 2026-12-10T02:14:00+08:00",
+    "output": "__FILL__ path under the sink, e.g. raw\\take-003.png",
+    "output_sha256": "__FILL__ Get-FileHash -Algorithm SHA256 of that file",
+    "width": "__FILL__ pixels, from the PNG IHDR or ffprobe, never from the plan",
+    "height": "__FILL__ pixels, same source",
+    "cursor_in_pixels": false,
+    "frames_verified": "__FILL__ at least 3: first, middle, last",
+    "frames_dir": "__FILL__ path under the sink holding the stills",
+    "video_probe": "__FILL_ONLY_FOR_VIDEO__ ffprobe output file, or delete this key",
+    "actions": [
+      { "label": "__FILL__ action 1", "at": "__FILL__ seconds from capture start" },
+      { "label": "__FILL__ action 2", "at": "__FILL__ seconds" }
+    ]
+  },
+  "guest": {
+    "engine": "__FILL__ virtualbox | hyperv | qemu",
+    "vm_name": "__FILL__",
+    "vbox_version": "__FILL__ output of VBoxManage --version (virtualbox only)",
+    "ostype": "__FILL__ id from VBoxManage list ostypes, e.g. Windows11_64",
+    "snapshot": "__FILL__ snapshot restored before this take",
+    "state_after": "poweroff",
+    "resolution": "__FILL__ WIDTHxHEIGHT matching take.width x take.height",
+    "credential_ref": "__FILL__ path to the sink file that holds the guest password - never the password",
+    "showvminfo_capture": "__FILL__ path to the raw VBoxManage showvminfo --machinereadable output",
+    "laws": {
+      "clipboard": {
+        "value": "__FILL__ disabled",
+        "cmd": "__FILL__ the literal command you ran, containing the real VM name"
+      },
+      "drag_and_drop": {
+        "value": "__FILL__ disabled",
+        "cmd": "__FILL__ literal command"
+      },
+      "nic1": {
+        "value": "__FILL__ nat | natnetwork | none - never bridged onto the owner's LAN",
+        "cmd": "__FILL__ literal command"
+      },
+      "shared_hostpaths": {
+        "value": ["__FILL__ at most one path, and it must live under the run sink"],
+        "cmd": "__FILL__ literal command"
+      },
+      "snapshot": {
+        "value": "__FILL__ must equal guest.snapshot",
+        "cmd": "__FILL__ literal command"
+      }
+    }
+  },
+  "image": {
+    "source_url": "__FILL__ the https URL you actually probed",
+    "verified_at": "__FILL__ ISO-8601 of that probe",
+    "content_length": "__FILL__ bytes, from the probe's Content-Length header",
+    "head_capture": "__FILL__ path to the saved curl -I output under the sink",
+    "iso_path": "__FILL_OPTIONAL__ absolute path if the ISO is still on disk",
+    "iso_sha256": "__FILL_ONLY_WITH_iso_path__ 64 hex chars"
+  },
+  "input_timeline": {
+    "path": "__FILL__ path under the sink, JSONL: one {\"t\":..,\"kind\":..,\"x\":..,\"y\":..} per line",
+    "event_count": "__FILL__ number of lines",
+    "first_t": "__FILL__ seconds",
+    "last_t": "__FILL__ seconds"
+  },
+  "secret_scan": {
+    "method": "__FILL__ how every frame and every shared-folder file was read for secrets",
+    "frames_scanned": "__FILL__ at least equal to take.frames_verified",
+    "hits": 0,
+    "hits_detail": [],
+    "paths_scanned": ["__FILL__ every path the scan covered"]
+  },
+  "host": {
+    "sink_root": "__FILL__ the run sink directory, .work/<YYYY-MM-DD>-<slug>",
+    "vm_home": "__FILL__ absolute path the owner named for the VM disk - never inside the sink",
+    "interaction": "__FILL__ none | minimize-restore",
+    "windows_restored": [],
+    "files_written_outside_sink": 0,
+    "idle_probe": {
+      "cmd": "__FILL__ the GetLastInputInfo snippet you ran (see SKILL.md)",
+      "output": "__FILL__ its real output, e.g. idle_seconds: 43.9",
+      "exit_code": 0
+    }
+  },
+  "commands": [
+    "__FILL__ the literal command that resolved VBoxManage, containing the path you used",
+    "__FILL__ the literal createvm/storagectl/install commands, with real values - no <vm>, no <iso>"
+  ],
+  "unverified": [
+    {
+      "claim": "__FILL__ something you could not settle, or delete this array entry",
+      "settle_cmd": "__FILL__ the exact command that would settle it"
+    }
+  ]
+}

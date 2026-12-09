@@ -1,166 +1,401 @@
----
-name: stack-php-mysql
-description: Translate the senior-* audit phases into executable Laravel/PHP + MySQL + Redis + Windows commands. Load alongside a senior-* skill whenever the target is a Laravel, PHP, MySQL, Redis, Livewire/Blade or React/Vite project, so an evidence gate resolves to a real command instead of UNAVAILABLE.
----
+# Stack appendix — Laravel / PHP / MySQL / Redis / Vite on Windows
 
-# Stack Appendix — Laravel / PHP / MySQL / Redis on Windows
+This file owns the concrete command set for a Laravel, PHP, MySQL, Redis, Livewire/Blade or
+React/Vite target. `stack-index` routes that stack here by name; do not resolve a PHP or MySQL
+command from `stack-index`, and do not re-derive one from a `senior-*` skill that cites PostgreSQL
+or GitHub Actions. The commands are here; the review judgement belongs to the `senior-*` owner named
+in each section.
 
-The `senior-*` skills are stack-neutral, which in practice means they cite PostgreSQL, Kubernetes and GitHub Actions. Load this file with any of them when the stack is PHP. Every command here is the concrete substitute for a phase that would otherwise end in `UNAVAILABLE`.
+## The rule that replaces "here is a command"
 
-**Rule:** a phase whose evidence gate you cannot run gets marked `UNAVAILABLE` — never `PASSED`. This file exists to reduce how often that happens, not to let you skip it.
+**A command quoted into a report is not evidence. A row in `COMMAND-EVIDENCE.md` is.**
+
+A phase is `PASSED` only when its row carries an integer exit code *and* an output excerpt. It is
+`UNAVAILABLE` / `NOT-APPLICABLE` / `MANUAL` otherwise, with a reason. That rule was a sentence
+before this revision and nothing checked it; now three artifacts do:
+
+| artifact | what it is | resolve against the skill base directory |
+|---|---|---|
+| `templates/COMMAND-EVIDENCE.template.md` | the table you must fill: `id \| command \| exists \| probe \| run \| exit \| evidence` | `templates/COMMAND-EVIDENCE.template.md` |
+| `scripts/probe-stack-tools.ps1` | measures `Get-Command` / `Test-Path` for all twelve, so `exists` is transcribed from a measurement | `scripts/probe-stack-tools.ps1` |
+| `scripts/check-command-evidence.ps1` | the gate: exits `1` on a claimed run with no receipt, a shell this host lacks, a two-command row, an unfilled placeholder, or a missing command id | `scripts/check-command-evidence.ps1` |
+
+```powershell
+# the skill loader prints the base directory beside this body; use it, do not guess a path
+$SKILL = '<the base directory the skill loader reported>'
+
+# 1. measure existence on THIS host, into the run sink -- never at the repo root
+powershell -NoProfile -ExecutionPolicy Bypass -File "$SKILL\scripts\probe-stack-tools.ps1" -ProjectRoot C:\path\to\app
+
+# 2. fill "$SKILL\templates\COMMAND-EVIDENCE.template.md" and save it as
+#    .work\<YYYY-MM-DD>-<slug>\out\COMMAND-EVIDENCE.md
+
+# 3. run the gate -- exit 0 is the only pass
+powershell -NoProfile -ExecutionPolicy Bypass -File "$SKILL\scripts\check-command-evidence.ps1" `
+  -EvidencePath .work\<YYYY-MM-DD>-<slug>\out\COMMAND-EVIDENCE.md
+```
+
+Exit codes: **0** pass, **1** the table is wrong, **2** you called it wrong (no such file) and it did
+not check anything. A `2` is fixed by correcting the path — never by writing a marker.
+
+The list of the twelve command ids is `scripts/required-commands.json`. The gate counts against it, so
+"we checked the main things" cannot pass: eleven of twelve exits `1` with
+`R03 required command id is missing`.
+
+**One command, one row, one exit code.** `;`, `&&` and `||` inside a `command` cell are refused
+(`R10`). A literal pipe is written `\|` so it does not end the markdown cell.
+
+The template is not a passing artifact: run the gate against
+`templates/COMMAND-EVIDENCE.template.md` itself and it exits `1` with twelve `R12` failures. It has to
+be filled, which is the whole point of shipping it.
+
+**EVIDENCE:** `scripts/check-command-evidence.ps1` → exit 0 on `fixtures/pass/COMMAND-EVIDENCE.md`,
+exit 1 on `fixtures/fail-claim-run-without-evidence.md` (3 failures), `fixtures/fail-banned-shell.md`
+(4), `fixtures/fail-missing-command-id.md` (2), and on the unfilled template (12); exit 2 on a missing
+path. Re-run it with `-EvidencePath <fixture>` before trusting this line.
+
+## The shell you actually have
+
+Measured 2026-12-10 on this host: Windows PowerShell **5.1.26100.9818**, Desktop edition. `pwsh` is
+**not installed**. Every fence below is PowerShell 5.1 unless it says otherwise.
+
+- **Absent, and refused by the gate by name (`R09`):** `pwsh`, `sed`, `head`, `uniq`, `cmp`, `grep`.
+  `sort` resolves to the **`Sort-Object` alias**, so `sort -k1 -nr` fails with
+  `NamedParameterNotFound` — the gate refuses `sort -<letter>` for that reason.
+- **`$(seq 1 10)`** is expanded by PowerShell before any child process sees it. Use
+  `1..10 | ForEach-Object { ... }`.
+- **`Select-String` returns `MatchInfo`, not paths.** Pipe to `Select-Object -ExpandProperty Path`
+  or filter with `Where-Object` when you want paths.
+- **Capture the exit code before you touch the output:**
+
+  ```powershell
+  $out = & php -l app\Http\Controllers\OrderController.php 2>&1 | Out-String
+  $code = $LASTEXITCODE          # capture here, not after any further pipeline
+  ```
+
+  Measured on this host: `php -l` on a broken file returns **255**, not 1. And a `;`-chain destroys
+  it — `& php -l broken.php; & php -l good.php` reports `$LASTEXITCODE = 0` while the first command
+  returned 255. That is why the gate refuses a two-command row rather than trusting the operator to
+  split it.
+- **`Set-Content -Encoding UTF8` writes a UTF-8 BOM on 5.1**, and a BOM breaks `composer.json`
+  (`composer validate --strict` → *"BOM detected"*, exit 1), `package.json`, and JSON config.
+  Write text without one:
+
+  ```powershell
+  [System.IO.File]::WriteAllText($path, $json, (New-Object System.Text.UTF8Encoding($false)))
+  ```
+
+  Measured: first bytes `239 187 191` → exit 1; first bytes `123 10 32` → `./composer.json is valid`,
+  exit 0.
+- `curl` is the `Invoke-WebRequest` alias in 5.1 — use `curl.exe` when you want curl semantics.
+- Run artisan from the project root, never from `public/`; long paths and `vendor/` symlinks break
+  otherwise.
+
+## The twelve commands
+
+Every id below appears in `COMMAND-EVIDENCE.md` on every run. When the precondition is absent the
+row is `NOT-APPLICABLE:` or `UNAVAILABLE:` — it is never deleted.
+
+| id | command | precondition | when the precondition fails |
+|---|---|---|---|
+| `php-lint` | `php -l <changed file>` | `php` on PATH | `UNAVAILABLE:` — no PHP interpreter |
+| `composer-validate` | `composer validate --strict` | `composer.json` | `NOT-APPLICABLE:` — no manifest |
+| `composer-audit` | `composer audit` | `composer.lock` | `UNAVAILABLE:` — nothing resolved to audit |
+| `artisan-probe` | `php artisan about` | `./artisan` | `NOT-APPLICABLE:` — not a Laravel app |
+| `phpunit` | `php vendor/bin/phpunit` | `vendor/bin/phpunit` | `NOT-APPLICABLE:` — not the runner |
+| `pest` | `php vendor/bin/pest` | `vendor/bin/pest` | `NOT-APPLICABLE:` — not the runner |
+| `pint` | `php vendor/bin/pint --test` | `vendor/bin/pint` | `UNAVAILABLE:` — tool not installed |
+| `phpstan` | `php vendor/bin/phpstan analyse --no-progress` | `vendor/bin/phpstan` + `phpstan.neon` | `UNAVAILABLE:` — tool not installed |
+| `npm` | `npm ci` | `package.json` + `package-lock.json` | `NOT-APPLICABLE:` — no frontend |
+| `vite-build` | `npm run build` | a `build` script | `NOT-APPLICABLE:` — no build script |
+| `mysql` | `mysql -e "SHOW CREATE TABLE <table>"` | client on PATH | `UNAVAILABLE:` — name the full path you tried |
+| `redis-cli` | `redis-cli CONFIG GET maxmemory*` | `redis-cli` on PATH | `UNAVAILABLE:` — the php `redis` extension is not a CLI |
+
+`pint` and `phpstan` are `--test` and a recorded level for one reason: a formatter that rewrites and
+exits 0 is not a gate, and a level that does not pass today is disabled on day two. Record the level
+that passes today in the evidence cell, then ratchet it. `--test` and `--no-progress` are what make
+the exit code mean something.
 
 ## Verification and tests
 
+Rows: `php-lint`, `phpunit` or `pest`, `pint`, `phpstan`.
+
 ```powershell
-php artisan test                       # Pest / PHPUnit through the app kernel
-php artisan test --parallel            # para sa existing suites
-php artisan test --coverage --min=80   # PCOV or Xdebug required
-php vendor/bin/pint --test             # style gate
-php vendor/bin/phpstan analyse --level=8
-composer validate --strict
-composer audit                         # CVEs against composer.lock
-composer show --direct                 # direct deps only
+$out = & php vendor/bin/phpunit --fail-on-warning --fail-on-risky 2>&1 | Out-String
+$code = $LASTEXITCODE
 ```
 
-Diff-scoped coverage (the `senior-test-adequacy` bar): `php artisan test --coverage-clover build/clover.xml`, then filter to changed files — there is no `diff-cover` equivalent wired in by default, so name the files the change touched and check their lines in the clover XML.
-
-Mutation testing: `php vendor/bin/infection --min-msi=60 --only-covered`. If Infection is not installed, the mutation gate is `UNAVAILABLE` — say so, do not mark it passed.
+- Use the runner the project already has. Record the other as `NOT-APPLICABLE:`; do not install one
+  to satisfy a checklist.
+- **Coverage is `UNAVAILABLE` on this host unless proven otherwise.** `php artisan test --coverage`
+  needs **PCOV or Xdebug**, and this host's PHP 8.3.30 lists neither in `php -m` (it does list
+  `pdo_mysql, mysqli, mysqlnd, redis, gd, intl, sodium, zip, ...`). Probe with `& php -m` and record
+  the result — do not report a coverage number you could not produce.
+- **Diff-scoped coverage** (the `senior-test-adequacy` bar) has no `diff-cover` here. The honest
+  shape is two artifacts and one decision: `--coverage-clover` into the run sink, then a row per
+  changed file recording the covered/total lines read out of that XML. If that is too expensive,
+  say `UNAVAILABLE:` and name the files nobody checked — a suite-wide 90 % is not the number the
+  question asked for.
+- Mutation testing: `php vendor/bin/infection --min-msi=60 --only-covered`. Not installed →
+  `UNAVAILABLE:`.
+- An HTML/JSON/Blade change is not verified by a PHP test. The browser row (`vite-build`, or a
+  Playwright run) is mandatory; `senior-frontend-engineering` owns the review bar.
 
 ## Migrations and schema
 
+Rows: `artisan-probe`, `mysql`.
+
 ```powershell
-php artisan migrate --pretend        # SQL na i-run, walay touch
-php artisan migrate:status
-php artisan migrate --force          # production
-php artisan migrate:rollback --step=1
-php artisan db:show                  # Laravel 11+
-php artisan db:table users
+& php artisan migrate --pretend 2>&1 | Out-String ; $LASTEXITCODE   # the SQL, without touching
+& php artisan migrate:status 2>&1 | Out-String
+& php artisan migrate --force 2>&1 | Out-String                     # production only
 ```
 
-MySQL inspection (the substitute for `pg_locks` / `pg_stat_activity`):
+`--pretend` prints the SQL; it does not prove the SQL is safe. The MySQL inspection queries replace
+`pg_locks` / `pg_stat_activity`, and they need a client — `mysql` is **not on PATH on this host**
+(measured: `Get-Command mysql` → not found; the binary exists at `C:\xampp\mysql\bin\mysql.exe`).
+Pass the full path or the row is `UNAVAILABLE:`:
 
 ```sql
-SHOW CREATE TABLE orders;                                   -- collation, engine, keys
+SHOW CREATE TABLE orders;                                  -- engine, collation, keys, row format
 SHOW INDEX FROM orders;
-SELECT * FROM information_schema.INNODB_TRX;                -- running transactions
-SELECT * FROM information_schema.INNODB_LOCK_WAITS;         -- who blocks whom
+SELECT * FROM information_schema.INNODB_TRX;               -- running transactions
+SELECT * FROM information_schema.INNODB_LOCK_WAITS;        -- who blocks whom
 SELECT * FROM performance_schema.events_statements_summary_by_digest
- ORDER BY SUM_TIMER_WAIT DESC LIMIT 10;                     -- top statements
-EXPLAIN ANALYZE SELECT ...;                                 -- MySQL 8.0.18+
+ ORDER BY SUM_TIMER_WAIT DESC LIMIT 10;                    -- where the time goes
 SHOW VARIABLES LIKE 'slow_query_log';
 ```
 
-Long locks: `ALTER TABLE` on MySQL 8 is mostly online, but a **type change, a column drop, or a non-concurrent index add on a large table still rebuilds**. For big tables use `pt-online-schema-change` (Percona) or `gh-ost` — both are MySQL tools, not Postgres.
+Take the query for the next step **from that digest table or the slow log**, not from memory:
 
-Check the two MySQL defaults that bite Laravel most: `utf8mb4_unicode_ci` on every text column, and `DECIMAL(12,2)` for money (never `FLOAT`/`DOUBLE`, never `INT` cents without a documented reason).
+```sql
+EXPLAIN ANALYZE SELECT ...;                                -- MySQL 8.0.18+; paste the plan into the row
+```
 
-Expand/contract in Laravel terms: migration N adds a nullable column and writes to both → deploy → migration N+1 removes the old column in a **later release**. A migration that renames or drops a column in the same deploy as the code change is a contract violation, not a cleanup.
+Mark that row `MANUAL:` — a person reads the plan. A plan nobody read is not evidence.
+
+Long locks: `ALTER TABLE` on MySQL 8 is mostly online, but a **type change, a column drop, or a
+non-concurrent index add on a large table still rebuilds**. For big tables use
+`pt-online-schema-change` (Percona) or `gh-ost` — both MySQL tools, not Postgres.
+
+Two defaults that bite Laravel most: `utf8mb4_unicode_ci` on every text column, and `DECIMAL(12,2)`
+for money — never `FLOAT`/`DOUBLE`, and not `INT` cents without a documented reason.
+
+Expand/contract in Laravel terms: migration N adds a nullable column and writes to both → deploy →
+migration N+1 removes the old column in a **later release**. A migration that renames or drops a
+column in the same deploy as the code change is a contract violation, not a cleanup.
+`senior-data-migration-safety` owns the ordering judgement; this file owns the SQL and the commands.
 
 ## Queues and background jobs
 
-This is the phase no `senior-*` skill covers. Check it on every backend change that dispatches a job.
+Rows: `artisan-probe`, plus `redis-cli` whenever Redis is the broker.
 
 ```powershell
-php artisan queue:work --tries=3 --backoff=10,60,300
-php artisan queue:failed
-php artisan queue:retry all
-php artisan horizon:status
-php artisan horizon:supervisor   # may supervision ba, pila ka process
+& php artisan queue:work --tries=3 --backoff=10,60,300 2>&1 | Out-String   # --backoff list [unverified]
+& php artisan queue:failed 2>&1 | Out-String
+& php artisan queue:retry all 2>&1 | Out-String
+& php artisan queue:restart 2>&1 | Out-String
+& php artisan horizon:status 2>&1 | Out-String
 ```
 
-Required evidence per queue change:
+`[unverified]` means the flag shape was not executed on this host — there is no app here. Run
+`php artisan queue:work --help` before quoting it.
 
-- **Idempotency** — the job checks an idempotency key or a unique index before its side effect. Duplicate delivery must not charge twice or send twice.
-- **Retry shape** — `$tries`, `backoff()`, `$timeout`, and `$failOnTimeout` set deliberately; a job with the default infinite retry on a permanent error is a finding.
-- **`failed_jobs`** — table exists, is monitored, and has a drain path (`queue:retry`). Rows accumulating with nobody watching is a finding.
-- **Deploy interaction** — `php artisan queue:restart` runs in the deploy; a worker on old code running a job whose payload changed is a finding.
-- **Redis ceiling** — `maxmemory` and `maxmemory-policy` set. `noeviction` with a full queue stops writes; `allkeys-lru` can evict queued jobs. Check with `redis-cli CONFIG GET maxmemory*` and `redis-cli INFO memory`.
-- **Payload versioning** — a serialized job already on the queue when the class changes must still deserialize (`__sleep`/`__wakeup` or a versioned DTO), or the deploy is a no-go.
+Evidence required per queue change (`senior-background-jobs` owns the review):
+
+- **Idempotency** — the job checks an idempotency key or a unique index before its side effect.
+  Duplicate delivery must not charge twice or send twice.
+- **Retry shape** — `$tries`, `backoff()`, `$timeout`, `$failOnTimeout` set deliberately. Default
+  infinite retry on a permanent error is a finding.
+- **`failed_jobs`** — the table exists, someone watches it, and `queue:retry` is the drain path.
+- **Deploy interaction** — `queue:restart` runs in the deploy, after the code swap. A worker on old
+  code running a job whose payload changed is a finding.
+- **Redis ceiling** — `maxmemory`, `maxmemory-policy`. `noeviction` with a full queue stops writes;
+  `allkeys-lru` can evict queued jobs. The check is `redis-cli CONFIG GET maxmemory*`, and
+  `redis-cli` is **not installed on this host** (measured: `Get-Command redis-cli` → not found), so
+  write `UNAVAILABLE:` and say the ceiling was not measured. Never report it as checked.
+- **Payload versioning** — a serialized job already on the queue when the class changes must still
+  deserialize, or the deploy is a no-go.
 
 ## Transactions, isolation, concurrency
 
 ```php
-DB::transaction(function () { ... }, attempts: 3);   // retries on deadlock
-$order = Order::whereKey($id)->lockForUpdate()->first();   // SELECT ... FOR UPDATE
+DB::transaction(function () { ... }, attempts: 3);          // retries on deadlock
+$order = Order::whereKey($id)->lockForUpdate()->first();    // SELECT ... FOR UPDATE
 ```
 
-- MySQL default isolation is **REPEATABLE READ**. A non-locking read inside a transaction returns the snapshot from the first read — so read-modify-write without `lockForUpdate()` loses updates under concurrency.
-- Anything that reads a row, decides, and writes it needs either `lockForUpdate()`, an optimistic version column, or a unique constraint that makes the second writer fail loudly.
-- Locks held across an HTTP/SMTP/queue call are a finding — external latency inside a transaction multiplies lock hold time.
-- Deadlock (`SQLSTATE 40001`) is expected under load: retryable, not a crash. A deadlock that surfaces to the user is a finding.
-- Duplicate submits need an idempotency key or a unique index, not a UI-level disable.
+- MySQL default isolation is **REPEATABLE READ**. A non-locking read inside a transaction returns
+  the snapshot from the first read — read-modify-write without `lockForUpdate()` loses updates.
+- Anything that reads a row, decides, and writes it needs `lockForUpdate()`, an optimistic version
+  column, or a unique constraint that makes the second writer fail loudly.
+- Locks held across an HTTP/SMTP/queue call are a finding: external latency inside a transaction
+  multiplies lock hold time.
+- Deadlock (`SQLSTATE 40001`) is retryable, not a crash. One that surfaces to the user is a finding.
+- Duplicate submits need an idempotency key or a unique index — not a disabled button.
 
-## Auth, authorization, mass assignment
+## Auth: the two commands this file owns
+
+Rows: `artisan-probe`.
 
 ```powershell
-php artisan about                     # driver, env, debug flag
-php artisan route:list --path=api
+& php artisan about 2>&1 | Out-String            # driver, env, APP_DEBUG
+& php artisan route:list --path=api 2>&1 | Out-String
 ```
 
-- Hashing: `Hash::make` defaults to bcrypt; Argon2id is `'driver' => 'argon2id'`. Never MD5/SHA for passwords.
-- Mass assignment: every model sets `$fillable` (never `$guarded = []`). A request that reaches `::create($request->all())` is a finding.
-- Authorization: `Policy` + `$this->authorize()` or `Gate` on **every** object read/write — authentication alone is not authorization (BOLA).
-- Tenant scoping: a global scope or a mandatory `where('tenant_id', ...)`; a query that can be reached without it is a finding.
-- Sessions: `SESSION_SECURE_COOKIE=true`, `http_only`, `same_site=lax`, session ID regenerated on login.
-- Rate limits: `throttle` middleware on login, register, password reset, and any OTP endpoint.
-- `APP_DEBUG=false` in production — a stack trace on a public page leaks credentials and query shape.
+The Laravel mechanisms that belong to this stack appendix: `Hash::make` defaults to bcrypt
+(`'driver' => 'argon2id'` is the upgrade), every model sets `$fillable` (never `$guarded = []`),
+authorization goes through a `Policy` + `$this->authorize()` or a `Gate` on every object read and
+write, and tenant isolation is a global scope or a mandatory `where('tenant_id', ...)`.
+
+Everything else about authentication, authorization, PII, session flags and rate limits is owned by
+`senior-app-security`, and trust boundaries by `senior-threat-model`. Apply their rules; do not
+re-derive them here.
 
 ## Deploy
 
+Rows: `composer-validate`, `artisan-probe`, `mysql`.
+
 ```powershell
-php artisan down --retry=60
-composer install --no-dev --optimize-autoloader
-php artisan migrate --force
-php artisan config:cache; php artisan route:cache; php artisan view:cache
-php artisan queue:restart
-php artisan up
+& php artisan down --retry=60
+& composer install --no-dev --optimize-autoloader 2>&1 | Out-String
+$code = $LASTEXITCODE      # check it before the next line, every line, every time
+& php artisan migrate --force 2>&1 | Out-String
+& php artisan config:cache 2>&1 | Out-String
+& php artisan route:cache 2>&1 | Out-String
+& php artisan view:cache 2>&1 | Out-String
+& php artisan queue:restart 2>&1 | Out-String
+& php artisan up
 ```
 
-Order matters: `config:cache` **after** the env is final (a stale cache ignores `.env` changes), `queue:restart` **after** the code swap, `migrate` **before** new code serves traffic when the migration is additive, **after** when it is destructive. `php artisan optimize:clear` is the first diagnostic when "the config did not change".
+The previous revision put the three `:cache` calls on one line separated by `;`. Measured, that
+reports the **last** command's exit code and hides a failed `config:cache` — a deploy that cannot
+fail. One command per line, one exit code per line, one row when it matters.
 
-## Secret scan (the `baseline.secrets` check)
+Order matters: `config:cache` **after** the env is final (a stale cache ignores `.env` changes),
+`queue:restart` **after** the code swap, `migrate` **before** new code serves traffic when the
+migration is additive and **after** when it is destructive. `php artisan optimize:clear` is the
+first diagnostic when "the config did not change". `senior-release-gate` owns the go/no-go.
+
+## Secret scan
 
 ```powershell
 Get-ChildItem -Recurse -File -Include *.php,*.env*,*.json,*.yml,*.js,*.ts |
   Where-Object { $_.FullName -notmatch '\\vendor\\|\\node_modules\\|\\.git\\' } |
   Select-String -Pattern 'sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|DB_PASSWORD=\S{4,}|APP_KEY=base64:' |
-  Select-Object Path, LineNumber
+  Select-Object Path, LineNumber, Line
 ```
 
-`.env` is never committed, never in a build artifact, never in a log. `APP_KEY` rotation invalidates every session and encrypted column — treat it as a data migration, not a config change.
+`Select-String` returns `MatchInfo`, so `Select-Object Path, LineNumber` reads its properties — that
+part is correct. What the pattern cannot tell you is which hit is a leak: `DB_PASSWORD=` matches every
+`.env.example` and every doc that quotes it. Triage before reporting:
 
-## Frontend (React/Vite/Blade)
+| hit | class |
+|---|---|
+| a live-shaped value in a **tracked** file | finding — rotate, then remove from history |
+| `APP_KEY=base64:` in `.env` (untracked, ignored) | expected — check `git check-ignore -v .env` and stop |
+| `DB_PASSWORD=` with an empty or example value | noise — do not report |
+
+`.env` is never committed, never in a build artifact, never in a log. `APP_KEY` rotation invalidates
+every session and encrypted column — treat it as a data migration, not a config change.
+
+## Frontend (Vite / Blade)
+
+Rows: `npm`, `vite-build`.
 
 ```powershell
-npm ci
-npm audit --omit=dev
-npm run build                          # vite build
-npx vite-bundle-visualizer             # chunk graph
-npx lighthouse http://127.0.0.1:8000 --preset=desktop --output=json
-npx playwright test
-npx @axe-core/cli http://127.0.0.1:8000
+& npm ci 2>&1 | Out-String ; $code = $LASTEXITCODE     # ci, never install: install rewrites the lockfile
+& npm audit --omit=dev 2>&1 | Out-String
+& npm run build 2>&1 | Out-String
 ```
 
-`npx` needs Node; if it is absent the check is `UNAVAILABLE`. A UI change is not verified by `php artisan test` — jsdom-style tests never render, so the browser step is mandatory.
+`vite` is not a global binary here (measured: `Get-Command vite` → not found); it is reached through
+the project's `build` script, which is why the row is `npm run build`. `npx` exists, so
+`npx vite-bundle-visualizer`, `npx lighthouse` and `npx @axe-core/cli` are available at the cost of a
+download; record that cost in the evidence cell rather than claiming an offline run.
+`senior-frontend-engineering` owns the review; a jsdom-style test never renders, so it does not
+substitute for the browser row.
 
-## Windows notes
+## Stop conditions
 
-- PowerShell has no `<` input redirection and no `/dev/null`. Use `` $null `` and `2>$null`, or run the command inside WSL/Git Bash and say which shell produced the output.
-- `curl` is an alias for `Invoke-WebRequest` in PowerShell 5; use `curl.exe` or `Invoke-WebRequest` explicitly.
-- Long paths and `vendor/` symlinks: run artisan from the project root, not from `public/`.
+Stop and report the row as `UNAVAILABLE:`/`NOT-APPLICABLE:` with that reason — do not guess, and do
+not substitute a command from another stack:
+
+1. `Get-Command php` fails. No PHP, no PHP phase. Say so; do not fall back to a container "probably".
+2. The project root has neither `artisan` nor `composer.json`. You are pointed at the wrong
+   directory; find the root before running anything.
+3. `php artisan` reports `Could not open input file: artisan`. Same cause, same stop.
+4. `composer validate` reports **BOM detected**. Do not debug the JSON — it is valid. Re-save without
+   a BOM and re-run.
+5. Coverage is requested and `& php -m` lists neither `xdebug` nor `pcov`. The coverage row is
+   `UNAVAILABLE:`; quote the `php -m` output as the reason.
+6. `mysql` or `redis-cli` does not resolve. `UNAVAILABLE:` with the probe line. Never claim a lock,
+   a ceiling or a schema was inspected.
+7. A row would need two commands to answer. Stop and split it — the second command's exit code is
+   not the first's.
+8. A `senior-*` skill asks for `pg_locks`, `pg_stat_activity`, `EXPLAIN (ANALYZE, BUFFERS)` or a
+   `gh-ost`/`pt-osc` substitution on a MySQL target. The MySQL equivalent is in *Migrations and
+   schema*; do not translate SQL from memory.
+9. The command is destructive against production (`migrate` without `--pretend`/`--force`,
+   `queue:retry all`, `--force` on a shared database) and no rollback was named. Stop; that is the
+   `senior-release-gate` decision to make, not this file's.
+10. The gate exits `1` and the only way to green it is a marker you cannot substantiate. Stop and
+    report the failure. A green table built on invented markers is worse than a red one.
+
+## What was measured on this host, and when
+
+Measured 2026-12-10 on Windows 10.0.26200 / Windows PowerShell 5.1.26100.9818. These are facts about
+**this** machine, and the gate's probe output overwrites them for the target you are on.
+
+**EVIDENCE:** `scripts/probe-stack-tools.ps1 -ProjectRoot <app>` — exit 0, and its stdout is the table
+below; `Get-Command php, composer, npm, mysql, redis-cli, vite, pwsh` reproduces each `exists` cell.
+
+| fact | evidence |
+|---|---|
+| `php` | `C:\xampp\php\php.exe`, PHP 8.3.30 ZTS, exit 0 |
+| PHP extensions include | `pdo_mysql, mysqli, mysqlnd, redis, gd, intl, sodium, zip` (`& php -m`) |
+| PHP extensions **absent** | `xdebug`, `pcov` → coverage is `UNAVAILABLE` |
+| `php -l` on a broken file | exit **255**, `PHP Parse error` |
+| `composer` | 2.9.7 at `C:\ProgramData\ComposerSetup\bin\composer.bat`; a `.bat` that writes its banner to stderr |
+| `composer validate --strict` | exit 0 → `./composer.json is valid` (with no BOM) |
+| `node` / `npm` | `%ProgramFiles%\nodejs\node.exe`, npm 11.12.1, both on PATH |
+| `mysql` | **not on PATH**; `C:\xampp\mysql\bin\mysql.exe` exists |
+| `redis-cli` | **not installed** |
+| `vite` | **not installed** globally |
+| `pwsh`, `sed`, `head`, `uniq`, `cmp`, `grep` | **absent**; `sort` is the `Sort-Object` alias |
+
+## Unverified — do not inherit these
+
+These appear above or in the previous revision and were **not** executed here: there is no Laravel
+app, no `vendor/` and no MySQL client on PATH on this host. Check each before quoting it.
+
+| claim | the check |
+|---|---|
+| `artisan test --coverage --min=80` accepts `--min` | `php artisan test --help` (Pest documents `--min`; the PHPUnit bridge may not) |
+| `artisan db:show` / `db:table` exist "Laravel 11+" | `php artisan list db` |
+| `queue:work --backoff=10,60,300` accepts a comma list | `php artisan queue:work --help` |
+| `artisan horizon:supervisor` exists | `php artisan list horizon` |
+| `npx lighthouse ... --preset=desktop --output=json` | install and run once; record the exit code |
 
 ## Which section to read for which skill
 
-| senior-* skill | Primary section |
+| senior-* skill | section |
 |---|---|
-| `senior-code-review` | Transactions, Auth, Queues (for dispatched jobs) |
-| `senior-test-adequacy` | Verification and tests, Frontend |
-| `senior-data-migration-safety` | Migrations and schema |
-| `senior-performance-audit` | Migrations (EXPLAIN), Queues (Redis), Frontend |
-| `senior-release-gate` | Deploy, Migrations, Queues (deploy interaction) |
-| `senior-threat-model` | Auth, Secret scan |
-| `senior-supply-chain-audit` | `composer audit`, `npm audit`, Secret scan |
-| `senior-work-audit` | Verification and tests, Deploy |
-| `senior-system-hardening` | Secret scan, Windows notes (laing stack ang hardening mismo) |
-| `senior-reliability-review` | Queues (failed_jobs, queue age), Deploy (logs) |
-| `senior-architecture-review` | Transactions (boundaries), Migrations (ownership) |
+| `senior-code-review` | *Transactions, isolation, concurrency*; *Queues and background jobs* |
+| `senior-test-adequacy` | *Verification and tests*; *Frontend (Vite / Blade)* |
+| `senior-data-migration-safety` | *Migrations and schema* |
+| `senior-performance-audit` | *Migrations and schema* (the digest table, `EXPLAIN ANALYZE`); *Frontend (Vite / Blade)* |
+| `senior-release-gate` | *Deploy*; *Stop conditions* |
+| `senior-threat-model` | *Auth: the two commands this file owns*; *Secret scan* |
+| `senior-supply-chain-audit` | the `composer-audit` and `npm` rows; *Secret scan* |
+| `senior-work-audit` | *The rule that replaces "here is a command"*; *Deploy* |
+| `senior-system-hardening` | *Secret scan*; *The shell you actually have* |
+| `senior-reliability-review` | *Queues and background jobs* (`failed_jobs`, the Redis ceiling); *Deploy* |
+| `senior-architecture-review` | *Transactions, isolation, concurrency*; *Migrations and schema* |
+| `senior-frontend-engineering` | *Frontend (Vite / Blade)* |
+| `senior-background-jobs` | *Queues and background jobs* |
+| `senior-app-security` | *Auth: the two commands this file owns* (the principles are theirs) |
+| `senior-database-design` | *Migrations and schema* (collation, `DECIMAL`, index shape) |
+| `stack-index` | must route Laravel/PHP/MySQL/React here; it owns no PHP command of its own |
+
+Every italic section name in that table matches a heading in this file. A row pointing at a section
+that does not exist is a defect, not a shortcut.

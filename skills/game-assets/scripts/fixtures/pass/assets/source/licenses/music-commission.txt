@@ -1,0 +1,7 @@
+Fixture commission instrument (model).
+
+Work: "Level One Theme", 44.1 s loop, delivered 2026-03-11.
+Grantor: Mara Villanueva (Nightjar Sound).
+Grant: perpetual, worldwide, non-exclusive right to use the work in the game and
+its marketing; no resale of the audio as a standalone asset.
+This file models a signed instrument kept in the repository. Fixture only.

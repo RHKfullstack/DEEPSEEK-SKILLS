@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-stack-index",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Route any language to its executable command set - install, test, lint, type-check, build, coverage and dependency audit - with a state per gate that a checker can refuse. Use whenever a senior-* skill needs a concrete command and the stack is not Laravel/PHP (stack-php-mysql) or Python (stack-python), and when a language is not covered by an installed skill.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-stack-index",
+    "name": "dsh-skill-stack-index",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

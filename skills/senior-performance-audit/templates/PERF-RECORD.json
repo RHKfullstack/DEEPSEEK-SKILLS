@@ -1,0 +1,202 @@
+{
+  "_how": "Copy this file to the record path, replace every TODO and every null with a measured value, then run scripts/check-perf-record.mjs --stage=baseline BEFORE touching code and --stage=claim before citing any number. The gate refuses the word TODO, so a copied-unfilled template cannot pass. Delete this _how key and the other _ keys before you cite the record. Fields beginning with _ are notes and are never read by the gate; any other unknown field is an error.",
+  "_stages": "stage=baseline = the pre-change gate (subject + measurement + runs.baseline only). stage=claim = the full record (adds runs.after, bottleneck, claim, regressions, coverage).",
+  "_paths": "Evidence paths are relative to the record file unless you pass --root. Never record a screenshot as a run's only artifact: save the tool's own json/csv/txt/folded output.",
+
+  "schema": "perf-record/1",
+  "stage": "claim",
+
+  "subject": {
+    "name": "TODO the endpoint path, query id, function, job or page",
+    "kind": "TODO endpoint | query | function | job | page | service",
+    "change_kind": "TODO none | code | query | index | schema | cache | config | capacity",
+    "change": "TODO one sentence: what changed, and in which file, class or statement"
+  },
+
+  "measurement": {
+    "operation": "TODO the exact operation under load: method, path, parameters, identity, tenant",
+    "tool": "TODO the load tool, spelled as the binary is invoked",
+    "load_shape": {
+      "concurrency": "TODO integer >= 1",
+      "duration_s": "TODO integer >= 60",
+      "warmup_excluded_s": "TODO integer >= 0, shorter than duration_s",
+      "dataset_rows": "TODO integer: the row count of the hottest table in the run",
+      "read_write_mix": "TODO e.g. 95/5",
+      "distribution": "TODO the hot keys and the skew, not 'uniform'",
+      "cache_state": "TODO cold | warm | steady"
+    },
+    "metrics": [
+      {
+        "name": "TODO metric name, matching the key used in runs.*.values",
+        "unit": "TODO ms | pct | req/s | bytes | usd",
+        "percentile": "TODO p50 | p90 | p95 | p99 | p99.9 | max | mean",
+        "better": "TODO lower | higher",
+        "target": "TODO the number the metric must meet, fixed before the first run"
+      }
+    ],
+    "guardrails": [
+      "TODO at least 2 names from measurement.metrics, at least one of them not the claimed metric"
+    ]
+  },
+
+  "runs": {
+    "baseline": {
+      "captured_at": "TODO ISO-8601 with the offset",
+      "revision": "TODO commit SHA or build id under test",
+      "tool": "TODO must equal measurement.tool",
+      "command": "TODO the exact command, with the output directory as a variable so the string is identical between runs",
+      "environment": {
+        "host_class": "TODO instance class or the machine's own identity",
+        "cpu_limit": "TODO vCPU or the cgroup/cpu quota",
+        "memory_limit": "TODO GiB or the cgroup memory limit",
+        "db_version": "TODO exact server version, or the literal none if there is no database in the path",
+        "data_state": "TODO cold | warm | steady"
+      },
+      "load_generator": {
+        "tool": "TODO the generator binary",
+        "utilisation_pct": "TODO the generator's own peak CPU, which must stay below the target's busiest resource"
+      },
+      "use": [
+        {
+          "resource": "TODO name with its owner, e.g. db.cpu, app.memory, db.pool, net.egress",
+          "utilisation_pct": "TODO peak utilisation in the measurement window",
+          "saturation": "TODO queue depth, wait time, throttling, or the literal none",
+          "errors": "TODO error count for this resource in the window, 0 is a value"
+        }
+      ],
+      "values": {
+        "TODO metric name": {
+          "TODO percentile": "TODO number, from the run's own output file"
+        }
+      },
+      "raw": ["TODO path to the tool's own output file, and the profile if this run has one"]
+    },
+    "after": {
+      "captured_at": "TODO ISO-8601 with the offset",
+      "revision": "TODO the changed build; a code change must move this",
+      "tool": "TODO must equal runs.baseline.tool",
+      "command": "TODO byte-identical to runs.baseline.command",
+      "environment": {
+        "host_class": "TODO identical to runs.baseline.environment.host_class",
+        "cpu_limit": "TODO identical",
+        "memory_limit": "TODO identical",
+        "db_version": "TODO identical",
+        "data_state": "TODO identical"
+      },
+      "load_generator": {
+        "tool": "TODO identical",
+        "utilisation_pct": "TODO the after run's own peak CPU"
+      },
+      "use": [
+        {
+          "resource": "TODO the same resource set as the baseline run",
+          "utilisation_pct": "TODO peak utilisation in the after window",
+          "saturation": "TODO queue depth, wait time, throttling, or the literal none",
+          "errors": "TODO error count"
+        }
+      ],
+      "values": {
+        "TODO metric name": {
+          "TODO percentile": "TODO number, from the run's own output file"
+        }
+      },
+      "raw": ["TODO path to the after run's own output file"]
+    }
+  },
+
+  "bottleneck": {
+    "saturated": ["TODO one or more resource names that appear in runs.after.use[].resource"],
+    "dependency_order": "TODO required when more than one resource is saturated: the path order and why the first is the cause",
+    "profile": {
+      "tool": "TODO perf | async-profiler | py-spy | pprof | phpspy | Chrome DevTools",
+      "dominant_stack": "TODO the widest frame, with its call site",
+      "share_pct": "TODO the share of measured time this stack accounts for, from the profile",
+      "basis": "TODO on-cpu | wall-clock",
+      "wall_clock_share_pct": "TODO the same stack's share of wall-clock time from a thread-state or wait breakdown; required when basis is on-cpu and the claimed gain exceeds the on-cpu share",
+      "raw": ["TODO path to the folded stacks or the profile export"]
+    }
+  },
+
+  "claim": {
+    "verdict": "TODO improved | no_change | regressed - must match the numbers at the declared noise floor",
+    "metric": "TODO the metric name the claim is about; it must be stated at a tail percentile",
+    "delta_pct": "TODO (after - before) / before * 100, rounded to 0.1; the gate recomputes it and refuses a mismatch",
+    "noise_floor_pct": "TODO optional, default 5; raise it only with noise_evidence",
+    "noise_evidence": ["TODO required only when noise_floor_pct is above 5: repeat runs showing the variance"],
+    "beyond_bottleneck": [
+      {
+        "what": "TODO other work the change also removed, with its own measured share",
+        "share_pct": "TODO the share of measured time this second cause accounted for",
+        "raw": ["TODO path to the evidence for this share"]
+      }
+    ],
+    "guardrail_waiver": {
+      "metric": "TODO the breached guardrail's metric name",
+      "accepted_by": "TODO who accepted the breach; a role, not the agent",
+      "why": "TODO what makes the breach acceptable, in numbers"
+    },
+    "target_gap": "TODO required when the after value still misses the declared target: the remaining gap and what closes it"
+  },
+
+  "regressions": [
+    {
+      "what": "TODO what got slower, bigger or more expensive",
+      "before": "TODO number in the baseline run",
+      "after": "TODO number in the after run",
+      "unit": "TODO the unit",
+      "mitigation": "TODO what pays for it, or what the deferral costs and where it is tracked",
+      "accepted_by": "TODO who accepted the trade; a role, not the agent"
+    }
+  ],
+
+  "capacity": {
+    "per_instance_ceiling": "TODO the measured per-instance limit: rps or latency at the instance size that was actually run",
+    "headroom": "TODO what the fleet can still serve with one instance down, in numbers",
+    "next_bottleneck": "TODO the resource that saturates next at the new numbers, and at roughly what load"
+  },
+
+  "coverage": {
+    "queries_per_request": {
+      "status": "TODO RUN | NOT_APPLICABLE | UNAVAILABLE",
+      "why": "TODO the measured count, or the reason this check does not apply in at least 40 characters",
+      "raw": ["TODO required when status is RUN"],
+      "command": "TODO required when status is UNAVAILABLE: the exact command that would run it"
+    },
+    "cache_invalidation": {
+      "status": "TODO RUN | NOT_APPLICABLE | UNAVAILABLE",
+      "why": "TODO the write-read test result, or why no cache is in the changed path",
+      "raw": ["TODO required when status is RUN"],
+      "command": "TODO required when status is UNAVAILABLE"
+    },
+    "allocation": {
+      "status": "TODO RUN | NOT_APPLICABLE | UNAVAILABLE",
+      "why": "TODO the allocator profile over the soak, or why allocation is not the question here",
+      "raw": ["TODO required when status is RUN"],
+      "command": "TODO required when status is UNAVAILABLE"
+    },
+    "overload": {
+      "status": "TODO RUN | NOT_APPLICABLE | UNAVAILABLE",
+      "why": "TODO the response at 2x capacity, or why overload cannot be produced here",
+      "raw": ["TODO required when status is RUN"],
+      "command": "TODO required when status is UNAVAILABLE"
+    },
+    "soak": {
+      "status": "TODO RUN | NOT_APPLICABLE | UNAVAILABLE",
+      "why": "TODO the soak duration and what was sampled, or why it does not apply",
+      "raw": ["TODO required when status is RUN"],
+      "command": "TODO required when status is UNAVAILABLE"
+    },
+    "spike": {
+      "status": "TODO RUN | NOT_APPLICABLE | UNAVAILABLE",
+      "why": "TODO the spike factor and the recovery time, or why no spike source exists",
+      "raw": ["TODO required when status is RUN"],
+      "command": "TODO required when status is UNAVAILABLE"
+    },
+    "field_vitals": {
+      "status": "TODO RUN | NOT_APPLICABLE | UNAVAILABLE",
+      "why": "TODO field LCP/INP/CLS, or why there is no browser document in this subject",
+      "raw": ["TODO required when status is RUN"],
+      "command": "TODO required when status is UNAVAILABLE"
+    }
+  }
+}

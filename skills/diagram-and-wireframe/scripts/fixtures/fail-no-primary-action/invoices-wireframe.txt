@@ -1,0 +1,13 @@
+question: What does the invoices list show when the owner has no invoices yet?
+settles:  whether the empty state carries a primary action or only a sentence
+primary:  [Export]
+
+┌───────────────────────────────────────────────┐
+│ Invoices                       [New invoice]  │
+├───────────────────────────────────────────────┤
+│ #1042  Acme Ltd      ₱12,400   Overdue        │
+├───────────────────────────────────────────────┤
+│ empty:   "No invoices yet — create the first" │
+│ loading: 5 skeleton rows, header stays fixed  │
+│ error:   "Could not load — retry"             │
+└───────────────────────────────────────────────┘

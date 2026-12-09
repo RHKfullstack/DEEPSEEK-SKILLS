@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "project": "blue-ledger",
+  "diagrams": [
+    {
+      "id": "checkout-flow",
+      "kind": "flowchart",
+      "format": "mermaid",
+      "question": "Checkout flow?",
+      "settles": "whether the receipt is queued before or after the order is settled",
+      "source": "checkout-flow.mmd",
+      "render": "npx @mermaid-js/mermaid-cli -i checkout-flow.mmd -o out/checkout-flow.svg",
+      "presented": "source-inline",
+      "render_note": "mmdc is not installed on this host (Get-Command mmdc -> MISSING)",
+      "legend": "none",
+      "owner": "lead",
+      "updated": "2026-12-09",
+      "status": "draft"
+    }
+  ]
+}

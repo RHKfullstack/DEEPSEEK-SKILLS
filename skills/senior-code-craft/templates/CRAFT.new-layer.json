@@ -1,0 +1,26 @@
+{
+  "_howToUse": [
+    "The smallest valid artifact: one new file, no convention neighbours yet, no waivers.",
+    "Use it only when the layer really is new. If two files of the layer exist, cite them instead.",
+    "Run: python scripts/craft_gate.py --artifact .work/<run>/out/craft.json --diff HEAD"
+  ],
+  "schema": "senior-code-craft/craft@1",
+  "change": "Add the first module of the notifications layer",
+  "new_layer": true,
+  "convention": "One exported function per file, a module docstring first, constants named above the function that uses them.",
+  "files": [
+    {
+      "path": "src/notifications/send_receipt.py",
+      "owns": "sending one receipt email and reporting what the provider returned",
+      "surface": "exports send_receipt only; the mailer arrives as a parameter and is never constructed here",
+      "justifications": [],
+      "renames": []
+    }
+  ],
+  "reader": {
+    "owns": "This file owns turning one settled invoice into one receipt email and returning the provider id.",
+    "starts": "Execution starts at send_receipt, which rejects an invoice that has no receipt address before calling the mailer.",
+    "error_path": "A missing receipt address raises ValueError, and a provider rejection propagates untouched so the queue retries once.",
+    "breaks": "Changing the returned provider id breaks the caller that stores it, and the address validation is the only guard before the send."
+  }
+}

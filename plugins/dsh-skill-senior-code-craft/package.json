@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-senior-code-craft",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Use when writing or restructuring application code and scripts, when a file has grown confusing, when handing work to another developer, or before reporting an implementation complete. Write code a stranger can follow - file skeleton, intention-revealing names, function shape, comments that earn their place, module boundaries and a declared scope - and prove it: a CRAFT.json artifact plus scripts/craft_gate.py exiting 0, which rejects declared files that do not exist, duplicate owner sentences, magic numbers, comments that restate the code, orphan TODOs, functions over three parameters, oversized files with no reason, missing module headers, junk-drawer names and half-done renames.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-senior-code-craft",
+    "name": "dsh-skill-senior-code-craft",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

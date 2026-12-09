@@ -1,0 +1,19 @@
+{
+  "schema": "game-client-2d/input@1",
+  "poll": {
+    "mode": "per_frame",
+    "location": "src/input/input_state.gd"
+  },
+  "rebindable": true,
+  "actions": [
+    { "name": "jump", "class": "edge", "bindings": ["space", "pad_south"], "buffer_ms": 120, "release_buffer_ms": 0 },
+    { "name": "attack_light", "class": "edge", "bindings": ["j", "pad_west"], "buffer_ms": 100, "release_buffer_ms": 0 },
+    { "name": "move_x", "class": "axis", "bindings": ["a", "d", "stick_x"], "buffer_ms": 0, "release_buffer_ms": 0 },
+    { "name": "climb", "class": "hold", "bindings": ["shift", "pad_left_shoulder"], "buffer_ms": 0, "release_buffer_ms": 80 }
+  ],
+  "scan": {
+    "roots": ["src"],
+    "extensions": [".gd"],
+    "waivers": []
+  }
+}

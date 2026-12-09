@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-senior-release-gate",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Run a release-readiness gate on one machine-checked artifact: a go/no-go record with 17 fixed gate items, named decider and timestamp, validated by scripts/check-release-record.mjs, which refuses a GO carrying an unproven evidence line, an unresolvable rollback artifact or a blank owner.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "templates",
+    "scripts"
+  ],
+  "dsh": {
+    "id": "dsh-skill-senior-release-gate",
+    "name": "dsh-skill-senior-release-gate",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "game-assets/1",
+  "project": "Fixture Fail - Audio And Fonts",
+  "layers": {
+    "sourceRoot": "assets/source/",
+    "importRoot": "assets/imported/",
+    "buildRoot": "assets/build/",
+    "buildCommitted": false
+  },
+  "importPresets": {
+    "audio-stream": { "kinds": ["audio"], "platform": "all", "format": "ogg", "compression": "vorbis-q6" },
+    "font-runtime": { "kinds": ["font"], "platform": "all", "format": "ttf", "compression": "none" }
+  },
+  "credits": {
+    "recordFile": "assets/CREDITS.md",
+    "inGameScreen": "src/ui/credits_screen.gd"
+  },
+  "localization": {
+    "locales": ["en", "ja"],
+    "pseudoLocalization": {
+      "ran": false,
+      "capture": "assets/source/captures/pseudo-loc-10pct.png"
+    }
+  },
+  "audio": {
+    "sampleRate": 48000,
+    "buses": [
+      { "name": "master", "role": "master", "parent": null, "volumeDb": 3 },
+      { "name": "music", "role": "music", "parent": "master", "volumeDb": -3 },
+      { "name": "voice", "role": "voice", "parent": "master", "volumeDb": -4 }
+    ],
+    "loudness": {
+      "integratedLufs": -16,
+      "truePeakDbfs": -1.5,
+      "measured": [
+        {
+          "assetPath": "assets/imported/audio/music/level_one_theme.ogg",
+          "integratedLufs": -13.1,
+          "truePeakDbfs": 0.4,
+          "analyser": "ffmpeg ebur128 (fixture run)"
+        }
+      ]
+    }
+  },
+  "assets": [
+    {
+      "path": "assets/imported/audio/music/level_one_theme.ogg",
+      "kind": "audio",
+      "license": "in-house",
+      "sourceUrl": "in-house",
+      "author": "Starling Audio Team",
+      "sha256": "8c038e3c2e71c0dbc2da36f2cee4f3695c5c30d152911049bf396cff585d7bdf",
+      "modified": false,
+      "importPreset": "audio-stream",
+      "bus": "music",
+      "loop": false
+    },
+    {
+      "path": "assets/imported/fonts/starling_sans.ttf",
+      "kind": "font",
+      "license": "OFL-1.1",
+      "sourceUrl": "https://northwindtype.example/starling-sans",
+      "author": "Northwind Type",
+      "attribution": "Starling Sans by Northwind Type, SIL Open Font License 1.1 (https://openfontlicense.org)",
+      "licenseFile": "assets/source/licenses/starling-ofl.txt",
+      "sha256": "7ee85180187b43487b5c962e46eda2ee4e52a256a9c2c3c4f6c390b37d38220e",
+      "modified": false,
+      "importPreset": "font-runtime",
+      "covers": ["en"]
+    }
+  ]
+}

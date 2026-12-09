@@ -1,0 +1,34 @@
+{
+  "schema": "game-client-2d/frame-budget@1",
+  "build": {
+    "id": "lantern-2026-12-08-a41f",
+    "commit": "a41f0c9d2b7e5f13c8a0d64b19e2f7350aac8e11",
+    "platform": "windows-x64",
+    "hardware": "Ryzen 5 5600 / GTX 1650 / 16 GB",
+    "packaged": true
+  },
+  "target": {
+    "fps": 60,
+    "total_ms": 16.6,
+    "threshold_source": {
+      "owner": "game-quality-gate",
+      "ref": "perf/quality-gate-capture.md",
+      "note": "threshold and measurement method quoted from the owner's Phase 1 table for this platform"
+    },
+    "measurement": {
+      "method": "game-quality-gate Phase 2 capture (packaged build, vsync off, 300 s, fixed benchmark scene)",
+      "artifact": "perf/quality-gate-capture.md",
+      "scene": "lantern-l3-courtyard-busy",
+      "capture_window_s": 300
+    }
+  },
+  "allocation": [
+    { "stage": "update", "ms": 3.0, "measured_ms": 2.4 },
+    { "stage": "physics", "ms": 2.0, "measured_ms": 1.1 },
+    { "stage": "render_submit", "ms": 6.0, "measured_ms": 5.2 },
+    { "stage": "audio", "ms": 1.0, "measured_ms": 0.6 },
+    { "stage": "gc", "ms": 1.5, "measured_ms": 0.3 },
+    { "stage": "other", "ms": 3.0, "measured_ms": 2.2 }
+  ],
+  "notes": "allocated 16.5 of 16.6 ms; the 0.1 ms remainder is deliberate headroom, not slack to spend"
+}

@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-source-verification",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Verify a tool, package or claim by running it instead of trusting a README, a downloaded archive, a blog post or a model's memory: the source ladder, the registry facts that prove an artifact is the artifact, the smallest real run that shows a tool works, the fetch probe that separates a local trust-store failure from a dead URL, and the citation record a gate checks before the answer ships.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-source-verification",
+    "name": "dsh-skill-source-verification",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

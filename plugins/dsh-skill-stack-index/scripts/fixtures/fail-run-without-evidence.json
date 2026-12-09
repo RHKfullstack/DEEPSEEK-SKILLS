@@ -1,0 +1,62 @@
+{
+  "schema": "stack-route/1",
+  "language": "Node / JavaScript (plain ESM, no compile step)",
+  "owner": "stack-index",
+  "detection": {
+    "manifests": ["package.json"],
+    "lockfiles": [],
+    "matched": "package.json",
+    "evidence": "Test-Path scripts/fixtures/project-node/package.json -> True"
+  },
+  "phases": {
+    "install": {
+      "command": "npm install",
+      "state": "unverified",
+      "exit": null,
+      "date": null,
+      "note": "no install was run for this fixture"
+    },
+    "test": {
+      "command": "node --test",
+      "state": "run",
+      "exit": null,
+      "date": null,
+      "note": ""
+    },
+    "lint": {
+      "command": "npx eslint .",
+      "state": "unverified",
+      "exit": 0,
+      "date": null,
+      "note": "eslint is a project dependency and is not installed in this fixture"
+    },
+    "type-check": {
+      "command": "npx tsc --noEmit",
+      "state": "passed",
+      "exit": 0,
+      "date": "2026-12-10",
+      "note": "the agent wrote 'passed' instead of recording a state this schema allows"
+    },
+    "build": {
+      "command": "npm run build",
+      "state": "n/a",
+      "exit": null,
+      "date": null,
+      "note": "n/a"
+    },
+    "coverage": {
+      "command": "node --test --experimental-test-coverage",
+      "state": "unverified",
+      "exit": null,
+      "date": null,
+      "note": "coverage was not run for this fixture, so no number is claimed"
+    },
+    "audit": {
+      "command": "npm audit --omit=dev",
+      "state": "unverified",
+      "exit": null,
+      "date": null,
+      "note": "this fixture has no lockfile, so the audit was not run"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-senior-architecture-review",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Use when reviewing a design, RFC or ADR, when a change crosses a service or module boundary, or when choosing between designs. Produces a review record and one ADR per decision, with costed rejected options, locators on every claim, data ownership, failure isolation and stop conditions.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "CHECKLIST.md",
+    "templates/"
+  ],
+  "dsh": {
+    "id": "dsh-skill-senior-architecture-review",
+    "name": "dsh-skill-senior-architecture-review",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

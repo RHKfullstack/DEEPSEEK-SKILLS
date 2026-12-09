@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "ownerLanguage": "TODO - name the language the owner speaks",
+  "include": ["src/**/*.js"],
+  "locale": [],
+  "lexicon": {
+    "strong": ["dili"],
+    "weak": []
+  },
+  "exclusions": []
+}

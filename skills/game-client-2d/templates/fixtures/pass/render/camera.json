@@ -1,0 +1,12 @@
+{
+  "schema": "game-client-2d/camera@1",
+  "follow": {
+    "deadzone_px": { "x": 32, "y": 24 },
+    "lookahead": { "max_px": 48, "time_ms": 250 },
+    "smoothing": { "mode": "exponential", "halflife_ms": 90 },
+    "pixel_snap": true
+  },
+  "bounds": { "mode": "level_clamp" },
+  "shake": { "enabled": true, "respects_reduced_motion": true, "max_px": 3 },
+  "sort": { "mode": "layer_band", "tie_break": "stable_entity_id" }
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "waivers": [
+    {
+      "rule": "PD01",
+      "path": "app/Console/Commands/ShowConfig.php",
+      "line": 16,
+      "reason": "Console command, not a request path: the dump is the operator output of a diagnostic command that ships for support triage.",
+      "owner": "@lead",
+      "created": "2026-12-10",
+      "expires": "2027-06-10"
+    }
+  ]
+}

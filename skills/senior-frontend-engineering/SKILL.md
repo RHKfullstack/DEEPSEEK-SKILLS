@@ -1,180 +1,272 @@
----
-name: senior-frontend-engineering
-description: Review or ship a React/component/SPA/Vite frontend change — state ownership, React rendering correctness, loading/empty/error states, WCAG 2.2 AA accessibility, Core Web Vitals and bundle budgets, forms, Playwright and visual-regression proof, client security, and i18n — with an executable check behind every claim.
----
-
 # Senior Frontend Engineering
 
-A frontend claim is verified in a browser, not in jsdom. A green unit suite proves a reducer; it does not prove the page renders, focuses, shifts, announces, or loads in time. This skill turns each frontend claim into a command, an assertion, or an explicit browser step, and records the artifact.
+A frontend claim is not proved by a green jsdom suite, a screenshot that "looks right", or a paragraph
+that says the error state exists. It is proved by residue the change leaves behind: a component tree
+cross-checked against declared state ownership, a surface x state matrix proved in a browser, axe
+results parsed from a saved JSON file, form wiring, and a measured bundle budget. This skill ships the
+gate that refuses everything else.
 
-> **Stack:** load `stack-php-mysql` for the Laravel/Blade half, and `ui-design` for the visual bar.
+**Gate (run it before saying done):**
+
+```powershell
+node <skill-base>\scripts\check-frontend.mjs --root . --src src --evidence .work\<run>\out\frontend-evidence.json --budget .work\<run>\out\budget.json
+```
+
+`0` = done. `1` = the evidence does not cover the source or the numbers do not pass; the FAIL codes name
+what to fix. `2` = your inputs are wrong (missing file, unknown flag, unreadable JSON); fix the command,
+not the evidence. Paste the final gate line into the report.
+
+`<skill-base>` is the installed skill directory the loader reports; `<run>` is the run sink
+`.work/<YYYY-MM-DD>-<slug>/`.
+
+> **Not this skill:** visual taste, tokens, layout rhythm, screenshot critique -> `ui-design`.
+> Auth, authorization, token storage, cookies, CSP, CSRF, HTML escaping -> `senior-app-security`.
+> Laravel/Blade/PHP commands -> `stack-php-mysql`. Whether the test suite proves the change ->
+> `senior-test-adequacy`. The final done/ship block -> `project-quality-chain`.
 
 ## When this applies
 
 - A React/component/SPA/Vite change adds or edits a route, screen, list, form, modal, or data surface.
-- Someone claims a UI change is done, a UI defect was reported fixed, or a frontend release gate needs browser evidence.
-- The task names accessibility, Core Web Vitals, bundle size, loading states, browser tests, or client security.
-- A Blade page's JavaScript island or Vite entry changes.
+- State ownership, effect dependencies, keys, loading/empty/error states, accessibility, or the bundle
+  budget is in scope.
+- Someone claims a frontend change is done, a UI defect is fixed, or a frontend release gate needs
+  browser evidence.
 
 ## When it does not
 
-- The ask is visual taste, tokens, layout rhythm, or a screenshot critique: use `ui-design`.
-- The ask is server-side authorization, CSRF, or PHP escaping: use `senior-app-security`.
-- The change has no rendered UI (pure API, worker, CLI) or the page is server-rendered HTML with no client state: use `senior-code-review`/`senior-work-audit`, or run Phases 5 and 10 only and say so.
+- The ask is visual taste, tokens, layout rhythm, or a screenshot critique: `ui-design`.
+- The ask is server-side authorization, CSRF, session cookies, CSP, token storage, or PHP escaping:
+  `senior-app-security`.
+- The change has no rendered UI (pure API, worker, CLI): `senior-code-review` or `senior-work-audit`.
+- A server-rendered page with no client state: review the diff, and say the frontend gate does not apply.
+- A copy-only or translation-only change: out of scope here; record the project's own i18n command if one
+  exists, and do not present this skill's gate as i18n coverage.
 
-## Core rule
+## The two artifacts
 
-Every claim ends in an artifact: a JSON report, a failing-then-passing test, a trace, or a recorded measurement — never "looks right in the browser". A check that was not executed is `PLANNED` or `UNAVAILABLE`, never `PASSED`. Write every artifact under `.work/<YYYY-MM-DD>-<slug>/out/` and cite its path in the report. Numbers are measured in this run; a budget with no recorded baseline is not a gate. Visual judgement belongs to `ui-design`; this skill judges behaviour that can be asserted.
+Two JSON files are the whole claim. Everything else is an artifact they point at.
 
-## Phase 1 — Fix the claim and inventory the surface
+| Artifact | Template | What it records |
+|---|---|---|
+| `frontend-evidence.json` | `templates/frontend-evidence.json` | claim + revision + executed browsers, rendering proofs, surfaces and their four states, state ownership, effect waivers, forms, axe runs, the four checks |
+| `budget.json` | `templates/budget.json` | measurement date and command, limits, measured metrics, Lighthouse artifact, field-INP status, built chunks |
 
-1. Restate the claim as a falsifiable sentence: "Change X makes route R render/do Z for state S, demonstrated by command or browser step W."
-2. Pin the revision: `git rev-parse HEAD`, `git status --porcelain`, and list changed frontend files: `git diff --name-only <base>...HEAD -- src resources '*.blade.php' index.html 'vite.config.*'`.
-3. Map every touched data surface to its endpoint: route → component → `GET/POST` URL. A surface with no endpoint is static and still needs Phases 4–5.
-4. Record the declared browser matrix and breakpoints: `node -e "console.log(JSON.stringify(require('./package.json').browserslist || null))"` plus the CSS breakpoints. If none is configured, write "no matrix configured" as a finding — do not invent one.
-5. Record the project's own scripts: `node -e "console.log(JSON.stringify(require('./package.json').scripts, null, 2))"`.
+Copy the templates, replace every `TODO`, and delete only the rows a change genuinely does not have: a
+static component still gets one `surfaces` row with `fetch: false` and no states, while a change with no
+form deletes `forms`. The checker refuses `TODO`, `TBD`, `unknown`, `n/a`, and empty required fields. Put
+screenshots, axe JSON, the Lighthouse JSON, and the measurement report under the run sink
+`.work/<YYYY-MM-DD>-<slug>/out/`; cite each path in the evidence. Every `artifact`, `lighthouse` and
+`a11y.runs[].artifact` path is resolved relative to `--root`, so with the default `--root .` write
+`.work/<run>/out/...`, not a bare `out/...`.
 
-EVIDENCE: `surface-inventory.md` — claim sentence, SHA, changed-file list, surface→endpoint map, browser/breakpoint matrix, script table.
+## The rule that kills the default
 
-## Phase 2 — State ownership: local vs server vs URL
+**No surface, no state, no ship.** A scanned component that contains a read fetch, or a `use*`/`hooks/`
+file listed in a surface's `data[]`, must appear in `surfaces[]` with four `PASSED` states, and its
+`error` state must name the control and the exact request that retry re-issues. The checker reads the
+component tree, not the prose: deleting the error state from the evidence produces `E-STATE-MISSING`;
+omitting the surface produces `E-FETCH-SURFACE`; marking the fetch `false` produces `E-SURFACE-FETCH`.
+A paragraph cannot satisfy any of them. A state that genuinely cannot happen is a design question and a
+stop, never `UNAVAILABLE`.
 
-1. Table every state atom: value, owner (URL | server cache | local component | global store), writer(s), and whether it is derived. Two writers on one atom is a finding.
-2. Find mirrored state: `git grep -nE 'useState\(props\.|useEffect\(\(\) => \{[^}]*set[A-Z]' -- src`. `useState(prop.x)` or `useEffect(() => setX(prop.x), [prop.x])` is a finding — derive it instead.
-3. Filters, pagination, sort, and tab belong in the URL when the state is shareable or back-button sensitive. Assert with Playwright: change the filter, read `page.url()`, `page.goBack()`, and assert both the URL and the list match.
-4. One cache owner per resource: `git grep -nE 'fetch\(|axios\.|useQuery\(|useSWR\(' src`. Two components fetching the same endpoint with no shared cache is a finding; record the query keys if a cache library is present.
-5. Assert one request per resource per screen, not one per row: count requests in the Playwright network log for the primary route.
+## What the gate enforces
 
-EVIDENCE: `state-ownership.md` — ownership table, mirror-state grep output, URL/back-button test, fetch inventory.
+| # | Rule | FAIL code |
+|---|---|---|
+| 1 | Claim names a git SHA (7-40 hex), a non-empty scope, and the executed browsers; required fields refuse TODO/TBD/unknown | `E-CLAIM-*`, `E-*` |
+| 2 | Every read-fetch component or declared data hook has a surface; `fetch` matches the source; a `data[]` file must fetch | `E-FETCH-SURFACE`, `E-SURFACE-FETCH`, `E-SURFACE-DATA` |
+| 3 | Every fetch surface has all four states, each `PASSED` with command, observation and an existing artifact; error names its retry request | `E-STATE-*` |
+| 4 | Every `useState`/`useReducer` atom is declared; owner is URL/server-cache/local/store; exactly one writer; `state[]` local entries match a real atom; prop mirrors fail | `E-STATE-OWNERSHIP`, `E-STATE-MIRROR` |
+| 5 | Index, template-index, `String(index)`, `Math.random`, `Date.now`, and `crypto.randomUUID` keys fail | `E-KEY-INDEX` |
+| 6 | Every `eslint-disable` for `react-hooks/exhaustive-deps` has a line-matched waiver with a 15+ character reason; stale waivers fail | `E-WAIVER`, `E-WAIVER-STALE` |
+| 7 | Every route surface has axe artifacts covering `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`, parsed to 0 violations; each incomplete result has a recorded review; focus and keyboard proofs exist, and each manual contrast reading is validated | `E-A11Y-*` |
+| 8 | Every `<form>` has field wiring (label, autocomplete, error id, aria-describedby, aria-invalid), exactly one request on double submit, a pending proof, and preserved values on failure | `E-FORM*` |
+| 9 | Budget has an ISO date, a measurement command, an artifact-matching Lighthouse LCP/TBT/CLS, limits within the ceilings, an INP decision, and chunks that sum to the headline initial-JS number | `E-BUDGET-*` |
+| 10 | StrictMode, error-boundary, cleanup proofs exist, and the primary flow recorded 0 `pageerror`s | `E-RENDERING`, `E-PAGEERRORS` |
 
-## Phase 3 — React rendering correctness
+Ceilings the checker will not let you raise: LCP 2500 ms, TBT 200 ms, CLS 0.1, INP 200 ms. Initial JS
+gzip defaults to 200 KB; a higher limit is accepted only with a 20+ character `budget.justification` and
+must be reported as a deliberate exception. These are web.dev "good" thresholds and Lighthouse's green
+TBT, not this skill's opinion; the 200 KB initial-JS figure is this skill's default, so measure it, do not
+guess it.
 
-1. Run the hook rules as errors: `npx eslint src --rule 'react-hooks/rules-of-hooks: error' --rule 'react-hooks/exhaustive-deps: error' --max-warnings=0` (requires `eslint-plugin-react-hooks`; if absent, record the install as a finding before the run).
-2. Audit every disable: `git grep -n 'eslint-disable.*react-hooks/exhaustive-deps' src` — each line needs a comment naming the invariant it protects, otherwise it is a finding.
-3. Keys: `git grep -nE 'key=\{(index|i|idx)\}' -- '*.jsx' '*.tsx'`. An index key on a reorderable, filterable, or appendable list is a finding; assert a stable `id`.
-4. StrictMode: assert the entry wraps the app (`git grep -n 'StrictMode' src/main.*`); fetch effects must abort (`AbortController`) and clean up. Run the route and assert one request and no duplicate toast after mount.
-5. Error boundary: a test renders a throwing child inside the route boundary and asserts the fallback; Playwright aborts the route and asserts the error UI, not a blank page. `Suspense` needs a defined fallback.
-6. Zero unhandled failures: in Playwright register `page.on('pageerror')` and fail the test if it fires; assert the console error list is empty during the primary flow.
-7. Cleanup: unmount the component in a test and assert no `setState`/console warning; timers, listeners, and subscriptions are cleared.
+## Phase 1 - Pin the claim and the surface list
 
-EVIDENCE: `react-correctness.md` — lint output, disable-audit result, key grep, boundary test, pageerror count, cleanup test.
+1. Pin the revision: `git rev-parse HEAD`; record the 7-40 hex SHA in `claim.revision`, and list the
+   browsers that actually ran in `claim.browsers`. No git revision = stop; an unpinned claim cannot be
+   checked later.
+2. List changed frontend files against the fork point, named explicitly: `git diff --name-only <base>...HEAD -- src app pages`. Replace `<base>` with a branch or SHA; never leave it blank.
+3. For each changed component, decide: is it a route, a widget, or a static component? Does it contain a
+   read fetch? A form mutation with `method: "POST"` is not a read surface.
+4. Point `--src` at every directory containing a changed component, and at the data hooks that feed it
+   (`--src` is repeatable). Do not scan the whole app for a one-component change, and do not leave a
+   changed directory out: the gate cannot require states for a fetch it never saw.
+5. Fill `claim.statement` as one falsifiable sentence: route or component, the state, and the proof that
+   shows it. `claim.scope` lists the scanned component paths.
 
-## Phase 4 — Loading, empty, and error states
+## Phase 2 - Ownership, rendering, keys
 
-1. For every surface from Phase 1, name four states — loading, empty, error, success. A missing state is a finding, not a follow-up.
-2. Every state is actionable: the error has a retry control and no stack/JSON dump; the empty state says what to do next; the loading skeleton reserves the final dimensions.
-3. Prove the states with Playwright route interception: `delay` → skeleton, `fulfill({status:500})` → error plus a retry that re-issues the request, `fulfill({json:{data:[]}})` → empty copy. Capture one screenshot per state.
-4. Reserve layout: `<img>` carries `width`/`height` or `aspect-ratio` (`git grep -nE '<img' src`), and the skeleton has the final `min-height`. Assert `layout-shift` entries via `PerformanceObserver` and cumulative CLS < 0.1 on the route.
-5. No blank flash on navigation: assert the route shows its loading state before data resolves, not an empty container.
-6. **No platform default on a product-owned surface.** Run `git grep -nE 'window\.(confirm|alert|prompt)\(|<select|type="date"|type="file"' <changed paths>`. Every hit is either replaced by the project's component or listed as a platform-owned surface with the reason it must stay native — a `confirm()` before a delete is a finding even when it works.
+1. Every `useState`/`useReducer` atom gets one `state[]` row: value, component, owner
+   (`url` | `server-cache` | `local` | `store`), one writer, `derived` plus `derivedFrom` when derived.
+   Two writers on one atom is a finding, not a merge.
+2. Filters, pagination, sort, and tab belong in the URL when the state is shareable or back-button
+   sensitive. A `useState` mirror of a prop (`useState(props.x)` or an effect calling `setX(prop.x)`) is
+   `E-STATE-MIRROR`: derive it.
+3. One cache owner per resource. Count requests for the primary route and record the number in the
+   surface's `success.observed`; two components fetching one endpoint with no shared cache is a finding.
+4. Run the hook rules as errors, with the plugin present:
+   `node -e "require.resolve('eslint-plugin-react-hooks')"` must exit 0. If it does not, stop: install
+   the plugin or report the project cannot run its hook gate. Do not record an install as a "finding".
+   Then `npx eslint <src> --rule "react-hooks/exhaustive-deps: error" --rule "react-hooks/rules-of-hooks: error" --max-warnings=0`.
+   A deliberate disable needs a `waivers[]` row with the exact file and line and a real reason.
+5. Keys: key by a stable id. The checker fails index, random, and clock keys; a static list is not an
+   exception in the gate, so key it by the row id.
+6. Record `rendering.strictMode` (one mount, no duplicate request), `rendering.errorBoundary` (a throwing
+   child renders the fallback, not a blank page), `rendering.cleanup` (no setState/console warning after
+   unmount), and `pageErrors: 0` from `page.on("pageerror")`. These are browser commands and observations,
+   not claims.
 
-EVIDENCE: `states-matrix.md` — surface×state table, three screenshots per surface, CLS number, retry test result, native-control grep output with a verdict per hit.
+EVIDENCE: `.work/<run>/out/frontend-evidence.json` (`rendering`, `state[]`, `waivers[]`,
+`checks.hooks-lint`) plus the eslint output; the gate re-reads every atom against the source.
 
-## Phase 5 — Accessibility, WCAG 2.2 AA
+## Phase 3 - Async surfaces: four states, one request shape
 
-1. `npx @axe-core/cli http://localhost:5173 --tags wcag2a,wcag2aa,wcag22aa --exit` on every touched route; save the JSON and require zero violations and zero incomplete results. Include it in CI on the preview build.
-2. Route change moves focus: Playwright clicks the nav link and asserts `document.activeElement` is the route `<h1>` (or `<main tabindex="-1">`) and that `document.title` changed.
-3. Modal: focus moves into the dialog, Tab cycles inside it, Escape closes it, and focus returns to the trigger. All four are Playwright assertions.
-4. Async results announce: the result or validation summary sits in `aria-live="polite"` or `role="status"`; assert the live region exists and its text updates after submit.
-5. Labels: every input has a `<label for>` or `aria-label`; `page.getByLabel(...)` resolves; axe's label rule passes.
-6. Contrast: 4.5:1 for normal text, 3:1 for large text and UI boundaries. Axe checks the flat cases; for text over images or gradients, open DevTools, read the ratio, and record it.
-7. Keyboard-only: Tab through the primary flow with Playwright, assert every control is reachable, no trap outside modals, and `:focus-visible` computes to a visible outline (`outlineWidth > 0`).
+1. Detect every read fetch in the scanned tree (the gate does this too; your job is to declare what it
+   finds). A component with `fetch` in an effect is a surface; a form's POST is a form. If the fetch
+   lives in a custom hook (`use*.ts` or a `hooks/` file), list that file in the surface's `data[]`; the
+   gate scans those files and refuses a `data[]` file that does not fetch.
+2. Prove all four states with Playwright route interception: delay -> loading, `{ data: [] }` -> empty,
+   `{ status: 500 }` -> error with retry, payload -> success. One screenshot per state under
+   `.work/<run>/out/`. The error test clicks Retry and asserts a second request.
+3. The empty state says what to do next; the error state carries no stack or raw JSON. The loading
+   skeleton reserves the final dimensions (`width`/`height`, `aspect-ratio`, or `min-height`), so CLS
+   stays under 0.1. Assert the loading state on navigation, not an empty container.
+4. Record the request count in `success.observed` (one per resource per transition, not one per row).
+   A product-owned surface does not use `window.confirm`/`alert`; use the project's dialog.
+5. `checks.states` is the Playwright command that ran the four-state spec.
 
-EVIDENCE: `a11y-report.json` (axe), focus/modal/keyboard Playwright results, contrast readings, keyboard path notes.
+EVIDENCE: `.work/<run>/out/frontend-evidence.json` (`surfaces[].states`, `checks.states`) plus one
+screenshot per state under `.work/<run>/out/`; each state row names its Playwright command and artifact.
 
-## Phase 6 — Client performance and bundle
+## Phase 4 - Accessibility and forms
 
-1. Budgets for this skill: field p75 LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1 (the web.dev "good" thresholds); lab LCP ≤ 2.5 s, TBT ≤ 200 ms (Lighthouse's green threshold) as the lab stand-in for INP, and CLS ≤ 0.1; initial-route JS ≤ 200 KB gzip and no single task > 200 ms — the last two are this skill's defaults, so record the baseline first and justify any raise.
-2. Lighthouse CI is a regression gate, not a diagnosis: commit `lighthouserc.cjs` asserting `largest-contentful-paint`, `total-blocking-time`, and `cumulative-layout-shift` as `error`, then run `npx @lhci/cli autorun --collect.numberOfRuns=3` against the production build.
-3. Bundle: `npm run build`, then `npx vite-bundle-visualizer`; record each initial chunk's gzip size and assert the budget. Non-initial routes use `React.lazy`/dynamic `import()`.
-4. Images: every content image has dimensions and `srcset`/`sizes`; the LCP image is not lazy and carries `fetchpriority="high"`; below-fold images use `loading="lazy"`.
-5. Fonts: `font-display: swap` (or `optional`), the primary woff2 preloaded, and no third-party font origin without `preconnect`; assert no invisible text in a throttled screenshot.
-6. Long tasks: record a DevTools Performance trace of the primary flow and assert the longest task ≤ 200 ms; the trace file is the artifact.
-7. Field data: if RUM exists, assert `web-vitals` LCP/INP/CLS beacons arrive; if not, mark field metrics `UNAVAILABLE` and name the instrumentation — never present lab numbers as field evidence.
+1. Axe on every touched route, against the hydrated DOM. The CLI saves a JSON result:
+   `npx @axe-core/cli http://localhost:5173/orders --tags wcag2aa --save axe-orders-20aa.json --dir .work/<run>/out --exit`
+   The CLI's documented form is one tag per invocation, so run it once for each of `wcag2a`, `wcag2aa`,
+   `wcag21a`, `wcag21aa`, `wcag22aa`, each saved under its own name and listed in `a11y.runs`; if the
+   installed version accepts a comma-separated tag list, one run is enough, but record the command that
+   actually ran. Alternatively call axe-core from the Playwright test with the documented `runOnly` array
+   `{ type: "tag", values: ["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"] }`. Every artifact is
+   parsed: 0 violations. Each `incomplete` result gets a `reviewedIncomplete` row (`rule` + conclusion);
+   a blanket waiver is not a review.
+2. Focus: a route change moves focus to the `h1` (or `main tabindex="-1"`) and changes `document.title`.
+3. Keyboard: Tab reaches every control in the primary flow with a visible `:focus-visible` ring and no
+   trap outside a modal. A modal traps focus, closes on Escape, and returns focus to its trigger.
+4. Labels: every input has a `<label for>` or `aria-label`; async results sit in `aria-live`/`role=status`.
+   Axe checks flat contrast; text over images or gradients needs a recorded ratio (4.5:1 normal, 3:1
+   large/UI boundary) in `a11y.contrast` as `{ selector, ratio, required }`; leave the array empty when
+   no text sits over media. The gate validates the row, a person reads the pixels.
+5. Forms: one row per field with label, WHATWG `autocomplete` token, error id, `aria-describedby`,
+   `aria-invalid`; auth fields must not use `autocomplete="off"`. Prove server-error mapping and focus,
+   the pending control, a double submit that sends exactly one request, and preserved values on failure.
 
-EVIDENCE: `perf-report.md` + `lighthouse-report.json` + bundle treemap; baseline and after numbers, budget pass/fail, longest task.
+EVIDENCE: `.work/<run>/out/frontend-evidence.json` (`surfaces[].a11y`, `forms[]`, `checks.axe`) plus
+the axe JSON and form-test output under `.work/<run>/out/`; the gate parses the axe artifacts.
 
-## Phase 7 — Forms and validation UX
+## Phase 5 - Bundle budget and performance
 
-1. Build the field table: field → label → `autocomplete` token → error id → `aria-describedby` → `aria-invalid`. A field missing any column is a finding.
-2. Assert the server error maps back to the field, and focus moves to the summary or first invalid field; client validation is UX, never the only validation.
-3. Assert the pending state: submit disables the control or sets `aria-busy="true"`, and a double click produces exactly one request (Playwright request count).
-4. Assert `autocomplete` is present and correct: `email`, `current-password`, `new-password`, `name`, `one-time-code`. Auth fields must not set `autocomplete="off"`.
-5. Assert a failed submit preserves the typed values.
+1. Build the production bundle, then measure it; do not type numbers:
+   `node <skill-base>/scripts/measure-bundle.mjs --dist dist --entry dist/index.html --out .work/<run>/out/bundle.json`
+   It gzips each JS/CSS asset and marks the ones the entry HTML references. Copy `initialJsGzipKb` and
+   `chunks` into `budget.json` unchanged.
+2. Lighthouse writes the lab artifact the checker parses:
+   `npx lighthouse http://localhost:4173/orders --preset=perf --output=json --output-path=.work/<run>/out/lighthouse.json --chrome-flags="--headless" --quiet`
+   `budget.measured` LCP/TBT/CLS must equal `audits["largest-contentful-paint"|"total-blocking-time"|"cumulative-layout-shift"].numericValue`
+   within the checker's tolerance. A score is not a metric; the JSON is.
+3. Field data: if the app sends `web-vitals` beacons, record `budget.field.status: "PASSED"` with `inpMs`,
+   `source`, `observed`. If it does not, `status: "UNAVAILABLE"` with the missing instrumentation named.
+   Lab TBT is not field INP; never relabel one as the other.
+4. Images: dimensions or `aspect-ratio` on every content `<img>`; the LCP image is not lazy and carries
+   `fetchpriority="high"`; below-fold images are lazy. Fonts: `font-display: swap`, woff2 preloaded.
+5. A budget raise goes in `budget.justification` and in the report. A budget that is edited down after a
+   failed build is a fabricated measurement; the gate compares chunks to the headline number, but only
+   you can keep the measurement run honest.
 
-EVIDENCE: `forms-matrix.md` — field table, double-submit count, server-error mapping test, pending-state assertion.
+EVIDENCE: `.work/<run>/out/budget.json` + `.work/<run>/out/bundle.json` +
+`.work/<run>/out/lighthouse.json` + `checks.budget` in `frontend-evidence.json`; the gate compares the
+chunk sum and the Lighthouse numbers.
 
-## Phase 8 — Browser-level verification: RTL vs Playwright vs visual regression
+## Phase 6 - Run the gate, then report
 
-1. Map every claim to a layer: RTL for logic, callbacks, and state transitions; Playwright for navigation, upload, back-button, focus, and network failure; visual regression for CSS/layout refactors. jsdom green is not UI evidence.
-2. Run the primary flow in Chromium and WebKit: `npx playwright test --project=chromium --project=webkit` (configure both projects first).
-3. Prove back-button and upload explicitly: change a filter, go back, assert state restored; upload a fixture and assert the preview and the request payload.
-4. Network failure in a real browser: `page.route` abort/500 and assert the Phase 4 error state and retry.
-5. Visual regression: commit baselines per route × breakpoint and diff them; `--update-snapshots` only with a reviewed diff. The visual diff report is the artifact.
-6. Assert zero `pageerror` and zero console errors during the flow; run axe inside Playwright (`@axe-core/playwright`) so the hydrated DOM is the one audited.
+```powershell
+node <skill-base>\scripts\check-frontend.mjs --root . --src src --evidence .work\<run>\out\frontend-evidence.json --budget .work\<run>\out\budget.json
+```
 
-EVIDENCE: `browser-test-map.md` — claim→layer table, Playwright trace, WebKit result, visual diff report, console error list.
+`E-STATE-MISSING` means the surface does not have the proof, not that the state is "not applicable".
+`E-A11Y-RESULT` means the artifact says a violation exists; fix it and re-run, do not edit the artifact.
+`E-BUDGET-LIMIT` means the build is over budget; reduce it or record the justified raise. `E-WAIVER`
+means a disable comment is on a line no waiver names; fix the line or add the waiver.
 
-## Phase 9 — Client security
+The report states: the final gate line, the claim sentence, the artifact paths, and the limitations in
+"What the gate cannot prove". A green unit suite without the browser artifacts is not this skill's gate.
 
-1. Sinks: `git grep -nE 'dangerouslySetInnerHTML|\.innerHTML\s*=' src`. Every hit sanitizes with DOMPurify (or is removed) and has a payload test: submit `<img src=x onerror=alert(1)>` and assert it renders as text; a Playwright dialog listener must never fire.
-2. URL schemes: `git grep -nE 'href=\{[^}]*\}' src` and assert an allowlist (`http`, `https`, `mailto`, `tel`, relative); test `javascript:alert(1)` input.
-3. Token storage: `git grep -nEi 'localStorage.*(token|jwt)|sessionStorage.*(token|jwt)' src` is a finding; prefer an httpOnly, Secure, SameSite cookie. If localStorage is a deliberate decision, record it with the XSS blast radius.
-4. CSP is a response header, not a comment: `curl -sI http://localhost:4173 | grep -i content-security-policy`; assert `script-src` uses a nonce or hash and has no `unsafe-inline`, and that `connect-src` names the API.
-5. Vite entry: no inline script in `index.html` without the nonce; nothing wider than `script-src 'self'`.
-6. Third parties: every `<script src="https://...">` in `index.html` has `integrity`/SRI or is self-hosted; record the count.
-7. Server-side escaping, CSRF, and cookies belong to `senior-app-security`; this phase owns the client sinks above.
+## Stop conditions
 
-EVIDENCE: `security-findings.md` — sink list with payload results, CSP header, token-storage decision, third-party count.
+Stop and report; do not fill the gap with prose, `UNAVAILABLE`, or a lowered budget:
 
-## Phase 10 — i18n basics
+- No git revision exists, so the claim cannot be pinned.
+- A read-fetch surface has no designed empty or error state. That is a product design decision, not a
+  missing test.
+- Axe reports a violation, or an incomplete result has no review conclusion.
+- The bundle is over the 200 KB initial-JS default and no justification is recorded.
+- `eslint-plugin-react-hooks` is absent and the project's hook rules cannot run.
+- The project's declared browser matrix includes a browser you cannot run; the claim must say so, and
+  you must not claim cross-browser proof you did not execute.
+- The work turns out to be auth, token storage, CSP, CSRF, or HTML escaping: hand it to
+  `senior-app-security` instead of deciding it here.
+- The work turns out to be visual taste: hand it to `ui-design`.
+- The checker exits 2: fix the paths or the JSON; do not "fix" it by deleting evidence.
 
-1. No hardcoded user-visible strings: `npx eslint src --rule 'i18next/no-literal-string: error'` (requires `eslint-plugin-i18next`); if the plugin is absent, record `UNAVAILABLE` and the install command.
-2. Plurals resolve through ICU or `Intl.PluralRules`: test counts 0, 1, 2 and assert distinct strings.
-3. Dates and numbers use `Intl.DateTimeFormat`/`Intl.NumberFormat` with an explicit locale; pin the locale in a test and assert the output.
-4. RTL-safe layout: `git grep -nE 'margin-(left|right)|padding-(left|right)|\bleft:|\bright:' src` is a finding; use logical properties (`margin-inline-start`, `inset-inline-end`). Toggle `dir="rtl"` in a test and assert no overflow.
-5. `<html lang>` is set and changes with the locale; assert `document.documentElement.lang`.
+## What the gate cannot prove
 
-EVIDENCE: `i18n-report.md` — literal-string lint, plural/date test output, RTL grep and dir test, lang assertion.
+The static checks read source text and JSON; they do not compile, type-check, or render. A regex can miss
+a dynamically composed key or a fetch built through a wrapper. The axe artifacts prove only what axe can
+detect against the hydrated DOM, not every WCAG success criterion; the focus, keyboard and contrast
+observations are recorded, not re-executed by the gate. A screenshot artifact proves the file exists, not
+what it shows. State ownership, form field rows and the `rendering` proofs are declared by the author;
+the gate proves the declaration covers every atom and has one writer, not that the runtime has no second
+write path or that the DOM carries every recorded attribute. Lighthouse is lab data; field INP
+is either measured with a real RUM source or explicitly `UNAVAILABLE`. Say which of these apply instead
+of presenting the gate as a correctness proof.
 
 ## Definition of done
 
-- The claim is pinned to a SHA, and every touched surface has a loading/empty/error/success matrix proven in a browser.
-- State ownership has one writer per atom, no props→state mirror, and one cache owner per resource.
-- axe on the touched routes reports zero violations and zero incomplete results at wcag2a/wcag2aa/wcag22aa, and focus, modal, and live-region assertions pass.
-- Lighthouse CI and the bundle budget pass against a recorded baseline; field metrics are measured or explicitly `UNAVAILABLE` with the instrumentation named.
-- Playwright (Chromium + WebKit) and visual-regression evidence exist for the primary flow; any jsdom-only claim is labelled as such.
-- Every client-security sink has a payload test, and the live response carries a CSP without `unsafe-inline`.
-- No user-visible string literal remains, and RTL-sensitive layout uses logical properties.
+- The checker exits 0 on the final tree, and its last line is in the report.
+- `claim.revision` is the current SHA, and every scanned read-fetch surface or `data[]` hook has four
+  PASSED states with existing artifacts and an error retry request.
+- Every `useState` atom is declared, every local entry matches a real atom, no prop mirror remains, and
+  no unstable key or unwaived dependency disable remains.
+- Every touched route has zero axe violations across the five tags, every incomplete result is reviewed,
+  and focus, keyboard, labels, and form wiring proofs are recorded.
+- `budget.json` matches the measured chunks and the Lighthouse artifact; field INP is measured or
+  explicitly unavailable with the instrumentation named.
+- The report names what the gate cannot prove, and no rule points at a sibling's ground.
 
-## Evidence to record
+## Templates and fixtures
 
-| Phase | Artifact |
+| Path | Use |
 |---|---|
-| 1 | `surface-inventory.md` — claim, SHA, changed files, surface→endpoint map |
-| 2 | `state-ownership.md` — ownership table, mirror grep, URL/back-button test |
-| 3 | `react-correctness.md` — hook lint, key grep, boundary and error tests |
-| 4 | `states-matrix.md` — four-state matrix, screenshots, CLS |
-| 5 | `a11y-report.json` — axe violations, focus/modal/keyboard results |
-| 6 | `perf-report.md` + Lighthouse JSON + bundle treemap |
-| 7 | `forms-matrix.md` — ARIA wiring, double-submit count, server-error mapping |
-| 8 | `browser-test-map.md` — claim→layer map, trace, WebKit, visual diff |
-| 9 | `security-findings.md` — sinks, payload results, CSP header, tokens |
-| 10 | `i18n-report.md` — literal-string lint, plural/date, RTL, lang |
-
-## Failure modes a naive reviewer misses
-
-1. **"The tests pass" as UI proof.** jsdom does not lay out, focus, scroll, or load a font; without Phase 8 there is no browser evidence.
-2. **Index keys on a reorderable list.** React reuses the wrong DOM node, and input state lands in the wrong row.
-3. **States only on the happy path.** The error and empty states are written after the demo, so the retry path is never executed.
-4. **Axe run once on the home page.** The changed route, the modal, and the hydrated DOM are what get audited.
-5. **Lighthouse score chasing.** The gate compares against a committed baseline; a score with no baseline and no budget is decoration.
-6. **CSP with `unsafe-inline` plus a nonce.** The nonce does no work; the header is present and the policy is absent.
-7. **A token in localStorage because "it is an SPA".** Any XSS becomes session theft; the cookie story must be explicit.
+| `templates/frontend-evidence.json` | copy, replace TODOs, delete unused sections |
+| `templates/budget.json` | copy, replace TODOs with measured numbers from the two commands above |
+| `scripts/check-frontend.mjs` | the gate; `--help` for flags, exit 0/1/2 |
+| `scripts/measure-bundle.mjs` | gzip measurement; emits the `chunks` array budget.json consumes |
+| `fixtures/README.md` | the pass and fail cases with exact commands and exit codes |
 
 ## Sources
 
-- [WCAG 2.2](https://www.w3.org/TR/WCAG22/) — the AA success criteria used in Phase 5.
-- [web.dev — Core Web Vitals](https://web.dev/articles/vitals) — LCP/INP/CLS thresholds and the field-versus-lab distinction.
-- [axe-core CLI](https://github.com/dequelabs/axe-core-npm/tree/develop/packages/cli) — the `--tags` and `--exit` flags used in Phase 5.
-- [Playwright](https://playwright.dev/docs/intro) — browser projects, route interception, and traces.
-- [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) — the assertion config used as the Phase 6 gate.
+- [WCAG 2.2](https://www.w3.org/TR/WCAG22/) - AA success criteria behind the accessibility checks.
+- [web.dev - Core Web Vitals](https://web.dev/articles/vitals) - LCP 2.5 s, INP 200 ms, CLS 0.1 field thresholds.
+- [axe-core API - tags and runOnly](https://github.com/dequelabs/axe-core/blob/develop/doc/API.md) - the `wcag22aa` tag and the tag-array form.
+- [@axe-core/cli](https://github.com/dequelabs/axe-core-npm/tree/develop/packages/cli) - `--tags`, `--save`, `--dir`, `--exit` as documented.
+- [Playwright](https://playwright.dev/docs/network) - route interception, page errors, traces.
+- [Lighthouse CLI](https://github.com/GoogleChrome/lighthouse#cli-options) - `--preset=perf`, `--output=json`, `--output-path`.

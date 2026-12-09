@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-senior-background-jobs",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Review and repair Laravel background work — queue jobs, workers, Horizon, retries, failed_jobs, cron and scheduled tasks, Redis-backed queues, dispatch sites and async side effects — before it can duplicate, stall, or silently drop work in production.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-senior-background-jobs",
+    "name": "dsh-skill-senior-background-jobs",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

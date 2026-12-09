@@ -1,0 +1,15 @@
+{
+  "_readme": "One entry per icon that animates. This template FAILS until every TODO is replaced. The checker enforces: durationMs 240-420, staggerMs 30-60 when two or more parts animate (0 otherwise), trigger hover|press|mount|none, reducedMotion exactly final-pose, motion swing|thump|pop|rise|shake|draw, 'because' unique per icon and at least 20 characters, pivot 'x,y' on the snap grid inside the live area for swing and pop, and no two icons with the same motion+parts pair.",
+  "icons": {
+    "TODO": {
+      "motion": "TODO",
+      "parts": ["TODO"],
+      "pivot": "TODO",
+      "trigger": "TODO",
+      "durationMs": "TODO",
+      "staggerMs": "TODO",
+      "reducedMotion": "final-pose",
+      "because": "TODO: what this object actually does, in one sentence"
+    }
+  }
+}

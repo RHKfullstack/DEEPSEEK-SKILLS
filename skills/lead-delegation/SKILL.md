@@ -1,183 +1,201 @@
----
-name: lead-delegation
-description: Keep the Lead's context for judgement and give the implementation to delegated agents - a self-contained brief, disjoint write scopes, an audit by someone who did not write the code, and a report built from evidence rather than from memory. Use on any large or heavy task, when the work spans several files or subsystems, when a subagent or teammate is available, and whenever the Lead's own context is the bottleneck. The Lead owns the decision and the proof, not the keystrokes.
----
-
 # Lead Delegation
 
-**The Lead's context is the scarcest resource in the job.** A Lead that writes every file has spent its
-attention on keystrokes and has none left for the decision it is paid for — whether the work is correct.
-Worse, the failure is quiet: the context fills, the model starts re-reading what it already knew, and the
-judgement it was there to provide degrades exactly where it matters most.
+**A delegation that leaves no artifact cannot be audited, and a delegation that cannot be audited is the Lead's
+own work wearing someone else's name.** So this skill does not ask the Lead to "delegate well". It makes three
+kinds of file exist per job — a contract per workstream, one scope map per run, an audit record per workstream —
+and a fourth, the checklist, that refuses to pass until the other three carry observations rather than adjectives.
 
-So the split is not a courtesy to the workers. It is how the Lead stays sharp: **the Lead commands, the
-workers implement, and the Lead's context holds only the decisions and their evidence.**
+The Lead's context is the resource being protected: the Lead decides, the delegate implements, and what comes
+back is a distilled result the Lead can audit in a minute. That is not a courtesy to the delegates; it is how the
+Lead still has judgement left when the audit is due.
 
-## Rule L1 — What the Lead keeps, and what it hands over
+## Rule L0 — Read your own delegation depth first
 
-| Work | Who |
+Every agent's runtime context states its delegation depth. When that line reads `remaining levels 0`, the agent
+**cannot spawn an auditor** — not for its own work, not for anyone else's — and no plan fixes that. Two roles
+follow, and they owe different things:
+
+| You are | You can | You owe | You must not |
+|---|---|---|---|
+| **Lead** (levels > 0) | spawn a teammate or subagent that did not write the code | the audit of every delegate's output, or a named auditor who performs it | sign off your own integration commit |
+| **Delegate** (levels = 0) | write inside your scope, run your gate | auditable output plus `AUDIT: NOT SELF-AUDITED — owed to <delegator>` | claim an audit you could not commission; audit yourself |
+
+Observed, not theorised: in the 2026-12-10 skill-upgrade run the Lead ran at depth 0 and six parallel builders
+ran at depth 1 with `remaining levels 0` and no `spawn_teammate` tool. The builders reported they could not
+spawn an independent auditor; only the Lead could. A skill that tells a delegate to "have someone else audit
+it" is unexecutable on exactly the agent that usually reads it.
+
+So the obligation travels **up** the tree, to the nearest agent that can spawn: a delegate that cannot
+commission a non-author audit returns `AUDIT: NOT SELF-AUDITED — owed to <delegator>`, and the delegator's
+report cannot list that workstream as audited until the delegator has run the audit itself or spawned an
+auditor for it. `audit owed` is never `done`. Check the depth line; do not assume this file's numbers.
+
+**EVIDENCE:** `AUDIT-W<n>.md` — `Select-String -Path $sink\AUDIT-W*.md -Pattern '^\| (Author|Auditor|Independence basis)'` shows two different names per record, and the basis cell names the spawning agent and the time.
+
+## The required artifact set
+
+Four files. The scale policy says the scopes must be disjoint and the audit must be by a non-author; these
+files are what proves it happened.
+
+| Artifact | Filename (in the run sink, one copy each) | Filled by | When | Refuses when |
+|---|---|---|---|---|
+| Delegation contract | `DELEGATION-CONTRACT-W<n>.md` — from `templates/DELEGATION-CONTRACT.md` | Lead, per workstream | before the delegate starts | any field empty, or a `<placeholder>` left |
+| Write-scope map | `WRITE-SCOPE-MAP.md` — from `templates/WRITE-SCOPE-MAP.md` | Lead, one per run | before the first write | a path in two rows, or a workstream with no gate |
+| Audit record | `AUDIT-W<n>.md` — from `templates/AUDIT-RECORD.md` | an agent that did not write it | before the workstream is reported | author = auditor, or an exit code nobody observed |
+| Completeness checklist | the run's copy of `CHECKLIST.md` | the agent reporting done | last, before the report | any claim without a command or a path behind it |
+
+`organizer` owns **where** the sink is; this skill owns the filenames and the fact that the files exist. Copy
+from `templates/` and fill — a template whose first line still reads `STATUS: UNFILLED` is not an artifact.
+
+**The join rule that makes this hard to fake:** the report cites `W<n>`, and `W<n>` resolves to three files —
+a contract, a map row, an audit record with a verdict. A sentence with no `W` behind it has no file behind it,
+and the checklist has no line to mark PASS. That is the whole mechanism; everything below is detail.
+
+**EVIDENCE:** `$sink` — `Get-ChildItem $sink -File | Where-Object { $_.Name -match '^(WRITE-SCOPE-MAP|DELEGATION-CONTRACT-W\d+|AUDIT-W\d+)\.md$' } | Measure-Object` counts `2n + 1`, and `$sink\CHECKLIST.md` sits beside them.
+
+## Rule L1 — The contract is the whole interface
+
+The delegate shares none of your conversation. It sees the brief and the filesystem. If you cannot write the
+brief without guessing, you do not understand the task yet, and the answer is a delegated investigation — never
+"I will start typing and see".
+
+`templates/DELEGATION-CONTRACT.md` fixes the fields. The ones that are usually missing, and their failure:
+
+- **Role limits** — a delegate that does not know it has `0` remaining levels will either try to delegate
+  (blocked tool, wasted turn) or quietly self-audit. Write the limit into the contract.
+- **Identity** — the delegate's agent name as the runtime returned it, and the auditor's name. Never "a worker".
+- **Acceptance** — observations, never adjectives. "Clean", "robust" and "production-ready" are refused by the
+  template's own refusal rule; a delegate cannot be held to a quality word.
+- **Verify** — one exact command, runnable from the delegate's shell, with the expected exit code. A command
+  the delegate cannot run is a stop condition, not a nicety.
+- **Return format** — the six lines at the end of the template, including `SCOPE:` and `AUDIT:`.
+
+**EVIDENCE:** `DELEGATION-CONTRACT-W<n>.md` — `Select-String -Path $sink\DELEGATION-CONTRACT-W<n>.md -Pattern '<[A-Za-z][^>]*>|STATUS: UNFILLED'` returns nothing, and every field in the template appears exactly once.
+
+## Rule L2 — The scope map: one file, one writer per path
+
+The policy fixes that write scopes must be disjoint. This skill owns the file that proves it and the command
+that catches a collision: `WRITE-SCOPE-MAP.md` has one row per workstream, every owned path appears in exactly
+one row, and the Lead is the named integration owner — the only writer of the final diff, the shared index and
+the commit.
+
+Two rules that keep it honest:
+
+- **A path two workstreams need is one workstream.** Serialise it or merge it; do not "coordinate" a shared
+  write. Overlap found in the map is a stop, not a risk to manage.
+- **The map is written before the work, not after.** A map edited to legalise what was already written is a
+  receipt, not evidence; if the scope changed, say so in the report and re-scope explicitly.
+
+**EVIDENCE:** `WRITE-SCOPE-MAP.md` — its two checks, run and recorded in the template's own `Recorded result:` lines: the duplicate-path `Group-Object` pipe prints nothing, and the scope-delta listing has no path outside an owned prefix.
+
+## Rule L3 — Who may audit, and what the record must contain
+
+"The delegate says it passed" is a claim, not a result. The audit bar is `senior-work-audit`; this skill owns
+the record that the bar was met, and Rule L0 fixes which agent is allowed to write it. Three things the record
+must carry, because each is a different failure:
+
+1. **An independence basis that is a fact** — who spawned the auditor, when, and that it never opened those
+   paths. "A second reviewer" is not a basis; a name and a spawn is.
+2. **The commands the auditor ran, with the exit codes it observed** — not the author's paste. Re-running a
+   check the author already ran is verification; §2 of the record says so explicitly when that is all there is.
+3. **A filled quiet-damage table** — deleted file, out-of-scope path, weakened test, encoding change, stale
+   count. An audit that found nothing still fills the table: the rows are the evidence it happened.
+
+The Lead's own integration commit is in scope too — it is audited by someone else, so
+"the Lead checked the Lead's own work" is the one audit that never counts.
+
+**EVIDENCE:** `AUDIT-W<n>.md` — `Select-String -Path $sink\AUDIT-W<n>.md -Pattern '^\| (Author|Auditor)'` yields two different names, every §2 row carries a number, §4 has no blank row, and §8 states a verdict.
+
+## Rule L4 — Report from evidence: join, do not recall
+
+- **Quote, do not recall.** A finding is a `W<n>`, a file, a line, and the output that proved it.
+- **Report the disagreement.** The audit record has a §6 for it, and the disagreement ships with the finding it
+  contradicts. The policy sets that obligation; the record is what stops it living in the Lead's memory.
+- **Separate passed from not checked.** "Not checked" is a status; silence is a claim that it passed.
+- **Attribute.** Author, auditor, verdict — three fields, per workstream. The owner is trusting an audit of
+  someone else's work, which is a different claim from "I wrote it".
+- **The completion block is `project-quality-chain`'s**; this skill adds the attribution line and nothing else
+  to it. Do not create a second evidence block.
+
+**EVIDENCE:** the report — `Select-String -Path <report> -Pattern 'W\d+'` returns only ids that resolve to an `AUDIT-W<n>.md`, and every `audit owed` workstream appears in that output with an owner named beside it.
+
+## Rule L5 — Context economy: decisions in, dumps out
+
+- A delegate returns the six contract lines, never a file body, a full log, or a transcript excerpt.
+- The Lead keeps decisions — what was chosen, rejected and why, with the evidence line — and pushes accumulating
+  state into a file. `context-handoff` owns that file.
+- Long investigation is the worst offender per token spent: tens of thousands of tokens to produce a paragraph
+  is the correct trade, because the paragraph is what the Lead needs to decide.
+- The moment the Lead is scrolling a delegate's transcript, the delegation has failed, not succeeded.
+
+**EVIDENCE:** the report's `W<n>` row, quoting the delegate's return — `(Select-String -Path <report> -Pattern '^(CHANGED|VERIFY|OUTPUT|SCOPE|AUDIT|NOT DONE):').Count` is `6 × <n>`, and no quoted block is a file body or a full log.
+
+## Stop conditions
+
+Stop and report; do not guess, and do not substitute a paragraph for a missing artifact.
+
+1. **You cannot write the contract without a decision nobody has made.** That is an owner question. Stop and ask.
+2. **A path would appear in two workstreams.** Stop, merge or serialise, rewrite the map. Never share a write.
+3. **A delegate wrote outside its scope.** Stop integration, name the path, ask the delegate. Do not adopt it.
+4. **You are the author and you are the only available auditor.** Stop the "done" claim; return
+   `AUDIT: NOT SELF-AUDITED — owed to <delegator>` and let the audit travel up.
+5. **A release/tag/commit is about to be described as audited with no `AUDIT-W<n>.md`.** Stop. It is
+   `audit-owed`, and that word goes in the report.
+6. **The gate cannot be run here** (missing tool, no network, wrong shell). Stop and say so; a verification
+   command that was skipped is never recorded as passing.
+7. **A finding is blocking.** The workstream is `FAIL`. The Lead may disagree in writing; it may not overrule
+   the verdict into a PASS.
+
+## Kill the default
+
+Four mechanical obstructions, and a nice paragraph hits every one:
+
+| A lazy agent would write | What stops it |
 |---|---|
-| A multi-file implementation, refactor, migration or sweep | a worker, one workstream each |
-| An investigation that has to read many files or pages | a worker, returning a summary, never the dump |
-| Authoring a set of related documents or tests | a worker |
-| Deciding the scope, the order, and what "done" means | **Lead** |
-| Writing the brief and answering a worker's real question | **Lead** |
-| Reading the resulting diff and running the gate | **Lead** |
-| The final integration commit and its message | **Lead** |
-| Reporting to the owner, with evidence | **Lead** |
-| One obvious edit to one file | **Lead** — delegating it costs more than doing it |
-
-The test for handing work over: **can you write the brief without guessing?** If you cannot, you do not
-understand the task yet, and the answer is an investigation (delegated) — never "I will start typing and
-see". A vague brief produces confident garbage and burns two contexts instead of one.
-
-**EVIDENCE: the list of workstreams, and for each one the worker, its write scope, and the gate it must pass.**
-
-## Rule L2 — The brief is the whole interface
-
-A worker shares none of your conversation. It sees the brief and the filesystem, nothing else. A brief is
-complete when every field below is filled:
-
-```md
-## Goal
-<one paragraph: the outcome, in the owner's terms>
-
-## Constraints
-- <what must not change, the convention to follow, the version to target>
-- Do not touch: <paths>
-
-## Write scope
-<the exact paths this worker may create or modify — nothing else>
-
-## Acceptance
-- <an observable result>
-- <a failure case it must handle>
-
-## Verify
-`<the exact command>` — must exit 0 / must print <expected>
-
-## Report back
-- what changed (paths, one line each)
-- the command you ran and its real output
-- anything you could not do, and why
-- at most 20 lines — do not paste file bodies or full logs
-```
-
-Two rules that keep it honest: **absolute paths**, because the worker may start in a different directory;
-and **the verification command**, because "it works" is not a report.
-
-**EVIDENCE: the brief as sent, with all six fields present.**
-
-## Rule L3 — Write scopes never overlap
-
-Two workers writing one file is a merge conflict with extra steps, and neither one's test proves the
-result.
-
-- One worker owns one set of paths. Overlap is a defect in the plan, not a race to be managed.
-- The Lead owns integration: it is the only writer of the final diff, the shared index, and the commit.
-- A worker that needs a file outside its scope reports the need instead of editing it.
-- If two workstreams must touch the same file, they are one workstream — serialise them.
-
-**EVIDENCE: the scopes side by side, with no path in two of them.**
-
-## Rule L4 — The Lead audits; it does not trust
-
-**"The worker says it passed" is a claim, not a result.** On a LARGE or HEAVY job every artifact is audited
-by someone who did not write it — and because the Lead is the only writer of the integration commit, that
-commit is audited by a worker or a second reviewer, never by the Lead alone. The Lead may re-run the gate
-itself, but re-running a check it already wrote is verification, not audit.
-
-SMALL work stays single-agent, as scale-policy Rule S2 requires: there the author audits its own change and
-says so. The rule below is about who audits a delegated job, not a licence to spawn an auditor for a one-line
-edit.
-
-1. **Read the diff**, not the summary. `git diff --stat` first for blast radius, then the actual hunks.
-2. **Run the gate yourself** and quote its real output.
-3. **Check the brief was followed** — the acceptance items, the failure case, the "do not touch" list.
-4. **Look for the quiet damage**: a deleted file nobody mentioned, a widened scope, a test weakened to
-   pass, an encoding change, a stale count in a document.
-
-The bar for the audit itself is `senior-work-audit`, and the scale policy's Rule S7 already fixes **who**
-runs it on LARGE work: a teammate that did not write the code, normally named `auditor`. This rule adds the
-part S7 leaves implicit — **the Lead's own commits are in scope too**, so "the Lead checked the Lead's own
-work" is the one audit that is never accepted.
-
-**EVIDENCE: the diff that was read, the command that was run, and its output — not the author's paraphrase of it.**
-
-## Rule L5 — Report from evidence, and report the disagreement
-
-- **Quote, do not recall.** A finding is a file, a line, and the output that proved it.
-- **Report what the workers found, including what you disagree with.** A disagreement is information the
-  owner needs; a silent override is how a real finding disappears.
-- **Separate what passed from what was not checked.** "Not checked" is a legitimate status; silence is not.
-- **Say who did what.** If a worker produced it, the report says so — the owner is trusting an audit of
-  someone else's work, and that is a different claim from "I wrote it".
-
-**EVIDENCE: the report's evidence block, where every line traces to a command, a diff, or a worker's quoted output.**
-
-## Rule L6 — Context economy: decisions in, dumps out
-
-The reason for the split is attention, so the return path matters as much as the outbound one.
-
-- **A worker returns a distilled result** — what changed, the command, the output, the caveat — never a raw
-  file dump or a 500-line log it expects the Lead to read.
-- **The Lead keeps decisions, not data**: what was chosen, why, what was rejected, and the evidence line.
-  The moment the Lead is scrolling a worker's transcript, the delegation has failed.
-- **Long investigation is the worst offender** — it can burn tens of thousands of tokens to produce a
-  paragraph. That is the correct trade: the paragraph is what the Lead needs.
-- **Hand the accumulating state to a file, not to the context**: `context-handoff` owns the transfer
-  document, and a rolling checkpoint keeps the Lead's session replaceable.
-
-**EVIDENCE: each worker's return, and the size of the result the Lead actually had to hold.**
+| "I delegated the work to several workers and reviewed it" | no `W` ids, no map, no records — the checklist has nothing to mark PASS |
+| "The audit found no issues" | §4 quiet-damage table is empty ⇒ recorded as *not checked*, not as clean |
+| "All tests pass" | §2 needs an exit code the auditor observed; the phrase is a refusal token in `CHECKLIST.md` |
+| "We are at 80% complete" | no percent exists here; a workstream is `PASS`, `FAIL` or `audit-owed` |
 
 ## Anti-default table
 
 | Default | The gate |
 |---|---|
-| The Lead does the work "because it is faster" | the Lead's context is the thing being protected; delegate the bulk |
-| Delegating a one-file edit | overhead exceeds the work — keep it |
-| A vague brief ("clean up the module") | six fields, or no delegation |
-| Two workers on overlapping paths | one workstream each, or serialise |
-| Trusting the worker's summary | read the diff and run the gate |
-| Auditing the Lead's own integration commit | a worker or second reviewer audits it; the Lead does not sign off its own work |
-| The Lead re-implements what the worker wrote | integrate, do not rewrite |
-| Pasting a full log into the Lead | return a distilled result and the evidence line |
-| Reporting a worker's claim as your own check | quote the command you ran |
-| Hiding a finding you disagree with | report it, with your disagreement |
-| A "done" with no evidence block | `project-quality-chain` — not a completion |
-
-## Definition of done
-
-- The work was split into workstreams, each with a worker, a written scope and a gate.
-- Every brief carried goal, constraints, write scope, acceptance, verify command and report format.
-- No two writers shared a path.
-- The Lead read the final diff; the audit of everything the Lead wrote was performed by someone else; both sets of output are quoted.
-- The report says which parts passed, which were not checked, and who produced and who audited each one.
-- The Lead's context holds the decisions and the evidence, not the dumps.
-
-## Failure modes
-
-1. **The Lead that writes everything** — sharp at the start, unreliable at the end, and the audit is done by
-   the author.
-2. **The vague brief** — the worker invents scope, and the Lead inherits it.
-3. **Overlapping scopes** — two green test runs that prove different trees.
-4. **The trusted summary** — "all tests pass" over a suite the worker quietly weakened.
-5. **The rewrite** — the Lead re-does the worker's file, spending twice and learning less.
-6. **The dump return** — a worker pastes 800 lines and the Lead's context dies in the same step.
-7. **The disappeared finding** — the worker reported a problem, the Lead disagreed, and the owner never heard.
-8. **Delegation as abdication** — a worker left to decide a product question the owner never answered.
+| The Lead does the bulk "because it is faster" | the Lead's context is what the split protects; delegate the bulk, keep the audit |
+| A brief that is a paragraph of intent | `templates/DELEGATION-CONTRACT.md` — every field it defines, or no delegation |
+| "A worker" with no name | the contract records the agent name the runtime returned |
+| Two writers on one path | one row per path in the map; a duplicate is a stop |
+| Trusting the delegate's summary | `AUDIT-W<n>.md` §1 diff, §2 exit codes, §4 quiet damage |
+| The Lead auditing its own integration commit | author ≠ auditor, checked in the record's header |
+| A delegate claiming an audit it could not commission | `AUDIT: NOT SELF-AUDITED — owed to <delegator>`, and `audit-owed` in the report |
+| Pasting a full log back to the Lead | the six-line return, capped |
+| Reporting a delegate's claim as your own check | quote the auditor's command and its exit code |
+| Hiding a finding you disagree with | `AUDIT-W<n>.md` §6, and the disagreement ships |
+| Marking done with no `W` behind it | `CHECKLIST.md` line 12 + 13 |
 
 ## Overlap — what this skill does not own
 
-- The **scale policy** decides *when* a job is LARGE or HEAVY and therefore when delegation engages; this
-  skill decides *how* the Lead runs it once it has.
-- `senior-work-audit` owns the audit's bar; this skill fixes who must run it.
-- `plannable` owns `MASTER_PLAN.md` and the parts; the Lead maps parts to workstreams.
-- `context-handoff` owns the transfer document that keeps the Lead's own session replaceable.
-- `project-quality-chain` owns the completion claim. This skill does not create a second one.
+- **`dsh-policy-scale`** (the SCALE POLICY section) owns *when* a job is LARGE or HEAVY, the roster, the spawn
+  and task-board discipline, and the rule that the audit is done by someone who did not write the code. This
+  skill takes that as given and owns the artifacts, the audit topology of Rule L0, and the checklist.
+- **`organizer`** owns where the sink is and what may be deleted. This skill names files, never a directory.
+- **`senior-work-audit`** owns the audit's bar and its phases; `AUDIT-W<n>.md` is where its output is recorded.
+- **`senior-code-review`** owns judging a diff before it lands; this skill owns who is allowed to sign it.
+- **`project-quality-chain`** owns the completion evidence block. This skill adds attribution to it, never a
+  second block.
+- **`context-handoff`** owns the transfer document between sessions.
+- **`plannable`** owns `MASTER_PLAN.md` and the parts; the Lead maps parts to `W` workstreams.
 
-## Sources — verified live 2026-11-25
+## Sources — verified 2026-12-10
 
-- [Anthropic — Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) — the attention budget, context rot, and sub-agent architectures where each worker's deep work stays in the worker while the Lead holds a distilled result.
-- [Anthropic — How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) — the orchestrator/worker split, and the failure modes of vague delegation ("without detailed task descriptions, agents duplicate work, leave gaps").
-- This pack's own scale policy, `prompts/scale-policy.md` in `dsh-deepseek-harness-skills` — the rules that decide when a job escalates to a team; this skill assumes they fired.
+- [Anthropic — Effective context engineering for AI agents](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)
+  — the attention budget and context rot; sub-agent architectures where the delegate's deep work stays in the
+  delegate while the Lead holds a distilled result. (Served 200 at this URL on 2026-12-10; the older
+  `/engineering/` path 308-redirects here.)
+- [Anthropic — How we built our multi-agent research system](https://www.anthropic.com/research/multi-agent-research-system)
+  — the orchestrator/worker split and the failure mode of vague delegation: "without detailed task
+  descriptions, agents duplicate work, leave gaps". (Served 200 on 2026-12-10.)
+- This pack's own scale policy, `dsh-policy-scale/prompts/scale-policy.md` in the installed profile — the rules
+  that decide when a job escalates and who audits; this skill assumes they fired.
+- The delegation-depth constraint in Rule L0 is observed from this harness's runtime context (2026-12-10), not
+  quoted from a published source; the JS that enforces it is inside the packed `app.asar` and was not read.

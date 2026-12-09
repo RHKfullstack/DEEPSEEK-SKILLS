@@ -1,0 +1,15 @@
+﻿name="winstudio-01"
+groups="/"
+ostype="Windows11_64"
+UUID="7f3c1a52-0000-4000-8000-000000000001"
+CfgFile="C:\VMs\winstudio-01\winstudio-01.vbox"
+memory=8192
+cpus=8
+firmware="efi"
+tpm-type="2.0"
+clipboard="disabled"
+draganddrop="disabled"
+nic1="nat"
+sharedfolder0_hostpath="raw\exchange"
+snapshot="equipped"
+VMState="poweroff"

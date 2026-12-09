@@ -1,0 +1,9 @@
+%% question: Where does an order go after the payment provider authorises it?
+%% settles: whether the receipt is queued before or after the order is settled
+%% owner: lead  updated: 2026-12-09
+flowchart LR
+  Client["Client"] -->|"POST /checkout"| API["Checkout API"]
+  API -->|"authorise"| Provider["Payment provider"]
+  Provider -->|"webhook: authorised"| API
+  API -->|"settle"| Order[("Order")]
+  API -->|"queue receipt"| Queue["Receipt queue"]

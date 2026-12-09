@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-senior-app-security",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Audit application-level security in a Laravel/PHP + React tree: scan for unguarded object routes, mass assignment, unescaped output, CSRF/CORS, debug mode, throttles and an append-only admin trail, then prove the findings with an artifact the gate re-checks. Use on any change touching auth, permissions, uploads, user input, or rendered HTML, and before shipping a login, API endpoint, or multi-tenant query.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-senior-app-security",
+    "name": "dsh-skill-senior-app-security",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

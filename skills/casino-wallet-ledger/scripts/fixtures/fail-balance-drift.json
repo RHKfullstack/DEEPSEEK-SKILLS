@@ -1,0 +1,633 @@
+{
+    "schema":  "casino-wallet-ledger/wallet-package@1",
+    "generated_at":  "2026-12-10T00:00:00Z",
+    "source":  {
+                   "system":  "wallet-db-read-replica",
+                   "export_command":  "psql -h replica -f ops/export-wallet-package.sql",
+                   "exported_at":  "2026-12-10T00:00:00Z",
+                   "sequence_from":  1,
+                   "sequence_to":  11
+               },
+    "currency":  {
+                     "code":  "EUR",
+                     "exponent":  2
+                 },
+    "accounts":  [
+                     {
+                         "account_id":  "cash:p-1",
+                         "type":  "liability",
+                         "subtype":  "player_cash",
+                         "owner":  "p-1"
+                     },
+                     {
+                         "account_id":  "bonus:p-1",
+                         "type":  "liability",
+                         "subtype":  "player_bonus",
+                         "owner":  "p-1"
+                     },
+                     {
+                         "account_id":  "game:liability",
+                         "type":  "liability",
+                         "subtype":  "game_liability"
+                     },
+                     {
+                         "account_id":  "gateway:clearing",
+                         "type":  "asset",
+                         "subtype":  "gateway_clearing"
+                     },
+                     {
+                         "account_id":  "house:revenue",
+                         "type":  "revenue",
+                         "subtype":  "house_revenue"
+                     },
+                     {
+                         "account_id":  "bonus:expense",
+                         "type":  "expense",
+                         "subtype":  "bonus_expense"
+                     },
+                     {
+                         "account_id":  "operator:equity",
+                         "type":  "equity",
+                         "subtype":  "operator_equity"
+                     }
+                 ],
+    "transactions":  [
+                         {
+                             "transaction_id":  "tx-1",
+                             "sequence":  1,
+                             "occurred_at":  "2026-12-01T00:00:00Z",
+                             "kind":  "opening",
+                             "reference":  {
+                                               "type":  "opening",
+                                               "id":  "opening-2026-12-01"
+                                           },
+                             "idempotency_key":  "opening-2026-12-01",
+                             "reverses":  null,
+                             "actor":  {
+                                           "type":  "system",
+                                           "id":  "wallet-migrator"
+                                       },
+                             "entries":  [
+                                             {
+                                                 "account_id":  "gateway:clearing",
+                                                 "amount":  1000000
+                                             },
+                                             {
+                                                 "account_id":  "operator:equity",
+                                                 "amount":  -1000000
+                                             }
+                                         ]
+                         },
+                         {
+                             "transaction_id":  "tx-2",
+                             "sequence":  2,
+                             "occurred_at":  "2026-12-05T08:00:00Z",
+                             "kind":  "deposit",
+                             "reference":  {
+                                               "type":  "deposit",
+                                               "id":  "dep-1"
+                                           },
+                             "idempotency_key":  "psp:dep-1:confirmed",
+                             "reverses":  null,
+                             "actor":  {
+                                           "type":  "psp",
+                                           "id":  "psp-sandbox"
+                                       },
+                             "entries":  [
+                                             {
+                                                 "account_id":  "gateway:clearing",
+                                                 "amount":  1000000
+                                             },
+                                             {
+                                                 "account_id":  "cash:p-1",
+                                                 "amount":  -1000000
+                                             }
+                                         ]
+                         },
+                         {
+                             "transaction_id":  "tx-3",
+                             "sequence":  3,
+                             "occurred_at":  "2026-12-05T08:01:00Z",
+                             "kind":  "bonus_grant",
+                             "reference":  {
+                                               "type":  "bonus",
+                                               "id":  "bg-1"
+                                           },
+                             "idempotency_key":  "bonus-grant:bg-1",
+                             "reverses":  null,
+                             "actor":  {
+                                           "type":  "system",
+                                           "id":  "bonus-engine"
+                                       },
+                             "entries":  [
+                                             {
+                                                 "account_id":  "bonus:p-1",
+                                                 "amount":  -500000
+                                             },
+                                             {
+                                                 "account_id":  "bonus:expense",
+                                                 "amount":  500000
+                                             }
+                                         ]
+                         },
+                         {
+                             "transaction_id":  "tx-4",
+                             "sequence":  4,
+                             "occurred_at":  "2026-12-05T09:00:00Z",
+                             "kind":  "bet",
+                             "reference":  {
+                                               "type":  "bet",
+                                               "id":  "b-1"
+                                           },
+                             "idempotency_key":  "bet:b-1",
+                             "reverses":  null,
+                             "actor":  {
+                                           "type":  "system",
+                                           "id":  "game-gateway"
+                                       },
+                             "entries":  [
+                                             {
+                                                 "account_id":  "cash:p-1",
+                                                 "amount":  100000
+                                             },
+                                             {
+                                                 "account_id":  "game:liability",
+                                                 "amount":  -100000
+                                             }
+                                         ]
+                         },
+                         {
+                             "transaction_id":  "tx-5",
+                             "sequence":  5,
+                             "occurred_at":  "2026-12-05T09:01:00Z",
+                             "kind":  "settle",
+                             "reference":  {
+                                               "type":  "bet",
+                                               "id":  "b-1"
+                                           },
+                             "idempotency_key":  "settle:b-1",
+                             "reverses":  null,
+                             "actor":  {
+                                           "type":  "system",
+                                           "id":  "game-gateway"
+                                       },
+                             "entries":  [
+                                             {
+                                                 "account_id":  "game:liability",
+                                                 "amount":  100000
+                                             },
+                                             {
+                                                 "account_id":  "cash:p-1",
+                                                 "amount":  -80000
+                                             },
+                                             {
+                                                 "account_id":  "house:revenue",
+                                                 "amount":  -20000
+                                             }
+                                         ]
+                         },
+                         {
+                             "transaction_id":  "tx-6",
+                             "sequence":  6,
+                             "occurred_at":  "2026-12-05T10:00:00Z",
+                             "kind":  "bet",
+                             "reference":  {
+                                               "type":  "bet",
+                                               "id":  "b-2"
+                                           },
+                             "idempotency_key":  "bet:b-2",
+                             "reverses":  null,
+                             "actor":  {
+                                           "type":  "system",
+                                           "id":  "game-gateway"
+                                       },
+                             "entries":  [
+                                             {
+                                                 "account_id":  "cash:p-1",
+                                                 "amount":  200000
+                                             },
+                                             {
+                                                 "account_id":  "game:liability",
+                                                 "amount":  -200000
+                                             }
+                                         ]
+                         },
+                         {
+                             "transaction_id":  "tx-7",
+                             "sequence":  7,
+                             "occurred_at":  "2026-12-05T10:05:00Z",
+                             "kind":  "void",
+                             "reference":  {
+                                               "type":  "bet",
+                                               "id":  "b-2"
+                                           },
+                             "idempotency_key":  "void:b-2",
+                             "reverses":  "tx-6",
+                             "actor":  {
+                                           "type":  "system",
+                                           "id":  "game-gateway"
+                                       },
+                             "entries":  [
+                                             {
+                                                 "account_id":  "game:liability",
+                                                 "amount":  200000
+                                             },
+                                             {
+                                                 "account_id":  "cash:p-1",
+                                                 "amount":  -200000
+                                             }
+                                         ]
+                         },
+                         {
+                             "transaction_id":  "tx-8",
+                             "sequence":  8,
+                             "occurred_at":  "2026-12-07T10:30:00Z",
+                             "kind":  "bonus_forfeit",
+                             "reference":  {
+                                               "type":  "bonus",
+                                               "id":  "bg-1"
+                                           },
+                             "idempotency_key":  "bonus-forfeit:bg-1",
+                             "reverses":  null,
+                             "actor":  {
+                                           "type":  "system",
+                                           "id":  "withdrawal-engine"
+                                       },
+                             "entries":  [
+                                             {
+                                                 "account_id":  "bonus:p-1",
+                                                 "amount":  500000
+                                             },
+                                             {
+                                                 "account_id":  "bonus:expense",
+                                                 "amount":  -500000
+                                             }
+                                         ]
+                         },
+                         {
+                             "transaction_id":  "tx-9",
+                             "sequence":  9,
+                             "occurred_at":  "2026-12-07T11:00:00Z",
+                             "kind":  "withdrawal",
+                             "reference":  {
+                                               "type":  "withdrawal",
+                                               "id":  "w-1"
+                                           },
+                             "idempotency_key":  "psp:w-1:payout-1",
+                             "reverses":  null,
+                             "actor":  {
+                                           "type":  "psp",
+                                           "id":  "psp-sandbox"
+                                       },
+                             "entries":  [
+                                             {
+                                                 "account_id":  "cash:p-1",
+                                                 "amount":  300000
+                                             },
+                                             {
+                                                 "account_id":  "gateway:clearing",
+                                                 "amount":  -300000
+                                             }
+                                         ]
+                         },
+                         {
+                             "transaction_id":  "tx-10",
+                             "sequence":  10,
+                             "occurred_at":  "2026-12-09T08:00:00Z",
+                             "kind":  "deposit",
+                             "reference":  {
+                                               "type":  "deposit",
+                                               "id":  "dep-2"
+                                           },
+                             "idempotency_key":  "psp:dep-2:confirmed",
+                             "reverses":  null,
+                             "actor":  {
+                                           "type":  "psp",
+                                           "id":  "psp-sandbox"
+                                       },
+                             "entries":  [
+                                             {
+                                                 "account_id":  "gateway:clearing",
+                                                 "amount":  100000
+                                             },
+                                             {
+                                                 "account_id":  "cash:p-1",
+                                                 "amount":  -100000
+                                             }
+                                         ]
+                         },
+                         {
+                             "transaction_id":  "tx-11",
+                             "sequence":  11,
+                             "occurred_at":  "2026-12-09T09:00:00Z",
+                             "kind":  "deposit_reversal",
+                             "reference":  {
+                                               "type":  "deposit",
+                                               "id":  "dep-2"
+                                           },
+                             "idempotency_key":  "psp:dep-2:chargeback",
+                             "reverses":  "tx-10",
+                             "actor":  {
+                                           "type":  "psp",
+                                           "id":  "psp-sandbox"
+                                       },
+                             "entries":  [
+                                             {
+                                                 "account_id":  "gateway:clearing",
+                                                 "amount":  -100000
+                                             },
+                                             {
+                                                 "account_id":  "cash:p-1",
+                                                 "amount":  100000
+                                             }
+                                         ]
+                         }
+                     ],
+    "balances":  [
+                     {
+                         "account_id":  "cash:p-1",
+                         "amount":  690000
+                     },
+                     {
+                         "account_id":  "bonus:p-1",
+                         "amount":  0
+                     },
+                     {
+                         "account_id":  "game:liability",
+                         "amount":  0
+                     },
+                     {
+                         "account_id":  "gateway:clearing",
+                         "amount":  1700000
+                     },
+                     {
+                         "account_id":  "house:revenue",
+                         "amount":  20000
+                     },
+                     {
+                         "account_id":  "bonus:expense",
+                         "amount":  0
+                     },
+                     {
+                         "account_id":  "operator:equity",
+                         "amount":  1000000
+                     }
+                 ],
+    "bets":  [
+                 {
+                     "bet_id":  "b-1",
+                     "player_id":  "p-1",
+                     "game_id":  "g-1",
+                     "stake":  100000,
+                     "state":  "settled",
+                     "bet_transaction_id":  "tx-4",
+                     "settle_transaction_id":  "tx-5",
+                     "void_transaction_id":  null,
+                     "outcome_ref":  "rng:commit:9f2c41ab"
+                 },
+                 {
+                     "bet_id":  "b-2",
+                     "player_id":  "p-1",
+                     "game_id":  "g-1",
+                     "stake":  200000,
+                     "state":  "voided",
+                     "bet_transaction_id":  "tx-6",
+                     "settle_transaction_id":  null,
+                     "void_transaction_id":  "tx-7",
+                     "outcome_ref":  "rng:commit:1a7e03bd"
+                 }
+             ],
+    "bonus_terms":  [
+                        {
+                            "terms_version":  "welcome-v1",
+                            "bonus_id":  "welcome",
+                            "base":  "deposit",
+                            "multiplier":  35,
+                            "contribution_pct":  {
+                                                     "slot":  100,
+                                                     "live":  10,
+                                                     "table":  0
+                                                 },
+                            "rounding":  "floor",
+                            "max_bet":  {
+                                            "amount":  50000,
+                                            "currency":  "EUR"
+                                        },
+                            "max_cashout":  {
+                                                "amount":  5000000,
+                                                "currency":  "EUR"
+                                            },
+                            "expiry_days":  30,
+                            "on_expiry":  "forfeit",
+                            "forfeit_on_withdrawal":  true,
+                            "source":  "https://operator.example/terms/welcome-v1",
+                            "effective_at":  "2026-12-01T00:00:00Z"
+                        }
+                    ],
+    "bonuses":  [
+                    {
+                        "grant_id":  "bg-1",
+                        "player_id":  "p-1",
+                        "terms_version":  "welcome-v1",
+                        "granted_at":  "2026-12-05T08:01:00Z",
+                        "amount":  500000,
+                        "base_amount":  1000000,
+                        "base_transaction_id":  "tx-2",
+                        "wagering_required":  35000000,
+                        "wagering_derived":  100000,
+                        "state":  "forfeited",
+                        "grant_transaction_id":  "tx-3",
+                        "forfeit_transaction_id":  "tx-8"
+                    }
+                ],
+    "wagers":  [
+                   {
+                       "bet_id":  "b-1",
+                       "grant_id":  "bg-1",
+                       "category":  "slot",
+                       "stake":  100000,
+                       "weighted":  100000
+                   }
+               ],
+    "withdrawals":  [
+                        {
+                            "withdrawal_id":  "w-1",
+                            "player_id":  "p-1",
+                            "amount":  300000,
+                            "requested_at":  "2026-12-07T09:00:00Z",
+                            "psp_idempotency_key":  "psp-w-1-payout-1",
+                            "kyc_checks":  [
+                                               {
+                                                   "at":  "2026-12-07T08:55:00Z",
+                                                   "state":  "pending",
+                                                   "tier":  "T1",
+                                                   "sla_hours":  24,
+                                                   "policy_ref":  "casino-compliance/templates/compliance/kyc-tiers.md#T1"
+                                               },
+                                               {
+                                                   "at":  "2026-12-07T10:30:00Z",
+                                                   "state":  "verified",
+                                                   "tier":  "T1",
+                                                   "sla_hours":  24,
+                                                   "policy_ref":  "casino-compliance/templates/compliance/kyc-tiers.md#T1"
+                                               }
+                                           ],
+                            "transitions":  [
+                                                {
+                                                    "from":  "requested",
+                                                    "to":  "pending_verification",
+                                                    "at":  "2026-12-07T09:05:00Z",
+                                                    "actor":  "system:withdrawal-engine",
+                                                    "reason":  "kyc pending",
+                                                    "kyc_check_at":  "2026-12-07T08:55:00Z"
+                                                },
+                                                {
+                                                    "from":  "pending_verification",
+                                                    "to":  "approved",
+                                                    "at":  "2026-12-07T10:31:00Z",
+                                                    "actor":  "system:withdrawal-engine",
+                                                    "reason":  "kyc verified",
+                                                    "kyc_check_at":  "2026-12-07T10:30:00Z"
+                                                },
+                                                {
+                                                    "from":  "approved",
+                                                    "to":  "processing",
+                                                    "at":  "2026-12-07T10:45:00Z",
+                                                    "actor":  "system:payout-worker",
+                                                    "reason":  "submitted to psp",
+                                                    "kyc_check_at":  "2026-12-07T10:30:00Z"
+                                                },
+                                                {
+                                                    "from":  "processing",
+                                                    "to":  "paid",
+                                                    "at":  "2026-12-07T11:00:00Z",
+                                                    "actor":  "psp:psp-sandbox",
+                                                    "reason":  "psp confirmed payout",
+                                                    "kyc_check_at":  "2026-12-07T10:30:00Z"
+                                                }
+                                            ],
+                            "state":  "paid",
+                            "paid_transaction_id":  "tx-9",
+                            "reversal_transaction_id":  null
+                        },
+                        {
+                            "withdrawal_id":  "w-2",
+                            "player_id":  "p-1",
+                            "amount":  50000,
+                            "requested_at":  "2026-12-09T10:00:00Z",
+                            "psp_idempotency_key":  "psp-w-2-payout-1",
+                            "kyc_checks":  [
+                                               {
+                                                   "at":  "2026-12-09T09:59:00Z",
+                                                   "state":  "rejected",
+                                                   "tier":  "T1",
+                                                   "sla_hours":  24,
+                                                   "policy_ref":  "casino-compliance/templates/compliance/kyc-tiers.md#T1"
+                                               }
+                                           ],
+                            "transitions":  [
+                                                {
+                                                    "from":  "requested",
+                                                    "to":  "rejected",
+                                                    "at":  "2026-12-09T10:01:00Z",
+                                                    "actor":  "system:withdrawal-engine",
+                                                    "reason":  "kyc rejected"
+                                                }
+                                            ],
+                            "state":  "rejected",
+                            "paid_transaction_id":  null,
+                            "reversal_transaction_id":  null
+                        }
+                    ],
+    "fraud_reviews":  [
+
+                      ],
+    "reconciliation":  {
+                           "runs":  [
+                                        {
+                                            "run_id":  "recon-2026-12-08",
+                                            "date":  "2026-12-08",
+                                            "currency":  "EUR",
+                                            "checks":  [
+                                                           {
+                                                               "check_id":  "player_float",
+                                                               "internal":  700000,
+                                                               "external":  700000,
+                                                               "delta":  0,
+                                                               "tolerance":  0,
+                                                               "tolerance_source":  "licence instrument: player funds condition (see casino-compliance markets.json)"
+                                                           },
+                                                           {
+                                                               "check_id":  "provider_totals",
+                                                               "internal":  20000,
+                                                               "external":  20000,
+                                                               "delta":  0,
+                                                               "tolerance":  100,
+                                                               "tolerance_source":  "provider contract schedule 3: daily GGR tolerance"
+                                                           },
+                                                           {
+                                                               "check_id":  "psp_settlement",
+                                                               "internal":  1000000,
+                                                               "external":  1000000,
+                                                               "delta":  0,
+                                                               "tolerance":  0,
+                                                               "tolerance_source":  "psp settlement file: exact match"
+                                                           },
+                                                           {
+                                                               "check_id":  "bonus_liability",
+                                                               "internal":  500000,
+                                                               "external":  500000,
+                                                               "delta":  0,
+                                                               "tolerance":  0,
+                                                               "tolerance_source":  "internal policy: exact"
+                                                           }
+                                                       ],
+                                            "exceptions":  [
+
+                                                           ]
+                                        },
+                                        {
+                                            "run_id":  "recon-2026-12-09",
+                                            "date":  "2026-12-09",
+                                            "currency":  "EUR",
+                                            "checks":  [
+                                                           {
+                                                               "check_id":  "player_float",
+                                                               "internal":  680000,
+                                                               "external":  680000,
+                                                               "delta":  0,
+                                                               "tolerance":  0,
+                                                               "tolerance_source":  "licence instrument: player funds condition (see casino-compliance markets.json)"
+                                                           },
+                                                           {
+                                                               "check_id":  "provider_totals",
+                                                               "internal":  20000,
+                                                               "external":  20000,
+                                                               "delta":  0,
+                                                               "tolerance":  100,
+                                                               "tolerance_source":  "provider contract schedule 3: daily GGR tolerance"
+                                                           },
+                                                           {
+                                                               "check_id":  "psp_settlement",
+                                                               "internal":  1700000,
+                                                               "external":  1700000,
+                                                               "delta":  0,
+                                                               "tolerance":  0,
+                                                               "tolerance_source":  "psp settlement file: exact match"
+                                                           },
+                                                           {
+                                                               "check_id":  "bonus_liability",
+                                                               "internal":  0,
+                                                               "external":  0,
+                                                               "delta":  0,
+                                                               "tolerance":  0,
+                                                               "tolerance_source":  "internal policy: exact"
+                                                           }
+                                                       ],
+                                            "exceptions":  [
+
+                                                           ]
+                                        }
+                                    ]
+                       }
+}

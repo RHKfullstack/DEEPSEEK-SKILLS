@@ -1,0 +1,9 @@
+{
+  "name": "fail-01-no-owner",
+  "expectExit": 1,
+  "expectRule": "A3",
+  "why": "A system with no owner must be refused: there is no default owner.",
+  "mutate": [
+    { "file": "net/authority.csv", "find": "damage_hit,server,yes", "replace": "damage_hit,,yes" }
+  ]
+}

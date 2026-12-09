@@ -1,0 +1,13 @@
+{
+  "name": "fail-07-missing-desync-row",
+  "expectExit": 1,
+  "expectRule": "F2",
+  "why": "A failure behaviour table without a desync row must be refused.",
+  "mutate": [
+    {
+      "file": "net/failures.csv",
+      "find": "desync,server state wins and the divergence is logged with both snapshots,src/net/session.ts:11,both snapshots are written to the desync log\n",
+      "replace": ""
+    }
+  ]
+}

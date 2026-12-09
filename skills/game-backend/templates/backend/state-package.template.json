@@ -1,0 +1,271 @@
+{
+  "package_version": 1,
+  "_how_to_use": "Copy to backend/state-package.json, replace every TODO with a value from THIS game, then run check-state-model.ps1 until exit 0. A TODO left in place is a failed deliverable, not a draft. Field names are fixed; enum values are shown inline.",
+
+  "source": {
+    "game": "TODO game name",
+    "stack": "TODO database + cache + server language and version",
+    "commit": "TODO commit sha or build id the export was taken from",
+    "captured_at": "TODO ISO-8601 UTC, e.g. 2026-12-10T00:30:00Z",
+    "export_command": "TODO the exact command that produced this file",
+    "exported_by": "TODO who ran it"
+  },
+
+  "currencies": [
+    { "code": "TODO code, e.g. gold", "kind": "soft|hard", "exponent": "TODO integer 0..4 = minor-unit exponent (0 for whole coins)", "notes": "TODO where it is earned and spent" }
+  ],
+
+  "identity": {
+    "model": "TODO one sentence: wallet, entitlements and ban state live on the ACCOUNT; inventory and save live on the CHARACTER",
+    "accounts": [
+      {
+        "account_id": "TODO",
+        "created_at": "TODO ISO-8601 UTC",
+        "ban_state": "active|banned|suspended",
+        "wallet_owner": true,
+        "balances": { "TODO currency code": "TODO integer minor units" },
+        "characters": [
+          { "character_id": "TODO", "save_version": "TODO integer >= 1 matching save_records", "created_at": "TODO ISO-8601 UTC" }
+        ]
+      }
+    ],
+    "platform_links": [
+      {
+        "link_id": "TODO",
+        "account_id": "TODO must exist in accounts",
+        "provider": "TODO steam|psn|epic|ios|android|<platform>",
+        "external_id": "TODO the platform id",
+        "unique_constraint": "TODO the real unique index, e.g. uq_platform_link (provider, external_id)",
+        "unlink": {
+          "allowed": "TODO boolean",
+          "effect": "link_removed_account_kept|account_deleted|characters_transferred",
+          "code_path": "TODO file:line that performs the unlink"
+        }
+      }
+    ],
+    "sessions": [
+      {
+        "kind": "TODO e.g. game_session",
+        "ttl_seconds": "TODO integer > 0",
+        "refresh": "TODO boolean",
+        "rotation": "TODO what happens to the old token on refresh",
+        "client_storage": "memory|os_keychain|http_only_cookie|encrypted_store",
+        "revoked_on": ["TODO logout", "TODO ban", "TODO password_change"],
+        "code_path": "TODO file:line that issues the session"
+      }
+    ],
+    "recovery": {
+      "method": "email_plus_support|email_only",
+      "security_questions": false,
+      "code_path": "TODO file:line that starts recovery"
+    }
+  },
+
+  "operations": [
+    {
+      "operation_id": "TODO stable id, e.g. op-grant-item",
+      "kind": "grant_item|grant_currency|shop_purchase|craft_or_consume|trade|mail_claim|deduct",
+      "payment": "TODO real_money|game_currency - required for shop_purchase only, delete otherwise",
+      "client_sends": ["TODO field the client may send", "TODO request_id"],
+      "decided_by": "server",
+      "transaction": {
+        "boundary": "single_db_transaction|two_phase",
+        "isolation": "TODO isolation level, or delete for two_phase",
+        "statements": ["TODO the actual statements in this transaction"],
+        "lock_order": "TODO required for two_phase, e.g. character_id ascending then item_id; null for a single transaction"
+      },
+      "guard": {
+        "kind": "unique_insert|conditional_update|row_lock|serializable",
+        "statement": "TODO the guard: UPDATE ... WHERE qty >= n, or ... ON CONFLICT (...) DO NOTHING, or SELECT ... FOR UPDATE"
+      },
+      "idempotency": {
+        "key_source": "server_request_id|server_generated|payment_provider_ref",
+        "scope": "TODO what the key is scoped to",
+        "unique_constraint": "TODO the real unique index that makes the retry a no-op",
+        "replay_response": "stored_response|409_conflict",
+        "payload_mismatch": "TODO what happens when the same key arrives with a different payload",
+        "code_path": "TODO file:line"
+      },
+      "audit": {
+        "table": "TODO the audit table name, must match audit_log.table",
+        "fields": ["at", "actor", "action", "subject", "before", "after", "request_id"]
+      },
+      "code_path": "TODO file:line of the handler"
+    }
+  ],
+
+  "currency_mutations": [
+    {
+      "mutation_id": "TODO",
+      "account_id": "TODO must exist in accounts",
+      "currency": "TODO must exist in currencies",
+      "sequence": "TODO integer, gapless from 1 per account+currency",
+      "delta_minor": "TODO integer, may be negative",
+      "balance_before_minor": "TODO integer >= 0",
+      "balance_after_minor": "TODO integer >= 0, must equal before + delta",
+      "operation_id": "TODO must exist in operations",
+      "transaction_id": "TODO the database transaction this landed in",
+      "idempotency_key": "TODO one key = one mutation per account+currency",
+      "audit_id": "TODO must exist in audit_log.rows",
+      "at": "TODO ISO-8601 UTC"
+    }
+  ],
+
+  "inventory_events": [
+    {
+      "event_id": "TODO",
+      "character_id": "TODO must exist under an account",
+      "item_id": "TODO",
+      "sequence": "TODO integer, gapless from 1 per character+item",
+      "delta": "TODO integer, may be negative (consumed)",
+      "qty_before": "TODO integer >= 0",
+      "qty_after": "TODO integer >= 0, must equal before + delta",
+      "operation_id": "TODO must exist in operations",
+      "transaction_id": "TODO",
+      "idempotency_key": "TODO one key = one event per character+item; both legs of a craft may share it",
+      "audit_id": "TODO must exist in audit_log.rows",
+      "at": "TODO ISO-8601 UTC"
+    }
+  ],
+
+  "save_schema": {
+    "record_field": "save_version",
+    "current_version": "TODO integer >= 1 the running server writes",
+    "min_supported_version": "TODO integer >= 1, the oldest save that is still accepted",
+    "future_version_policy": "reject",
+    "migrations": [
+      {
+        "from": "TODO integer",
+        "to": "TODO integer = from + 1",
+        "description": "TODO what changed and what happens to old rows",
+        "reversible": "TODO boolean",
+        "code_path": "TODO file:line of the migration"
+      }
+    ]
+  },
+
+  "save_records": [
+    { "character_id": "TODO", "save_version": "TODO must equal the character field and be within min..current", "upgraded_from": "TODO integer or null", "at": "TODO ISO-8601 UTC" }
+  ],
+
+  "audit_log": {
+    "table": "TODO the real table name",
+    "insert_only": true,
+    "no_update_path": true,
+    "sequence": { "from": "TODO integer", "to": "TODO integer", "gapless": true },
+    "rows": [
+      {
+        "audit_id": "TODO",
+        "seq": "TODO integer inside from..to",
+        "at": "TODO ISO-8601 UTC",
+        "actor": { "type": "player|system|admin", "id": "TODO who" },
+        "action": "TODO must match an operations[].kind",
+        "subject": { "type": "currency|inventory|account|character", "id": "TODO account:currency or character:item" },
+        "before": "TODO object or null",
+        "after": "TODO object, never null",
+        "request_id": "TODO the idempotency key of the mutation this row records",
+        "code_path": "TODO file:line"
+      }
+    ]
+  },
+
+  "rate_limits": [
+    {
+      "action": "TODO an operations[].operation_id, or login_attempt, or chat",
+      "dimension": "player|account|character|ip|device",
+      "window_seconds": "TODO integer > 0",
+      "max_per_window": "TODO integer > 0",
+      "enforced_at": "server",
+      "on_limit": "reject_429|drop_with_notice|queue",
+      "code_path": "TODO file:line"
+    }
+  ],
+
+  "anomaly_rules": [
+    {
+      "rule_id": "TODO",
+      "metric": "TODO the metric name, e.g. value_created_minor_per_hour",
+      "unit": "TODO the unit and the grouping - minor units per account per hour",
+      "threshold": "TODO the number",
+      "window_seconds": "TODO integer > 0",
+      "action": "log|review",
+      "owner": "TODO who reads it"
+    }
+  ],
+
+  "fraud": {
+    "owner": "game-backend",
+    "signals": [
+      {
+        "signal": "dupe_grant|trade_ring|rmt|account_share|economy_anomaly",
+        "query": "TODO a query over THIS package that fires the signal",
+        "threshold": "TODO the number that makes it fire",
+        "action": "review"
+      }
+    ],
+    "review_policy": { "reviewer_required": true, "auto_ban": false, "sla_hours": "TODO integer > 0" },
+    "reviews": [
+      {
+        "review_id": "TODO",
+        "signal": "TODO one of the signals above",
+        "player_ids": ["TODO account_id that exists"],
+        "evidence_refs": ["TODO mutation/event/audit ids that exist in this package"],
+        "reviewed_at": "TODO ISO-8601 UTC",
+        "reviewer": "TODO a named person",
+        "decision": "no_action|rollback_grant|compensation|account_suspend|refer_to_legal",
+        "note": "TODO what was decided and why"
+      }
+    ]
+  },
+
+  "matchmaking": {
+    "applicable": "TODO boolean - false requires a reason",
+    "reason": "TODO delete when applicable",
+    "buckets": [
+      {
+        "mode": "TODO e.g. ranked_1v1",
+        "skill_band": "TODO integer > 0",
+        "latency_band_ms": "TODO integer > 0",
+        "max_wait_s": "TODO integer > 0",
+        "widen_every_s": "TODO integer > 0 and <= max_wait_s",
+        "code_path": "TODO file:line"
+      }
+    ],
+    "lobby": {
+      "owner": "server",
+      "owner_migration": {
+        "trigger": "TODO the event that moves ownership, e.g. host_left",
+        "path": "TODO what happens to the lobby and its members",
+        "code_path": "TODO file:line"
+      }
+    }
+  },
+
+  "shards": [
+    { "shard_id": "TODO", "region": "TODO", "player_capacity": "TODO integer > 0" }
+  ],
+
+  "handoff": {
+    "applicable": "TODO boolean - false requires a reason, and is only legal for a single shard",
+    "reason": "TODO delete when applicable",
+    "transaction_scope": "TODO what commits together before the token is issued",
+    "session_token_rotated": true,
+    "resumable": true,
+    "timeout_s": "TODO integer > 0",
+    "failure_path": "TODO what happens to a handoff that does not commit in time",
+    "code_path": "TODO file:line"
+  },
+
+  "live_ops": {
+    "restart_strategy": "TODO must state rolling or drain, e.g. rolling per shard",
+    "drain_seconds": "TODO integer > 0",
+    "rollback_build": "TODO the previous build id and how long it stays deployable",
+    "economy_correction": {
+      "mechanism": "scripted_audited",
+      "artifact": "TODO the script and the flags that write mutations and audit rows",
+      "approver": "TODO the role that approves a correction"
+    },
+    "incident_status": "TODO where players read the status",
+    "compensation_policy": "TODO what is granted for which outage, through which audited path"
+  }
+}

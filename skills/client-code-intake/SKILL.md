@@ -1,116 +1,258 @@
----
-name: client-code-intake
-description: Take on a client-supplied codebase without carrying its risk - the three provenance questions, the warranty and indemnity clause, the PROVENANCE.md record, and the re-scope path when the answer is bad. Use when a client hands over a repository or source archive to modify, rebrand, port or extend, before quoting the work, or when you need to decide what you can and cannot deliver on it.
----
-
 # Client Code Intake
 
-A client-supplied repository is not just code — it is an asset with a **chain of title**, and the contractor is the one who ends up shipping it. This skill turns that from a judgement call into a **ten-minute intake** with a written record, so the job can be taken without the contractor absorbing the client's risk.
+A client-supplied repository is not just code. It is an asset with a chain of title, and the
+contractor is the one who ends up shipping it. This skill turns intake into two artifacts and one
+command: a provenance record (`PROVENANCE.md`) that a checker validates, and a warranty / indemnity /
+limitation clause inside the signed statement of work. Take the work, record the warranty, scope the
+deliverable, and let the gate - not your memory - decide whether the record is complete.
 
-The rule: **take the work, record the warranty, scope the deliverable.** Refusing is the last resort, not the first move.
+Refusing the client is the last resort. Refusing to start on an incomplete record is the first move.
 
-## Phase 1 — The three questions, before quoting
+## The three artifacts
 
-Ask in writing, in the same message as the scope. Not as an interrogation — as intake.
-
-1. **"Whose code is this?"** — the client owns it, a vendor sold it to them, or it is open source. Each has a different next step.
-2. **"Can you show me the licence or purchase record?"** — a LICENSE file, a vendor agreement, a receipt, a contract. A link to a repository is not a licence.
-3. **"What do you need me to do with it?"** — modify, rebrand, port, extend, or maintain. The answer changes what risk the work creates.
-
-| Answer to Q1 | What you need | What you can do |
+| Artifact | Path | Done when |
 |---|---|---|
-| "It is ours" | their written confirmation | full work |
-| "We bought it" | the vendor agreement and what it permits (modify? rebrand? resell?) | work within those rights |
-| "It is open source" | the LICENSE file, read | work if the licence permits your use; keep the notices |
-| "We found it online" | **stop and use Phase 4** | re-scope, do not start |
+| Intake record | `PROVENANCE.md` at the root of the working copy | `scripts/check-provenance.ps1 -Path <repo>` exits **0** |
+| SOW clause | merged into the signed SOW; the clause text extract is saved and named by `sow_ref` | the extract is hashed in the record and contains the warranty, indemnity and limitation markers |
+| Separability | `supplied_roots` and `contractor_roots` in the record | the two root sets are disjoint (`scope.rootsDisjoint`) |
 
-**EVIDENCE: the client's written answers, kept with the quote.**
+A `PROVENANCE.md` that has not passed the gate is a note, not a record. The gate is the deliverable.
 
-## Phase 2 — The clause that lets you take the job
+## Phase 0 - Before quoting: the three questions, in writing
 
-Add to the statement of work, in the client's language, before signing:
+Send them in the same message as the scope, worded so the answer is a value and not a feeling. Each
+answer is recorded verbatim in `q1_answer`, `q2_answer`, `q3_answer`; the gate refuses an answer
+under 12 characters and refuses `TODO`, `TBD`, `unknown`, `n/a`, `placeholder`.
 
-> **Client-supplied materials.** The Client warrants that it owns, or holds sufficient rights to, all code, assets and documentation it supplies, and that the Work may be performed and delivered without infringing any third party's rights. The Contractor relies on that warranty and performs no independent title search. The Client shall indemnify the Contractor against any claim arising from the Client-supplied materials. The Contractor's liability for the Client-supplied materials is limited to the fees paid for the Work.
+1. **"Whose code is this?"** - owned by you / bought from a vendor (name and date) / open source
+   (with its licence) / we do not know where it came from.
+2. **"Which document proves it?"** - a licence file, a vendor agreement, an assignment, a receipt, or
+   a written confirmation that names the legal entity. Ask for the document, not a link to it.
+3. **"What am I being asked to do with it?"** - get the list from `modify, rebrand, port, extend,
+   resell, sublicense, distribute`. A sentence like "freshen it up" maps to no act and cannot be
+   priced or checked.
 
-Three parts, and each one matters:
+| Answer to Q1 | `origin` | Instrument required | Consequence |
+|---|---|---|---|
+| "It is ours" | `client-owned` | written confirmation naming the entity | `work_scope` must sit inside `permitted_use` |
+| "We bought it" | `vendor-purchased` | the vendor agreement, with the permitted acts listed | same, and the agreement's limits are the ceiling |
+| "It is open source" | `open-source` | the licence file, read, with its SPDX id | notices kept, `attribution_*` filled |
+| "We do not know" | `unverified` | none exists | blocking - Phase 5 before any work |
 
-- **Warranty** — the client states the rights are theirs.
-- **Indemnity** — if a rights holder sues, the client covers you.
-- **Limitation** — if it still goes wrong, your exposure is the fee, not the damages.
+No answer is not an answer. A client who does not reply, or replies "not sure", is on the
+`unverified` row: the record stays open and the gate fails.
 
-Have your own lawyer review the wording once, then reuse it. This is the standard contractor position, not a special favour.
+## Phase 1 - What counts as an instrument, and what the gate does to it
 
-**EVIDENCE: the signed SOW containing the clause, filed with the project.**
+An instrument is a **file whose text names the rights holder**, pinned by its hash. The gate enforces
+exactly that, in this order:
 
-## Phase 3 — The record inside the repository
+| Gate code | Test | Why |
+|---|---|---|
+| `rights.notAUrl` | the value is a path, not `https://`, `git@` or `ssh://` | a repository link is not a permission |
+| `rights.exists` | the file is in the repository | an instrument nobody can open is not evidence |
+| `rights.sha256` | the recorded hash equals the file on disk | pins the document the record was built on |
+| `rights.textReadable` | the file is text, not PDF | the holder has to be findable inside it |
+| `rights.holderNamed` | `copyright_holder` appears in the file, case-insensitive | a document that never names the holder proves nothing |
 
-Create `PROVENANCE.md` at the root of the work, and keep it current:
+Not instruments: a link, a screenshot, a verbal "it's ours", a colleague's email, or a licence that
+names a third party as the holder. A PDF fails by design - keep the signed PDF, save a plain-text
+export next to it, point `rights_instrument` at the export, and name the PDF in the prose above the
+record.
 
-```md
-# Provenance
-- Supplied by: <client contact>, <date>, as <repo url / archive name / sha256>
-- Client's stated rights: <owned | purchased from X on date | open source, LICENSE: MIT>
-- Evidence provided: <path to licence / agreement / receipt>
-- Work performed: <modify | rebrand | port | extend>
-- Third-party code added by contractor: <library, licence>
+Open source is the one case where reading matters more than filing: record the SPDX id in
+`licence_spdx` (the list is at `spdx.org/licenses`; an unlisted licence becomes
+`LicenseRef-<name>` with the full text attached), and fill `attribution_required` and
+`attribution_text` from the licence's own notice.
+
+## Phase 2 - The clause that lets you take the job
+
+Merge the clause from `templates/SOW-CLAUSE.md` into the statement of work before it is signed, in
+the language of the contract. Three parts, three jobs, three markers:
+
+- **Warranty** - the client states the rights are theirs. Marker: `warrant`.
+- **Indemnity** - a rights holder sues, the client covers you. Marker: `indemnif`.
+- **Limitation** - your exposure is the fee, not the damages. Marker: `limitation of liability`, or
+  `liability ... limited`, or `limited to the fees`.
+
+The gate reads the **text extract** named by `sow_ref`, hashes it, and fails if any marker is missing
+(`sow.warranty`, `sow.indemnity`, `sow.limitation`). Redlining that removes a part is therefore
+visible instead of silent. If you retain your own tooling, put the retaining sentence in the SOW on
+one line and quote it verbatim in `contractor_rights_basis` - `rights.basisInSow` looks the quote up
+in the hashed extract, so a basis the contract does not actually contain fails.
+
+A lawyer reads this once for your jurisdiction; reusable wording is then kept on file. The clause is
+a drafting pattern, not legal advice, and this skill cannot test enforceability anywhere.
+
+**EVIDENCE:** the extract at `sow_ref` (worked example:
+`scripts/fixtures/pass-client-owned/legal/sow-acme.md`) + `sow_sha256` in the record + `sow.warranty`,
+`sow.indemnity`, `sow.limitation` all `PASS`.
+
+## Phase 3 - The record
+
+Copy `templates/PROVENANCE.md` to the root of the working copy. It carries the 28-field reference and
+the delimited record block. Fill every field; two sentinels are legal and mean "does not apply", not
+"did not check":
+
+- `NONE` - the field does not apply (for example `re_scope_on` when there was no re-scope).
+- `UNRESOLVED` - accepted **only** for `copyright_holder`, **only** when `origin: unverified`.
+
+Angle-bracket placeholders (`<...>`) always fail `record.noPlaceholders`. A field group:
+
+| Group | Fields | Source of the value |
+|---|---|---|
+| Delivery | `intake_id`, `supplied_by`, `supplied_on`, `supplied_form`, `source_ref`, `source_sha256` | the day the code arrived; archive deliveries need the sha256 |
+| Rights | `origin`, `rights_instrument`, `rights_instrument_sha256`, `licence_spdx`, `copyright_holder`, `permitted_use` | Phases 0-1, read out of the instrument |
+| Work | `work_scope`, `attribution_required`, `attribution_text` | answer 3, clipped to what the instrument permits |
+| Contract | `sow_ref`, `sow_sha256`, `q1_answer`, `q2_answer`, `q3_answer`, `re_scope*`, `contractor_retains_rights`, `contractor_rights_basis` | Phase 2 and the intake thread |
+| Boundary | `supplied_roots`, `contractor_roots`, `contractor_additions` | your module plan and the additions table |
+
+`permitted_use` and `work_scope` are comma lists from `modify, rebrand, port, extend, resell,
+sublicense, distribute`. `work_scope` must be a subset of `permitted_use` (`scope.withinRights`) -
+that comparison is the whole point of the record: a rebrand on a maintenance-only licence fails here,
+in writing, before the quote is sent.
+
+`## Contractor additions` lists what **you** brought in - library, version, licence, source - and
+`contractor_additions` must equal the row count (`additions.count`). This is a provenance list, not a
+risk audit: vulnerability, age and pinning belong to `senior-supply-chain-audit`.
+
+**EVIDENCE:** `PROVENANCE.md` + `legal/` instruments + `git log -- PROVENANCE.md` (the record is
+committed with the first change, not carried in chat).
+
+## Phase 4 - Run the gate
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-provenance.ps1 -Path . -Record PROVENANCE.md
 ```
 
-A one-page record answers the only question that ever gets asked later: **"where did this code come from, and who said it was allowed?"**
+- Exit **0** - the record is complete, sourced and internally consistent. Paste the `RESULT` line
+  into the quote thread or the ticket.
+- Exit **1** - one `FAIL` line per broken rule, with the field and the value. Fix the record, not the
+  gate. The gate asserts the schema, the two hashed documents and the cross-field rules; the passing
+  fixture prints `RESULT  49 PASS  0 FAIL  0 WARN`.
+- `WARN` never changes the exit code: a `roots.missingSupplied` entry is a directory you have not
+  created yet, not a lie in the record.
 
-**EVIDENCE: `PROVENANCE.md` committed with the first change.**
+The checker's own proof ships with it: `scripts/fixtures/pass-client-owned` exits 0, and
+`scripts/fixtures/fail-unverified-origin`, `scripts/fixtures/fail-scope-exceeds-rights` and
+`scripts/fixtures/fail-link-instead-of-licence` each exit 1 on exactly one rule. Run them before
+trusting the gate.
 
-## Phase 4 — When the answer is "we found it online"
+## Phase 5 - When the answer is "we found it online"
 
-Do not start. Do not refuse and walk away either — offer the three outcomes, in this order:
+Do not start, and do not walk away either. Offer three outcomes, in this order, and **record which
+one was agreed before any work starts**:
 
-1. **Get the rights.** The client contacts the original author or vendor and buys a licence, or obtains written permission. Then the project proceeds as Phase 1 "owned" or "purchased". This keeps the job.
-2. **Clean rebuild.** Reimplement the same features with original code and licensed assets — the client keeps the product, the timeline grows, and the deliverable is theirs. Quote it as a separate line item.
-3. **Decline the specific work.** Only if neither of the above fits. Say plainly what you will not do and what you will do instead, so the relationship survives the refusal.
+1. **Get the rights.** The client buys a licence or obtains written permission. Then `origin` moves to
+   `client-owned` or `vendor-purchased`, the new document becomes `rights_instrument`, and
+   `re_scope: rights-obtained` with `re_scope_on` and `re_scope_basis`.
+2. **Clean rebuild.** Reimplement the same behaviour with original code and licensed assets. The
+   supplied code is reference only, so `origin: unverified` stays, `rights_instrument: NONE`,
+   `copyright_holder: UNRESOLVED`, `permitted_use: none`, `work_scope: none`, and
+   `re_scope: clean-rebuild` with a basis naming what is delivered instead. Quote it as its own line
+   item, and keep `supplied_roots` disjoint from `contractor_roots`.
+3. **Decline the specific work.** `re_scope: decline-specific-work`, dated, with the basis stating
+   what you will do instead, so the relationship survives the refusal.
 
-What a contractor should not do is deliver a modified copy of code with no chain of title and call it the client's problem. The clause protects you from a claim; it does not make the copy lawful toward the rights holder, and the person who ends up explaining that is usually the one who took the money.
+`origin: unverified` with `re_scope: none` fails `rescope.notBlocked`. That is the stop: an unverified
+chain of title plus a delivered derivative is the one outcome this skill exists to prevent.
 
-**EVIDENCE: the chosen outcome in writing, with the scope change if any.**
+**EVIDENCE:** the `re_scope`, `re_scope_on`, `re_scope_basis` fields, and the `rescope.*` assertions
+green on a record that is otherwise complete for the chosen outcome.
 
-## Phase 5 — Scope the deliverable so it stays separable
+## Phase 6 - Keep your work separable
 
-Whatever the intake outcome, keep your own work separable:
+Two root lists, and the gate fails when they overlap (`scope.rootsDisjoint`):
 
-- **New code in its own modules**, not interleaved into the supplied files — a clean rebuild is then a swap, not a rewrite.
-- **Your tooling and scripts in your own directory**, with your own licence header if the contract says you retain rights.
-- **A clear list of what you touched** — the diff summary is the deliverable's boundary.
-- **Do not sign over more than the contract says** — a rebrand does not transfer your framework to the client unless it says so.
+- `supplied_roots` - the directories holding client code: `src, public`.
+- `contractor_roots` - the directories holding yours: `contractor, tools`.
 
-**EVIDENCE: the module boundary and the change list, delivered with the invoice.**
+New code goes in your own modules, never interleaved into supplied files; a clean rebuild is then a
+swap, not a rewrite. Tooling and scripts stay in your root with your own notice when the SOW retains
+them. Deliver a change list - the diff summary is the deliverable's boundary - and do not sign over
+more than the contract says. File layout and repo conventions belong to `senior-code-craft`; this
+skill only fixes the boundary and checks it.
+
+**EVIDENCE:** `supplied_roots`, `contractor_roots`, `scope.rootsDisjoint: PASS`, plus the change list
+attached to the invoice.
 
 ## Anti-default table
 
-| Default | The shipped answer |
+| Default | What this skill ships instead | Proof it happened |
+|---|---|---|
+| Start work, ask nothing | three questions in writing before the quote | `q1_answer`, `q2_answer`, `q3_answer` |
+| "The client said it is fine" | the warranty in the signed SOW | `sow.warranty` on the hashed extract |
+| A repository link as proof of rights | a file that names the holder | `rights.notAUrl`, `rights.holderNamed` |
+| No record of where the code came from | `PROVENANCE.md` with a hashed instrument | gate exit 0 |
+| Rights filed but never compared to the work | `work_scope` subset of `permitted_use` | `scope.withinRights` |
+| Refusing the whole client | re-scope: rights, clean rebuild, or decline the specific work | `re_scope` + dated basis |
+| Your code mixed into theirs | disjoint root lists | `scope.rootsDisjoint` |
+| Liability somewhere in the contract | warranty + indemnity + limitation, markers checked | `sow.indemnity`, `sow.limitation` |
+| "We will fix the paperwork later" | the gate fails and the quote is not sent | exit 1 |
+
+## Stop conditions
+
+Stop, do not quote, and do not start when any of these is true:
+
+1. No instrument exists, or the only thing offered is a link (`rights.notAUrl`).
+2. `origin: unverified` with no recorded re-scope (`rescope.notBlocked`).
+3. `work_scope` contains an act the instrument does not permit (`scope.withinRights`).
+4. The client refuses the warranty / indemnity / limitation clause - the title risk would be yours
+   personally, and the fee does not cover it.
+5. `contractor_roots` overlaps `supplied_roots` (`scope.rootsDisjoint`) - decide the module boundary
+   before the first commit, not after.
+6. The instrument or the SOW extract is a PDF, or its recorded hash no longer matches
+   (`rights.textReadable`, `rights.sha256`, `sow.sha256`).
+7. The gate exits non-zero for any other rule. Fix the record; never edit the gate to pass.
+
+A stop is a written outcome, not silence: record it in the thread and, where the client needs it, in
+`re_scope_basis`.
+
+## What this skill does not own
+
+| Question | Owner |
 |---|---|
-| Start work, ask nothing | three questions in writing before the quote |
-| "The client said it is fine" (verbal) | a written warranty in the SOW |
-| A link to a repository as proof of rights | a LICENSE file, agreement, or receipt |
-| No record of where the code came from | `PROVENANCE.md` at the root |
-| Refusing the whole client | re-scope: rights, clean rebuild, or decline the specific work |
-| Your code mixed into theirs | new modules, separable, change list delivered |
-| Liability "somewhere in the contract" | warranty + indemnity + limitation, reviewed once |
+| Are these dependencies safe, pinned, licensed per package? | `senior-supply-chain-audit` |
+| Is the supplied code any good, and what is wrong with it? | `senior-work-audit` |
+| How should the new code be structured and reviewed? | `senior-code-craft`, `senior-code-review` |
+| Trust boundaries, auth, data flows of the resulting system | `senior-threat-model` |
+| Framework defaults, production readiness | `senior-production-defaults` |
+| Where artifacts live, what may be deleted | `organizer` |
+| The done/ship evidence block | `project-quality-chain` |
+
+This skill owns exactly one thing: **the record that says where the code came from, who said it may
+be used, what the contract permits, and what the gate verified.**
 
 ## Definition of done
 
-- The three questions were answered in writing before the quote.
-- The SOW contains the warranty, indemnity and limitation clause.
-- `PROVENANCE.md` exists in the repository.
-- Any "found it online" answer has a written outcome and a scope change.
-- The contractor's own code is separable and listed.
+- The three answers are in the record, in the client's words.
+- `rights_instrument` exists, is text, is hashed, and names the recorded holder.
+- `work_scope` is a subset of `permitted_use`.
+- The SOW extract carries warranty, indemnity and limitation, and its hash matches.
+- `contractor_roots` and `supplied_roots` are disjoint.
+- `contractor_additions` equals the additions rows.
+- `scripts/check-provenance.ps1` exits 0 and the `RESULT` line is quoted where the work is tracked.
 
-## Failure modes
+Existence is not done: a file named `PROVENANCE.md` copied from the template, with placeholders still
+in it, fails every field assertion it contains.
 
-1. **Verbal assurance** — "the client said they own it" is worth nothing in a dispute.
-2. **No record** — a year later, nobody can say where the code came from, and you are the last one who touched it.
-3. **Refusing the client instead of the work** — you lose the relationship and the future jobs.
-4. **Starting before the answer** — the work is already done when the problem appears, which makes it your problem.
-5. **Your code entangled** — a clean rebuild now costs a rewrite.
-6. **Scope drift into the rebrand** — "just change the name and art" quietly becomes a derivative-work delivery.
+## Limits
 
-## A note on this skill's authority
+The gate proves that the record is complete, sourced and internally consistent, and that the
+documents it names have not changed since. It does **not** prove the client's warranty is true, does
+not verify authorship, does not search title, does not read a signature, and does not make a
+derivative lawful toward a rights holder. That is what the clause is for, and why the record exists:
+when a claim arrives two years later, the answer is a committed file with a named holder, a hashed
+instrument and a dated clause - not a recollection.
 
-This is the standard contractor position on client-supplied materials, not legal advice. Have a lawyer review the clause once for your jurisdiction; the structure — warranty, indemnity, limitation — is what matters, and it is the same structure used by agencies and studios.
+## Sources
+
+- SPDX License List - the identifier namespace accepted by `licence_spdx`
+  (https://spdx.org/licenses/, checked 2026-12-10: HTTP 200).
+- SPDX project home - the licence-expression standard the `LicenseRef-<name>` form comes from
+  (https://spdx.dev/, checked 2026-12-10: HTTP 200). The specification page itself
+  (`spdx.github.io/spdx-spec/`) did not respond from the machine this skill was written on, so
+  `LicenseRef-` is stated here as the form this gate accepts, not as a fetched quotation.
+- The warranty / indemnity / limitation structure is a drafting pattern used by contractors; the
+  templates here are wording, not legal advice, and enforceability is a question for a lawyer in the
+  relevant jurisdiction.

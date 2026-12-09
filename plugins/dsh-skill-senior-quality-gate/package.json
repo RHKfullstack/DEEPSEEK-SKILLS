@@ -1,0 +1,31 @@
+{
+  "name": "dsh-skill-senior-quality-gate",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Turn a checklist into a gate that fails the build, and prove it blocks. Use when a project has no gate, when a gate has never failed, when \"the linter passes\" is the quality claim, or before trusting any check that is advisory rather than required. Ships scripts/gate-audit.ps1, which refuses an unproven, advisory or green-because-empty gate in quality-gate.json, scripts/prove-gate-blocks.ps1, which feeds a violation to the gate and records the real exit code, plus the manifest and CI-wiring templates.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates",
+    "references",
+    "fixtures"
+  ],
+  "dsh": {
+    "id": "dsh-skill-senior-quality-gate",
+    "name": "dsh-skill-senior-quality-gate",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

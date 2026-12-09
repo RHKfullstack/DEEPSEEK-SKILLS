@@ -1,0 +1,85 @@
+{
+  "audit": {
+    "repo": "TODO",
+    "date": "TODO",
+    "stack": "TODO",
+    "coverage": {
+      "mode": "TODO",
+      "out_of_scope": "TODO",
+      "dispatch_sites": [
+        {
+          "file": "TODO",
+          "line": 0,
+          "dispatches": "TODO"
+        }
+      ]
+    },
+    "connections": [
+      {
+        "name": "TODO",
+        "retry_after": 0,
+        "after_commit": false,
+        "redis_queue_loss_risk": false,
+        "evidence": "TODO"
+      }
+    ],
+    "failed_jobs_policy": {
+      "drain": "TODO",
+      "prune_hours": 0,
+      "alert": "TODO",
+      "drops_work": false,
+      "evidence": "TODO"
+    },
+    "schedule": {
+      "cron_installed": false,
+      "shared_cache": false,
+      "cache_driver": "TODO",
+      "evidence": "TODO"
+    },
+    "redeploy": {
+      "restart_after_deploy": false,
+      "payload_compat_proven": false,
+      "evidence": "TODO"
+    },
+    "checks": [
+      { "id": "C-DISPATCH", "status": "TODO", "command": "TODO", "observed": "" },
+      { "id": "C-CONN", "status": "TODO", "command": "TODO", "observed": "" },
+      { "id": "C-AFTER-COMMIT", "status": "TODO", "command": "TODO", "observed": "" },
+      { "id": "C-RETRY-SHAPE", "status": "TODO", "command": "TODO", "observed": "" },
+      { "id": "C-PERMANENT", "status": "TODO", "command": "TODO", "observed": "" },
+      { "id": "C-FAILED-DRAIN", "status": "TODO", "command": "TODO", "observed": "" },
+      { "id": "C-SCHEDULE", "status": "TODO", "command": "TODO", "observed": "" },
+      { "id": "C-RESTART", "status": "TODO", "command": "TODO", "observed": "" },
+      { "id": "C-PAYLOAD", "status": "TODO", "command": "TODO", "observed": "" },
+      { "id": "C-QUEUE-HEALTH", "status": "TODO", "command": "TODO", "observed": "" },
+      { "id": "C-REDIS-LOSS", "status": "TODO", "command": "TODO", "observed": "" }
+    ]
+  },
+  "jobs": [
+    {
+      "class": "TODO",
+      "file": "TODO",
+      "line": 0,
+      "kind": "TODO",
+      "queue": "TODO",
+      "timeout": 0,
+      "tries": 1,
+      "backoff": null,
+      "side_effect": "TODO",
+      "idempotency": {
+        "mechanism": "TODO",
+        "evidence": "TODO"
+      },
+      "uniqueness": {
+        "mechanism": "TODO",
+        "lock_seconds": null
+      },
+      "failure_action": "TODO",
+      "failure_handler": false,
+      "owner": "TODO",
+      "evidence": [
+        { "id": "C-WORKER", "status": "TODO", "command": "TODO", "observed": "" }
+      ]
+    }
+  ]
+}

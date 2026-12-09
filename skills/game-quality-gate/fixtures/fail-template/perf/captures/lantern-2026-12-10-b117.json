@@ -1,0 +1,92 @@
+{
+    "_comment":  "Copy this to perf/captures/\u003cbuild-id\u003e.json and fill every TODO from the harness. The gate refuses this file as-is (S03) and refuses an editor capture (S07). The contract is references/HARNESS-CONTRACT.md.",
+    "schema":  "game-quality-gate/capture@1",
+    "capture_kind":  "harness",
+    "captured_at":  "TODO ISO-8601 timestamp, for example 2026-12-10T09:14:00Z",
+    "build":  {
+                  "id":  "TODO the build id, same string as in the filename",
+                  "commit":  "TODO the 40-character git commit",
+                  "platform":  "TODO one platform key that exists in perf/thresholds.json",
+                  "hardware":  "TODO the hardware class this ran on, not \u0027my machine\u0027",
+                  "packaged":  true
+              },
+    "scene":  {
+                  "id":  "TODO the fixed benchmark scene id, same on every build",
+                  "fixed":  true,
+                  "seed":  0
+              },
+    "run":  {
+                "window_s":  300,
+                "vsync":  false,
+                "crashes":  0,
+                "unhandled_exceptions":  0,
+                "harness":  {
+                                "name":  "TODO the harness name",
+                                "version":  "TODO the harness version",
+                                "command":  "TODO the exact command that produced this capture"
+                            },
+                "scripted_input":  "TODO the recorded input replay path, relative to the repo root"
+            },
+    "frames":  {
+                   "file":  "TODO the raw per-frame CSV path, for example perf/captures/\u003cbuild-id\u003e.frames.csv",
+                   "column":  "frame_ms",
+                   "unit":  "ms"
+               },
+    "reported":  {
+                     "p50_ms":  "TODO the harness\u0027s own p50",
+                     "p95_ms":  "TODO the harness\u0027s own p95",
+                     "p99_ms":  "TODO the harness\u0027s own p99"
+                 },
+    "memory":  {
+                   "peak_mb":  "TODO the peak in MB",
+                   "scope":  "TODO exactly what was measured: process working set, RSS, GPU VRAM, and over which window",
+                   "instrument":  "TODO the tool and version that produced the number",
+                   "build_id":  "TODO the same build id as build.id"
+               },
+    "build_size":  {
+                       "mb":  "TODO the shipping artifact\u0027s size in MB",
+                       "artifact":  "TODO the artifact path, for example dist/\u003cname\u003e",
+                       "kind":  "TODO what the artifact is: installer | shipping archive | installed tree",
+                       "instrument":  "TODO the command that measured it",
+                       "build_id":  "TODO the same build id as build.id"
+                   },
+    "load":  {
+                 "ms":  "TODO the load time in ms",
+                 "method":  "TODO cold start, packaged build, from process start to the first interactive input accepted",
+                 "instrument":  "TODO the markers or tool that timed it",
+                 "build_id":  "TODO the same build id as build.id"
+             },
+    "determinism":  {
+                        "runs":  2,
+                        "state_hashes":  [
+                                             "TODO the state hash of run 1",
+                                             "TODO the state hash of run 2 - must equal run 1"
+                                         ]
+                    },
+    "golden":  {
+                   "tool":  "TODO the perceptual diff command and its version",
+                   "points":  [
+                                  {
+                                      "name":  "TODO point 1 name",
+                                      "path":  "TODO perf/golden/\u003cpoint\u003e.png",
+                                      "resolution":  "TODO WxH",
+                                      "diff_ratio":  "TODO measured diff",
+                                      "tolerance":  0.002
+                                  },
+                                  {
+                                      "name":  "TODO point 2 name",
+                                      "path":  "TODO perf/golden/\u003cpoint\u003e.png",
+                                      "resolution":  "TODO WxH",
+                                      "diff_ratio":  "TODO measured diff",
+                                      "tolerance":  0.002
+                                  },
+                                  {
+                                      "name":  "TODO point 3 name",
+                                      "path":  "TODO perf/golden/\u003cpoint\u003e.png",
+                                      "resolution":  "TODO WxH",
+                                      "diff_ratio":  "TODO measured diff",
+                                      "tolerance":  0.002
+                                  }
+                              ]
+               }
+}

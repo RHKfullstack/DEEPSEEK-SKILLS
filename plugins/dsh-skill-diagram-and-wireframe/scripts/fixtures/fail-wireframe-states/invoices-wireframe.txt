@@ -1,0 +1,11 @@
+question: What does the invoices list show when the owner has no invoices yet?
+settles:  whether the empty state carries a primary action or only a sentence
+owner:    lead     updated: 2026-12-09
+primary:  [New invoice]
+
+┌───────────────────────────────────────────────┐
+│ Invoices                       [New invoice]  │
+├───────────────────────────────────────────────┤
+│ #1042  Acme Ltd      ₱12,400   Overdue        │
+│ #1041  Blue Corp     ₱ 3,900   Paid           │
+└───────────────────────────────────────────────┘

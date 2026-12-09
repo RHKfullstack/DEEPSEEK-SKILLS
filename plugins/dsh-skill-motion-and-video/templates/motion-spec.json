@@ -1,0 +1,13 @@
+{
+  "kind": "motion",
+  "base": ".",
+  "_comment": "Copy into the run directory, replace every TODO, then run: python scripts/motion_video_gate.py motion --spec motion-spec.json. allowed_durations_ms is the run's motion scale.",
+  "files": ["TODO-motion.css"],
+  "allowed_properties": ["transform", "opacity"],
+  "allowed_durations_ms": [120, 200, 320],
+  "enter_ms": 320,
+  "exit_ms": 120,
+  "reduced_motion": true,
+  "reduced_motion_files": ["TODO-motion.css"],
+  "tailwind_classes": []
+}

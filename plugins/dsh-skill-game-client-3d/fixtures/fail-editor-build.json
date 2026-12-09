@@ -1,0 +1,69 @@
+{
+  "schema": "render-profile/v1",
+  "slice": "courtyard-fight-4v4",
+  "captured": "2026-12-10",
+  "target": {
+    "platform": "desktop",
+    "hardware": "the dev laptop",
+    "build": "editor",
+    "resolution": { "width": 1920, "height": 1080 },
+    "counterSource": "engine profiler, editor viewport"
+  },
+  "frameGateRef": "game-quality-gate Phase 1",
+  "budget": {
+    "drawCalls": { "limit": 1200, "measured": 540, "budgetBasis": "project target spec: 60 Hz on the GTX 1650 class" },
+    "triangles": { "limit": 2000000, "measured": 900000, "budgetBasis": "project target spec at 1920x1080" },
+    "textureMemoryMB": { "limit": 1024, "measured": 410, "budgetBasis": "4GB card budget with BC7 import preset" },
+    "shadowCastingLights": { "limit": 2, "measured": 1, "budgetBasis": "art direction: one directional sun" }
+  },
+  "culling": {
+    "occlusion": {
+      "enabled": true,
+      "busiestPoint": "courtyard north arch",
+      "drawCallsBefore": 1300,
+      "drawCallsAfter": 540
+    },
+    "instancing": [
+      { "mesh": "assets/imported/models/props/tree_a.glb", "instances": 200, "drawCalls": 1 }
+    ]
+  },
+  "lod": [
+    {
+      "asset": "assets/imported/models/characters/knight_hero.glb",
+      "levels": [
+        { "level": 0, "tris": 41000, "screenCoveragePct": 100 },
+        { "level": 1, "tris": 18000, "screenCoveragePct": 45 }
+      ]
+    }
+  ],
+  "renderPasses": [
+    { "name": "shadow_cascades", "costMs": 1.4 },
+    { "name": "opaque_forward", "costMs": 3.2 },
+    { "name": "transparent", "costMs": 0.8 },
+    { "name": "post_tonemap_bloom", "costMs": 1.5 }
+  ],
+  "physics": {
+    "fixedHz": 60,
+    "layers": [
+      { "name": "player", "collidesWith": ["world", "prop"] },
+      { "name": "world", "collidesWith": ["player", "prop"] },
+      { "name": "prop", "collidesWith": ["player", "world"] },
+      { "name": "trigger", "collidesWith": ["player"] }
+    ],
+    "raycastBudgetPerFrame": 8,
+    "maxRaycastDistance": 120
+  },
+  "lighting": {
+    "strategy": "hybrid",
+    "shadowCascades": 3,
+    "shadowCasters": ["sun_directional"]
+  },
+  "units": {
+    "metrePerUnit": 1,
+    "importScale": 1,
+    "originAtFeet": true,
+    "forwardAxis": "-Z",
+    "cameraNear": 0.1,
+    "cameraFar": 2000
+  }
+}

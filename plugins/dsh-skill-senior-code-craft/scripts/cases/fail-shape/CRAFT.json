@@ -1,0 +1,35 @@
+{
+  "schema": "senior-code-craft/craft@1",
+  "change": "Add a retry helper for the scheduler",
+  "new_layer": false,
+  "convention_source": [
+    {
+      "path": "scripts/cases/pass-waived/src/queue/retry_policy.js",
+      "copied": "one exported function, guards first, the policy arrives as a parameter"
+    },
+    {
+      "path": "scripts/cases/pass/src/invoice/settle_invoice.py",
+      "copied": "calls the collaborator instead of owning its state, named constants above the function"
+    }
+  ],
+  "files": [
+    {
+      "path": "scripts/cases/fail-shape/src/helpers.js",
+      "owns": "retrying a scheduled job that failed",
+      "surface": "exports retry; the scheduler calls it after it gives up on a job",
+      "justifications": [],
+      "renames": [
+        {
+          "from": "retry",
+          "to": "withRetry"
+        }
+      ]
+    }
+  ],
+  "reader": {
+    "owns": "This file owns giving a failed scheduled job one more attempt before the dead letter queue.",
+    "starts": "Execution starts at retry, which the scheduler calls after it records the first failure.",
+    "error_path": "There is no error path yet, so a throwing job escapes this helper and reaches the scheduler.",
+    "breaks": "Naming the function withRetry requires changing the scheduler call site in the same commit."
+  }
+}

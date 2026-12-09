@@ -1,0 +1,90 @@
+{
+  "_comment": "Fill every TODO. Copy this to render/profile.json. The checker FAILS A3 while any TODO remains - the template is deliberately invalid so it cannot ship unfilled.",
+  "schema": "render-profile/v1",
+  "slice": "TODO name the measured scene, not 'the game'",
+  "captured": "TODO YYYY-MM-DD",
+  "target": {
+    "platform": "desktop | mobile-mid | mobile-low | console",
+    "hardware": "TODO the machine you actually ran this on",
+    "build": "packaged",
+    "resolution": { "width": 1920, "height": 1080 },
+    "counterSource": "TODO tool + version + the panel the draw-call and triangle counters came from"
+  },
+  "frameGateRef": "game-quality-gate Phase 1 - frame time percentiles are owned there, not here",
+  "budget": {
+    "drawCalls": {
+      "limit": "TODO a number, from the target spec",
+      "measured": "TODO a number, from target.counterSource",
+      "budgetBasis": "TODO where the limit came from. Not this skill's reference table, not 'industry standard'."
+    },
+    "triangles": {
+      "limit": "TODO a number",
+      "measured": "TODO a number at the resolution declared above",
+      "budgetBasis": "TODO where the limit came from"
+    },
+    "textureMemoryMB": {
+      "limit": "TODO a number",
+      "measured": "TODO a number, after the import preset is applied",
+      "budgetBasis": "TODO the VRAM budget and the texture format the import preset uses (game-assets Phase 2 owns the format)"
+    },
+    "shadowCastingLights": {
+      "limit": "TODO a number",
+      "measured": "TODO how many lights actually cast shadows in the slice",
+      "budgetBasis": "TODO the lighting decision behind the limit"
+    }
+  },
+  "culling": {
+    "occlusion": {
+      "enabled": true,
+      "busiestPoint": "TODO a place you can stand twice, in the same words both times",
+      "drawCallsBefore": "TODO a number with occlusion off",
+      "drawCallsAfter": "TODO a number with occlusion on, same camera"
+    },
+    "instancing": [
+      {
+        "mesh": "assets/imported/models/props/TODO.glb",
+        "instances": "TODO a number",
+        "drawCalls": "TODO the draw calls this actually costs"
+      }
+    ]
+  },
+  "lod": [
+    {
+      "asset": "assets/imported/models/TODO.glb",
+      "levels": [
+        { "level": 0, "tris": "TODO a number", "screenCoveragePct": 100 },
+        { "level": 1, "tris": "TODO a number, smaller than L0", "screenCoveragePct": "TODO a number below 100" },
+        { "level": 2, "tris": "TODO a number, smaller again", "screenCoveragePct": "TODO a number, smaller again" }
+      ]
+    }
+  ],
+  "renderPasses": [
+    { "name": "TODO pass name as the capture labels it", "costMs": "TODO the cost the capture reports" },
+    { "name": "TODO next pass", "costMs": "TODO a number" }
+  ],
+  "physics": {
+    "fixedHz": "TODO a number, 30 or more",
+    "layers": [
+      { "name": "player", "collidesWith": ["TODO", "TODO"] },
+      { "name": "world", "collidesWith": ["TODO"] },
+      { "name": "prop", "collidesWith": ["TODO"] },
+      { "name": "trigger", "collidesWith": ["TODO"] }
+    ],
+    "raycastBudgetPerFrame": "TODO a number, 1 to 64",
+    "maxRaycastDistance": "TODO a number"
+  },
+  "lighting": {
+    "strategy": "baked | realtime | hybrid",
+    "shadowCascades": "TODO a number",
+    "shadowCasters": ["TODO one name per light that casts shadows"]
+  },
+  "units": {
+    "metrePerUnit": 1,
+    "importScale": "TODO 1, or a number plus importScaleNote",
+    "importScaleNote": "",
+    "originAtFeet": true,
+    "forwardAxis": "-Z",
+    "cameraNear": "TODO a number",
+    "cameraFar": "TODO a number, larger than cameraNear"
+  }
+}

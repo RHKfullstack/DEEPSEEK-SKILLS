@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "project": "blue-ledger",
+  "diagrams": [
+    {
+      "id": "cart-to-receipt",
+      "kind": "flowchart",
+      "format": "mermaid",
+      "question": "Which steps run between the cart and the receipt?",
+      "settles": "where the stock reservation sits relative to the payment authorisation",
+      "source": "cart-to-receipt.mmd",
+      "render": "npx @mermaid-js/mermaid-cli -i cart-to-receipt.mmd -o out/cart-to-receipt.svg",
+      "presented": "source-inline",
+      "render_note": "mmdc is not installed on this host (Get-Command mmdc -> MISSING)",
+      "legend": "none",
+      "owner": "lead",
+      "updated": "2026-12-09",
+      "status": "draft"
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+# The CI job that must be a REQUIRED check, not an advisory one.
+# Copy to .github/workflows/game-quality-gate.yml.
+#
+# Presence is not the barrier: a workflow that runs while the branch allows a red merge is a dashboard.
+# Make the job name below a required status check, and prove it with the protection payload the gate
+# reads (C01). See references/THRESHOLDS.md section 6.
+name: game-quality-gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  game-quality-gate:
+    # The name `game-quality-gate` is the context the branch protection must require.
+    name: game-quality-gate
+    # Pin the hardware class: a capture on a different machine is a different measurement.
+    runs-on: [self-hosted, windows, gpu-class-REPLACE]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the packaged artifact
+        shell: pwsh
+        run: |
+          # TODO: the project's package command. A capture from the editor is refused by the gate (S07).
+          throw 'not configured: replace with the project package command'
+
+      - name: Capture the fixed benchmark scene
+        shell: pwsh
+        run: |
+          # TODO: the engine-side harness described in references/HARNESS-CONTRACT.md.
+          # It must write perf/captures/<build-id>.json, perf/captures/<build-id>.frames.csv,
+          # perf/golden/*.png and the recorded input replay. 300 s, vsync off, fixed scene.
+          throw 'not configured: replace with the project harness command'
+
+      - name: Save the branch-protection payload
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Requires a token that can read branch protection (repo admin). The gate fails C01 when the
+          # required context is absent, so a removed protection rule fails the build as well.
+          gh api "repos/${{ github.repository }}/branches/main/protection" |
+            Out-File -Encoding utf8 ci/protection.json
+
+      - name: Quality gate
+        shell: pwsh
+        run: |
+          # `tools/game-quality-gate/` is the vendored copy of the skill's scripts/ + references/ pair.
+          # The gate reads its canonical threshold table beside itself, so vendor BOTH directories,
+          # not the script alone.
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/game-quality-gate/scripts/game-quality-gate.ps1 `
+            -Capture "perf/captures/${{ github.sha }}.json" `
+            -Release `
+            -ProtectionJson ci/protection.json `
+            -WriteReport perf/quality-gate-capture.md
+
+      - name: Keep the evidence of a failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-gate-${{ github.sha }}
+          if-no-files-found: warn
+          path: |
+            perf/captures/*.json
+            perf/captures/*.frames.csv
+            perf/quality-gate-capture.md
+
+# After a green merge on main, the last green capture becomes the baseline the next build is compared
+# against. Run it once per accepted build, not on every pull request:
+#
+#   powershell -File tools/game-quality-gate/scripts/game-quality-gate.ps1 -Capture perf/captures/<id>.json `
+#     -Release -ProtectionJson ci/protection.json -UpdateBaseline -WriteReport perf/quality-gate-capture.md
+#
+# and commit perf/baseline.json. A baseline that is not committed is not a baseline.

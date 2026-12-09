@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-senior-performance-audit",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Audit performance by measurement: a PERF-RECORD.json whose checker refuses a claim with no before number, two runs that differ in command or environment, a load generator that saturates first, or a gain larger than the profile can account for.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-senior-performance-audit",
+    "name": "dsh-skill-senior-performance-audit",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-casino-game-math",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Design and verify iGaming game mathematics - paytable, RTP, hit frequency, volatility, max win and the simulation that proves each number. Use when building or reviewing a slot, crash, dice, roulette or card game, when a client asks for \"95% RTP\", when a game needs a math model before art, or when a paytable must be certified.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-casino-game-math",
+    "name": "dsh-skill-casino-game-math",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

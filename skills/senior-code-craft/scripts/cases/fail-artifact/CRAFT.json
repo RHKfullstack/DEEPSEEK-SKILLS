@@ -1,0 +1,20 @@
+{
+  "schema": "senior-code-craft/craft@1",
+  "change": "",
+  "new_layer": true,
+  "convention": "n/a",
+  "files": [
+    {
+      "path": "scripts/cases/fail-artifact/src/ghost.py",
+      "owns": "n/a",
+      "surface": "",
+      "justifications": []
+    }
+  ],
+  "reader": {
+    "owns": "n/a",
+    "starts": "n/a",
+    "error_path": "n/a",
+    "breaks": "n/a"
+  }
+}

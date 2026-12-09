@@ -1,0 +1,14 @@
+{
+  "schema": "game-client-2d/buffer-proof@1",
+  "action": "TODO (an edge action from input-map.json)",
+  "replay": "TODO (path to the recorded input log this proof was taken from)",
+  "press_frame": "TODO (integer: the frame the input was pressed)",
+  "land_frame": "TODO (integer: the frame the character became grounded)",
+  "activate_frame": "TODO (integer: the frame the action actually executed)",
+  "frame_ms": "TODO (must agree with frame-budget target.fps)",
+  "log_slice": [
+    ["TODO press_frame", "action_down"],
+    ["TODO land_frame", "grounded"],
+    ["TODO activate_frame", "action_fired"]
+  ]
+}

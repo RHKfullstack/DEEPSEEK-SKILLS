@@ -1,0 +1,6 @@
+# scripted critical path: menu -> load -> move -> combat -> save
+frame 0 menu_confirm
+frame 120 load_done
+frame 240 move_right
+frame 900 combat_light
+frame 1500 save

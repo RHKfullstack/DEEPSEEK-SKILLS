@@ -1,0 +1,63 @@
+{
+  "schema": "game-quality-gate/thresholds@1",
+  "version": "1.1.0",
+  "owner": "game-quality-gate",
+  "published": "2026-12-10",
+  "human_table": "references/THRESHOLDS.md",
+  "law": "p50 <= 1 frame period, p95 <= 1 frame period, p99 <= 2 frame periods, at the declared target profile; frame period = 1000 / fps",
+  "frame_time_is": "wall-clock present-to-present frame time in milliseconds, measured on a packaged build with vsync off",
+  "profiles": {
+    "30": {
+      "fps": 30,
+      "frame_ms": 33.3333,
+      "p50_frames": 1,
+      "p95_frames": 1,
+      "p99_frames": 2
+    },
+    "60": {
+      "fps": 60,
+      "frame_ms": 16.6667,
+      "p50_frames": 1,
+      "p95_frames": 1,
+      "p99_frames": 2
+    },
+    "120": {
+      "fps": 120,
+      "frame_ms": 8.3333,
+      "p50_frames": 1,
+      "p95_frames": 1,
+      "p99_frames": 2
+    }
+  },
+  "method": {
+    "build": "packaged, never the editor",
+    "vsync": false,
+    "scene": "one fixed benchmark scene, same id and seed across builds",
+    "window_s_min": 300,
+    "samples_min": 3000,
+    "sample_density_per_s_min": 10,
+    "percentile": "nearest-rank on ascending sorted samples: index = ceil(p/100 * n) - 1, clamped to [0, n-1]; p is 50, 95 or 99",
+    "comparison": "both the computed percentile and the ceiling are rounded to 2 decimals before comparison",
+    "sample_source": "raw per-frame samples in a CSV file; a histogram or a summary cannot be re-percentiled and is refused"
+  },
+  "budgets": {
+    "memory": "required per platform in the project perf/thresholds.json: {ceiling_mb, source, basis}",
+    "build_size": "required per platform in the project perf/thresholds.json: {ceiling_mb, source, basis}; the declared size is checked against the bytes of the shipping artifact",
+    "load": "required per platform in the project perf/thresholds.json: {ceiling_ms, source, basis}; cold packaged start to first interactive input"
+  },
+  "regression": {
+    "frame_pct": 10,
+    "memory_pct": 15,
+    "baseline": "the last green capture on the same platform and the same hardware class; a different machine is a different measurement"
+  },
+  "golden": {
+    "min_points": 3,
+    "tolerance_max": 0.01,
+    "note": "tolerance is this skill's own bar, chosen so a broken shader or UI fails while driver noise passes; a project may tighten it, never loosen it; resolution is declared per point and checked against the PNG header"
+  },
+  "ci": {
+    "context": "game-quality-gate",
+    "proof": "gh api repos/OWNER/REPO/branches/BRANCH/protection saved to JSON, then passed to the gate with -ProtectionJson"
+  },
+  "source_note": "The frame-relative targets are this skill's own bar, not values quoted from an engine document. No platform memory, build-size or load number is published here: those come from the platform or the client's device matrix and the checker refuses a TODO, an empty source or a missing basis."
+}

@@ -1,0 +1,34 @@
+{
+  "schema": "game-client-2d/frame-budget@1",
+  "build": {
+    "id": "TODO",
+    "commit": "TODO",
+    "platform": "TODO (e.g. windows-x64, web, android-arm64)",
+    "hardware": "TODO (cpu / gpu / ram, as measured)",
+    "packaged": true
+  },
+  "target": {
+    "fps": "TODO (integer, the target from game-quality-gate Phase 1)",
+    "total_ms": "TODO (the total frame budget copied from the owner, not re-invented)",
+    "threshold_source": {
+      "owner": "game-quality-gate",
+      "ref": "TODO (path to the owner's threshold/capture record in this repo)",
+      "note": "frame-time threshold and measurement method are the owner's; this file allocates, it does not set them"
+    },
+    "measurement": {
+      "method": "game-quality-gate Phase 2 capture (packaged build, fixed benchmark scene, vsync off)",
+      "artifact": "TODO (path to the capture artifact for this build id)",
+      "scene": "TODO (the fixed benchmark scene, named)",
+      "capture_window_s": "TODO (integer seconds, the owner's window)"
+    }
+  },
+  "allocation": [
+    { "stage": "update", "ms": "TODO", "measured_ms": "TODO" },
+    { "stage": "physics", "ms": "TODO", "measured_ms": "TODO" },
+    { "stage": "render_submit", "ms": "TODO", "measured_ms": "TODO" },
+    { "stage": "audio", "ms": "TODO", "measured_ms": "TODO" },
+    { "stage": "gc", "ms": "TODO", "measured_ms": "TODO" },
+    { "stage": "other", "ms": "TODO", "measured_ms": "TODO" }
+  ],
+  "notes": ""
+}

@@ -1,0 +1,9 @@
+{
+  "requestedUrl": "http://localhost:4173/orders",
+  "finalUrl": "http://localhost:4173/orders",
+  "audits": {
+    "largest-contentful-paint": { "numericValue": 2100 },
+    "total-blocking-time": { "numericValue": 120 },
+    "cumulative-layout-shift": { "numericValue": 0.04 }
+  }
+}

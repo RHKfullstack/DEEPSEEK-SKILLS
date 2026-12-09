@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <g id="box">
+    <rect x="5.5" y="10.5" width="13" height="9.5" rx="1"/>
+  </g>
+  <g id="lid">
+    <rect x="4.5" y="6.5" width="15" height="4" rx="1"/>
+  </g>
+  <g id="ribbon">
+    <line x1="12" y1="6.5" x2="12" y2="20"/>
+  </g>
+  <g id="bow">
+    <path d="M12 6.5 L10 4 L8 6.5 Z" data-shape="polyline"/>
+    <path d="M12 6.5 L14 4 L16 6.5 Z" data-shape="polyline"/>
+  </g>
+</svg>

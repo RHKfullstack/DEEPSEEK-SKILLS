@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-code-language-policy",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Keep everything inside the code English while user-facing copy lives in locale files, and enforce it with a runnable gate that exits non-zero on non-English text in source. Use whenever writing, reviewing or committing code whose owner speaks another language.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-code-language-policy",
+    "name": "dsh-skill-code-language-policy",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

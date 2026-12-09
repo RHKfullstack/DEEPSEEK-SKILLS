@@ -1,0 +1,12 @@
+{
+  "schema": "game-client-2d/camera@1",
+  "follow": {
+    "deadzone_px": { "x": "TODO", "y": "TODO" },
+    "lookahead": { "max_px": "TODO", "time_ms": "TODO" },
+    "smoothing": { "mode": "exponential", "halflife_ms": "TODO" },
+    "pixel_snap": "TODO (true when atlas.pixel_art is true)"
+  },
+  "bounds": { "mode": "TODO (level_clamp | world_clamp | custom)" },
+  "shake": { "enabled": true, "respects_reduced_motion": true, "max_px": "TODO" },
+  "sort": { "mode": "TODO (y_sort | layer_band | custom)", "tie_break": "TODO (required for y_sort: how two sprites at the same y are ordered)" }
+}

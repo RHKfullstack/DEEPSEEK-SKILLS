@@ -1,0 +1,257 @@
+{
+  "audit": {
+    "repo": "sample-repo",
+    "date": "2026-12-10",
+    "stack": "Laravel 11, redis queue driver",
+    "coverage": {
+      "mode": "repo",
+      "out_of_scope": null,
+      "dispatch_sites": [
+        {
+          "file": "app/Http/Controllers/OrderController.php",
+          "line": 44,
+          "dispatches": "App\\Jobs\\ChargeOrder"
+        },
+        {
+          "file": "app/Http/Controllers/OrderController.php",
+          "line": 61,
+          "dispatches": "App\\Jobs\\SendReceipt"
+        },
+        {
+          "file": "app/Console/Kernel.php",
+          "line": 22,
+          "dispatches": "App\\Jobs\\RebuildIndex"
+        }
+      ]
+    },
+    "connections": [
+      {
+        "name": "redis",
+        "retry_after": 90,
+        "after_commit": true,
+        "redis_queue_loss_risk": false,
+        "evidence": "config/queue.php:41 - retry_after 90, after_commit true, queues:* on db 1 with maxmemory-policy noeviction"
+      },
+      {
+        "name": "redis-long",
+        "retry_after": 1200,
+        "after_commit": true,
+        "redis_queue_loss_risk": false,
+        "evidence": "config/queue.php:58 - retry_after 1200, the only connection a 900s maintenance task may use"
+      }
+    ],
+    "failed_jobs_policy": {
+      "drain": "queue:retry all for a retryable cohort; queue:forget <uuid> for one poison job",
+      "prune_hours": 168,
+      "alert": "failed count > 0 pages #payments-oncall; queue depth > 1000 pages #platform-oncall",
+      "drops_work": false,
+      "evidence": "app/Console/Kernel.php:31 queue:prune-failed --hours=168; app/Console/Kernel.php:34 queue:monitor redis:default --max=1000"
+    },
+    "schedule": {
+      "cron_installed": true,
+      "shared_cache": true,
+      "cache_driver": "redis",
+      "evidence": "deploy/crontab.txt:1 '* * * * * php artisan schedule:run'; config/cache.php:18 default redis"
+    },
+    "redeploy": {
+      "restart_after_deploy": true,
+      "payload_compat_proven": true,
+      "evidence": "deploy/release.sh:31 php artisan queue:restart; post-deploy queue:work --once drained a pre-deploy payload"
+    },
+    "checks": [
+      {
+        "id": "C-DISPATCH",
+        "status": "PASSED",
+        "command": "grep -rn 'dispatch\\|Bus::batch\\|Queue::push' app routes database",
+        "observed": "5 sites; 3 map to the job rows below, 2 are synchronous service calls"
+      },
+      {
+        "id": "C-CONN",
+        "status": "PASSED",
+        "command": "php artisan tinker --execute=\"var_export(config('queue.connections.redis'));\"",
+        "observed": "retry_after 90, after_commit true, queue default"
+      },
+      {
+        "id": "C-AFTER-COMMIT",
+        "status": "PASSED",
+        "command": "grep -n 'DB::transaction' -A4 app/Http/Controllers/OrderController.php",
+        "observed": "both dispatches sit inside DB::transaction; after_commit true covers them"
+      },
+      {
+        "id": "C-RETRY-SHAPE",
+        "status": "PASSED",
+        "command": "php artisan tinker --execute=\"echo config('queue.connections.redis.retry_after');\"",
+        "observed": "90; every job timeout below 90 so no job is double-reserved"
+      },
+      {
+        "id": "C-PERMANENT",
+        "status": "PASSED",
+        "command": "grep -n 'this->fail' app/Jobs/ChargeOrder.php",
+        "observed": "line 41 fails on a 4xx from the gateway instead of burning all three attempts"
+      },
+      {
+        "id": "C-FAILED-DRAIN",
+        "status": "PASSED",
+        "command": "mysql -e 'SELECT COUNT(*), MIN(failed_at) FROM failed_jobs;'",
+        "observed": "0 rows, oldest NULL - nothing is rotting"
+      },
+      {
+        "id": "C-SCHEDULE",
+        "status": "PASSED",
+        "command": "php artisan schedule:list",
+        "observed": "1 task, cron '0 3 * * *', tz Asia/Manila, withoutOverlapping active"
+      },
+      {
+        "id": "C-RESTART",
+        "status": "PASSED",
+        "command": "grep -n 'queue:restart' deploy/release.sh",
+        "observed": "line 31 runs after the release symlink swap"
+      },
+      {
+        "id": "C-PAYLOAD",
+        "status": "PASSED",
+        "command": "dispatch -> stop worker -> deploy -> queue:work --once -> queue:failed",
+        "observed": "pre-deploy payload drained, failed_jobs empty, no __PHP_Incomplete_Class"
+      },
+      {
+        "id": "C-QUEUE-HEALTH",
+        "status": "PASSED",
+        "command": "redis-cli LLEN queues:payments; redis-cli ZCARD queues:payments:delayed; redis-cli ZCARD queues:payments:reserved",
+        "observed": "0 / 0 / 0 at review time"
+      },
+      {
+        "id": "C-REDIS-LOSS",
+        "status": "PASSED",
+        "command": "redis-cli CONFIG GET maxmemory-policy; redis-cli INFO persistence | grep aof_enabled",
+        "observed": "noeviction, aof_enabled:1 - queues are not on the cache database"
+      }
+    ]
+  },
+  "jobs": [
+    {
+      "class": "App\\Jobs\\ChargeOrder",
+      "file": "app/Jobs/ChargeOrder.php",
+      "line": 17,
+      "kind": "job",
+      "queue": "redis:payments",
+      "timeout": 60,
+      "tries": 3,
+      "backoff": [
+        10,
+        60,
+        300
+      ],
+      "side_effect": "money",
+      "idempotency": {
+        "mechanism": "unique_index",
+        "evidence": "payments: UNIQUE KEY payments_order_id_unique (order_id) - migration 2026_01_02_000000_create_payments_table.php:19"
+      },
+      "uniqueness": {
+        "mechanism": "should_be_unique",
+        "lock_seconds": 300
+      },
+      "failure_action": "fail_fast",
+      "failure_handler": true,
+      "owner": "payments-team",
+      "evidence": [
+        {
+          "id": "C-WORKER",
+          "status": "PASSED",
+          "command": "dispatch(42) twice, then queue:work --once between them",
+          "observed": "payments rows for order 42 = 1 after both deliveries"
+        },
+        {
+          "id": "C-IDEMPOTENCY",
+          "status": "PASSED",
+          "command": "dispatchSync(42) twice, then SELECT COUNT(*) FROM payments WHERE order_id = 42",
+          "observed": "1 - the unique index rejected the second insert"
+        },
+        {
+          "id": "C-UNIQUE",
+          "status": "PASSED",
+          "command": "dispatch(42) twice in one request, then read the unique lock key and the row count",
+          "observed": "second dispatch not queued; row count stayed 1"
+        }
+      ]
+    },
+    {
+      "class": "App\\Jobs\\RebuildIndex",
+      "file": "app/Jobs/RebuildIndex.php",
+      "line": 15,
+      "kind": "scheduled-task",
+      "queue": "redis-long:maintenance",
+      "timeout": 900,
+      "tries": 1,
+      "backoff": null,
+      "side_effect": "state_write",
+      "idempotency": {
+        "mechanism": "update_or_create",
+        "evidence": "app/Jobs/RebuildIndex.php:31 upserts by source_id, so a re-run rewrites rather than appends"
+      },
+      "uniqueness": {
+        "mechanism": "without_overlapping",
+        "lock_seconds": 1800
+      },
+      "failure_action": "alert",
+      "failure_handler": true,
+      "owner": "search-team",
+      "evidence": [
+        {
+          "id": "C-WORKER",
+          "status": "PASSED",
+          "command": "php artisan schedule:run on a staging host, then check the index row count",
+          "observed": "one run, index rows unchanged after a forced second run"
+        },
+        {
+          "id": "C-IDEMPOTENCY",
+          "status": "PASSED",
+          "command": "run the task twice back to back, then SELECT COUNT(*) FROM search_documents",
+          "observed": "count identical after the second run"
+        },
+        {
+          "id": "C-UNIQUE",
+          "status": "PASSED",
+          "command": "start the task, run schedule:run again mid-run",
+          "observed": "second run skipped; no overlap lock was released early"
+        }
+      ]
+    },
+    {
+      "class": "App\\Jobs\\SendReceipt",
+      "file": "app/Jobs/SendReceipt.php",
+      "line": 15,
+      "kind": "job",
+      "queue": "redis:default",
+      "timeout": 30,
+      "tries": 1,
+      "backoff": null,
+      "side_effect": "email",
+      "idempotency": {
+        "mechanism": "first_or_create",
+        "evidence": "app/Jobs/SendReceipt.php:24 firstOrCreate on receipts.order_id"
+      },
+      "uniqueness": {
+        "mechanism": "none",
+        "lock_seconds": null
+      },
+      "failure_action": "alert",
+      "failure_handler": true,
+      "owner": "growth-team",
+      "evidence": [
+        {
+          "id": "C-WORKER",
+          "status": "UNAVAILABLE",
+          "command": "php artisan queue:work --once --queue=default --tries=1",
+          "observed": "",
+          "reason": "no worker may be started in this environment; the command is ready for the staging host"
+        },
+        {
+          "id": "C-IDEMPOTENCY",
+          "status": "PASSED",
+          "command": "dispatchSync(42) twice, then SELECT COUNT(*) FROM receipts WHERE order_id = 42",
+          "observed": "1 - firstOrCreate absorbed the duplicate"
+        }
+      ]
+    }
+  ]
+}

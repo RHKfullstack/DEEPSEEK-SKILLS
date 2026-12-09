@@ -1,0 +1,9 @@
+{
+  "name": "fail-08-client-loot-declared-harmless",
+  "expectExit": 1,
+  "expectRule": "A7",
+  "why": "A client-owned loot path is refused by name even when the row declares reward=no: the name is evidence independent of the claim.",
+  "mutate": [
+    { "file": "net/authority.csv", "find": "loot_drop,server,yes", "replace": "loot_drop,client,no" }
+  ]
+}

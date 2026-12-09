@@ -1,0 +1,5 @@
+%% question: Checkout flow?
+%% owner: lead  updated: 2026-12-09
+flowchart LR
+  Client["Client"] -->|"POST /checkout"| API["Checkout API"]
+  API -->|"settle"| Order[("Order")]

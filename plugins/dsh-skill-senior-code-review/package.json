@@ -1,0 +1,30 @@
+{
+  "name": "dsh-skill-senior-code-review",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Use when reviewing or approving a pull request, merge request, patch or local diff, or writing review comments before a change lands. Judge it against a review record whose findings carry file:line, category, severity and a falsifier, and gate that record with a script that refuses an approving verdict over a blocking finding.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "CHECKLIST.md",
+    "templates/",
+    "scripts/"
+  ],
+  "dsh": {
+    "id": "dsh-skill-senior-code-review",
+    "name": "dsh-skill-senior-code-review",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

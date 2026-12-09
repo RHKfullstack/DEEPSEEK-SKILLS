@@ -1,0 +1,6 @@
+/project/src/__gate_probe.ts
+  1:44  error  Empty block statement  no-empty
+
+1 problem (1 error, 0 warnings)
+
+exitCode: 1

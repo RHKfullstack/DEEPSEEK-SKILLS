@@ -1,0 +1,115 @@
+{
+  "schema": "dsh-source-verification/citation-record@1",
+  "record": {
+    "id": "sv-2026-12-10-fc-alias-and-trust-store",
+    "title": "Does the byte-compare recipe in SKILL.md work, and is wizardofodds.com dead?",
+    "generatedAt": "2026-12-10T02:20:00+08:00",
+    "environment": {
+      "os": "Microsoft Windows 11 [10.0.26100.9818]",
+      "shell": "powershell.exe",
+      "shellVersion": "5.1.26100.9818",
+      "pwsh": false,
+      "probedAt": "2026-12-10"
+    }
+  },
+  "claims": [
+    {
+      "id": "C1",
+      "claim": "node on this host is v24.15.0",
+      "kind": "fact",
+      "rung": 1,
+      "source": "local:node",
+      "fetched": "2026-12-10",
+      "cmd": "node --version",
+      "exit": 0,
+      "observed": "v24.15.0",
+      "proves": "this node binary, at this version, runs on this host",
+      "doesNotProve": "that a package installed by this node will run on any other machine",
+      "verdict": "confirmed"
+    },
+    {
+      "id": "C2",
+      "claim": "in PowerShell 'fc' is an alias for Format-Custom, not a byte comparison",
+      "kind": "fact",
+      "rung": 1,
+      "source": "local:powershell-alias",
+      "fetched": "2026-12-10",
+      "cmd": "Get-Alias fc",
+      "exit": 0,
+      "observed": "fc -> Format-Custom",
+      "proves": "the unqualified name fc cannot be used as a file comparer in this shell",
+      "doesNotProve": "that fc.exe, the cmd.exe tool, would refuse the same arguments",
+      "verdict": "confirmed"
+    },
+    {
+      "id": "C3",
+      "claim": "wizardofodds.com answers HTTPS on this host only when certificate verification is disabled, so the URL is not dead",
+      "kind": "fact",
+      "rung": 1,
+      "source": "https://wizardofodds.com/",
+      "fetched": "2026-12-10",
+      "cmd": "curl.exe -sS -o NUL -w \"%{http_code}\" --max-time 12 https://wizardofodds.com/",
+      "exit": 60,
+      "expectedExit": 60,
+      "observed": "000\nschannel: SEC_E_UNTRUSTED_ROOT (0x80090325) - The certificate chain was issued by an authority that is not trusted.\ncurl: (60)",
+      "fetch": {
+        "httpStatus": 0,
+        "curlExit": 60,
+        "tls": "untrusted-root",
+        "error": "SEC_E_UNTRUSTED_ROOT (0x80090325)"
+      },
+      "followUp": {
+        "cmd": "curl.exe -k -sS -o NUL -w \"%{http_code}\" --max-time 15 https://wizardofodds.com/",
+        "insecure": true,
+        "httpStatus": 302,
+        "curlExit": 0
+      },
+      "proves": "the server answered on port 443; the strict probe failed at this host's trust store, not at the network",
+      "doesNotProve": "that a trusted-chain fetch would return the same body the insecure fetch returned",
+      "nextCommand": "import the issuing CA into Cert:\\LocalMachine\\Root, then re-run the strict curl probe",
+      "verdict": "confirmed"
+    },
+    {
+      "id": "C4",
+      "claim": "git diff --no-index --quiet distinguishes two files by exit code without any POSIX shell",
+      "kind": "fact",
+      "rung": 1,
+      "source": "local:git",
+      "fetched": "2026-12-10",
+      "cmd": "git diff --no-index --quiet C:\\Windows\\System32\\kernel32.dll C:\\Windows\\System32\\winver.exe",
+      "exit": 1,
+      "expectedExit": 1,
+      "observed": "no stdout; exit 1 for differing files. The same command on one file twice exits 0.",
+      "proves": "a portable byte-level comparison exists on this host without cmp or a POSIX shell",
+      "doesNotProve": "that the two files differ in content for any reason other than the bytes git compared",
+      "verdict": "confirmed"
+    },
+    {
+      "id": "C5",
+      "claim": "the npm registry documents the dist.shasum and dist.integrity fields this skill relies on",
+      "kind": "fact",
+      "rung": 4,
+      "source": "https://github.com/npm/registry/blob/main/docs/REGISTRY-API.md",
+      "fetched": "2026-12-10",
+      "fetch": {
+        "httpStatus": 200,
+        "curlExit": 0,
+        "tls": "ok"
+      },
+      "proves": "the document exists at that URL today and lists those fields",
+      "doesNotProve": "that a given registry response contains a usable shasum for every package",
+      "verdict": "confirmed"
+    }
+  ],
+  "installs": [
+    {
+      "pkg": "npm:http",
+      "version": "0.0.1-security",
+      "algo": "sha512",
+      "encoding": "base64",
+      "registryHash": "sha512-RnDvP10Ty9FxqOtPZuxtebw1j4L/WiqNMDtuc1YMH1XQm5TgDRaR1G9u8upL6KD1bXHSp9eSXo/ED+8Q7FAr+g==",
+      "localHash": "sha512-RnDvP10Ty9FxqOtPZuxtebw1j4L/WiqNMDtuc1YMH1XQm5TgDRaR1G9u8upL6KD1bXHSp9eSXo/ED+8Q7FAr+g==",
+      "match": true
+    }
+  ]
+}

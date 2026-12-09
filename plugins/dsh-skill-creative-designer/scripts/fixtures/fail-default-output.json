@@ -1,0 +1,121 @@
+{
+  "_help": "Failing fixture: the record a lazy agent produces after skimming the skill. Everything is plausible prose; nothing is decided.",
+  "recordVersion": "1.0",
+  "status": "complete",
+  "blockedReason": null,
+  "stopConditionsHit": [],
+
+  "artifact": {
+    "title": "Autumn promo",
+    "medium": "social",
+    "surfaceForm": "1080 square feed post",
+    "owner": "Acme (fixture)",
+    "date": "2026-12-10"
+  },
+
+  "brief": {
+    "audience": "everyone",
+    "primaryJob": "Promote the autumn promotion and drive engagement across all channels.",
+    "viewerMustNotice": "The autumn promotion with the discount code and the call to action and the brand name and the seasonal message and the new product range and the store address so people can find us easily.",
+    "primaryAction": "click",
+    "successSignal": "engagement",
+    "singlePrimaryJob": true
+  },
+
+  "references": [],
+
+  "system": {
+    "typeScale": [12, 14, 16, 20, 25, 31, 39, 49],
+    "spacingScale": [4, 8, 12, 16, 24, 32, 48, 64, 96],
+    "fonts": [
+      { "role": "display", "family": "Inter", "weights": [400, 600], "licensed": true },
+      { "role": "text", "family": "Inter", "weights": [400], "licensed": true },
+      { "role": "text", "family": "Roboto", "weights": [400], "licensed": true }
+    ],
+    "colour": {
+      "bg": "#FFFFFF",
+      "surface": "#FFFFFF",
+      "surface2": "#F5F5F5",
+      "border": "#E5E5E5",
+      "text": "#000000",
+      "textMuted": "#777777",
+      "accent": "#2563EB",
+      "accentContrast": "#FFFFFF",
+      "accent2": "#F59E0B",
+      "success": "#16A34A",
+      "warning": "#D97706",
+      "danger": "#DC2626"
+    },
+    "contrastPairs": [{ "fg": "text", "bg": "bg", "sizeClass": "body" }],
+    "radiusFamily": [6, 10, 16, 24],
+    "elevationLevels": 4,
+    "motionMs": { "micro": 120, "standard": 200, "enter": 500 },
+    "bgIsPaper": false
+  },
+
+  "concept": {
+    "statement": "A clean modern autumn promo that feels fresh and premium.",
+    "surfaceLanguage": { "choice": "custom", "howApplied": "modern" },
+    "outlineCardDefault": true,
+    "signatureDecision": { "kind": "other", "statement": "bold type", "whereItShows": "the headline" },
+    "rejectedAlternatives": []
+  },
+
+  "constraints": {
+    "basis": "medium-router",
+    "physicalSize": "1080 x 1080",
+    "viewingDistance": "phone",
+    "inputMethod": "touch",
+    "outputFidelity": "screen",
+    "applied": ["1080 square"],
+    "testedAt": []
+  },
+
+  "outputs": [
+    {
+      "id": "post",
+      "medium": "social",
+      "file": "media/missing-post.png",
+      "sourceFile": null,
+      "format": "png",
+      "canvas": { "width": 1080, "height": 1080 },
+      "physical": null,
+      "dpi": null,
+      "printerSpecDpi": null,
+      "printIntent": false,
+      "colourSpace": "sRGB",
+      "platformSpec": null,
+      "typeSizesUsed": [12, 14, 16, 20, 25],
+      "spacingUsed": [8, 12, 16, 24],
+      "radiiUsed": [6],
+      "frame": { "primaryFocalPoint": "the offer", "elements": 7 }
+    }
+  ],
+
+  "critique": {
+    "ranAgainst": "design-record.json",
+    "items": [
+      { "id": "focal-point", "verdict": "pass", "evidence": ["looks clean"], "reason": null },
+      { "id": "thumbnail-legibility", "verdict": "pass", "evidence": ["fine"], "reason": null }
+    ]
+  },
+
+  "handoff": {
+    "exportSettings": "PNG",
+    "colourProfile": "sRGB",
+    "bleedMm": 0,
+    "fontsEmbedded": false,
+    "files": ["media/missing-post.png"],
+    "notes": null
+  },
+
+  "decisions": [
+    {
+      "decision": "Make it pop",
+      "options": ["bold", "minimal"],
+      "chosen": "bold",
+      "why": "it pops",
+      "reversible": true
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "dsh-skill-stack-python",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Python command set for the senior-* evidence gates - venv, pip, uv, pytest, ruff, mypy, coverage with --fail-under, pip-audit - plus a required evidence sheet and a gate script that refuses a row claiming a run with no exit code, no quoted output, or no log behind it. Use when the target is a Python project or script.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates",
+    "tests"
+  ],
+  "dsh": {
+    "id": "dsh-skill-stack-python",
+    "name": "dsh-skill-stack-python",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

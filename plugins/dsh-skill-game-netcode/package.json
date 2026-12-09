@@ -1,0 +1,30 @@
+{
+  "name": "dsh-skill-game-netcode",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Gates networked game code on a machine-checked per-system authority table (owner, reconciliation, tolerance, code evidence) plus the tick, snapshot, interpolation and lag-compensation numbers and a recorded 150 ms drill. Use when adding multiplayer to a game, when players report rubber-banding or \"I hit them and it did not register\", or when the client is trusted with damage, position, loot or currency.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates",
+    "fixtures"
+  ],
+  "dsh": {
+    "id": "dsh-skill-game-netcode",
+    "name": "dsh-skill-game-netcode",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

@@ -1,0 +1,194 @@
+{
+  "schema": "dsh-senior-test-adequacy/mutation-report@1",
+  "generated_at": "2026-12-09T17:52:35.048Z",
+  "module": "src/calc.mjs",
+  "module_abs": "C:\\Users\\admin\\.dsh\\plugins\\dsh-skill-senior-test-adequacy\\fixtures\\report-pass\\src\\calc.mjs",
+  "module_sha256_before": "30bb6fbefd7c5958862de04581ba64f4d68353f0af7f395f2d9d4487dddc7007",
+  "module_sha256_after": "30bb6fbefd7c5958862de04581ba64f4d68353f0af7f395f2d9d4487dddc7007",
+  "test_command": "node --test",
+  "cwd": "C:\\Users\\admin\\.dsh\\plugins\\dsh-skill-senior-test-adequacy\\fixtures\\report-pass",
+  "operators": [
+    "relational",
+    "equality",
+    "boolean"
+  ],
+  "baseline": {
+    "repeats": 2,
+    "runs": [
+      {
+        "exit": 0,
+        "duration_ms": 144,
+        "timed_out": false,
+        "output_tail": "ℹ pass 17\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 83.5137"
+      },
+      {
+        "exit": 0,
+        "duration_ms": 133,
+        "timed_out": false,
+        "output_tail": "ℹ pass 17\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 78.4878"
+      }
+    ],
+    "green": true,
+    "flaky": false
+  },
+  "candidates": {
+    "found": 11,
+    "tested": 11,
+    "truncated": 0,
+    "skipped_lines": 18,
+    "total_lines": 32
+  },
+  "mutants": [
+    {
+      "id": 1,
+      "line": 6,
+      "operator": "relational",
+      "original_line": "if (age >= 18) return \"adult\";",
+      "mutated_line": "if (age > 18) return \"adult\";",
+      "original": ">=",
+      "mutated": ">",
+      "exit": 1,
+      "status": "killed",
+      "duration_ms": 133,
+      "output_tail": "    code: 'ERR_ASSERTION',\n    actual: 'minor',\n    expected: 'adult',\n    operator: 'strictEqual',\n    diff: 'simple'\n  }"
+    },
+    {
+      "id": 2,
+      "line": 11,
+      "operator": "relational",
+      "original_line": "if (score > 90) return \"A\";",
+      "mutated_line": "if (score >= 90) return \"A\";",
+      "original": ">",
+      "mutated": ">=",
+      "exit": 1,
+      "status": "killed",
+      "duration_ms": 136,
+      "output_tail": "    code: 'ERR_ASSERTION',\n    actual: 'A',\n    expected: 'B',\n    operator: 'strictEqual',\n    diff: 'simple'\n  }"
+    },
+    {
+      "id": 3,
+      "line": 12,
+      "operator": "relational",
+      "original_line": "if (score > 80) return \"B\";",
+      "mutated_line": "if (score >= 80) return \"B\";",
+      "original": ">",
+      "mutated": ">=",
+      "exit": 1,
+      "status": "killed",
+      "duration_ms": 132,
+      "output_tail": "    code: 'ERR_ASSERTION',\n    actual: 'B',\n    expected: 'C',\n    operator: 'strictEqual',\n    diff: 'simple'\n  }"
+    },
+    {
+      "id": 4,
+      "line": 17,
+      "operator": "relational",
+      "original_line": "if (total > 100 && isMember) return 10;",
+      "mutated_line": "if (total >= 100 && isMember) return 10;",
+      "original": ">",
+      "mutated": ">=",
+      "exit": 1,
+      "status": "killed",
+      "duration_ms": 130,
+      "output_tail": "    code: 'ERR_ASSERTION',\n    actual: 10,\n    expected: 5,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }"
+    },
+    {
+      "id": 5,
+      "line": 17,
+      "operator": "boolean",
+      "original_line": "if (total > 100 && isMember) return 10;",
+      "mutated_line": "if (total > 100 || isMember) return 10;",
+      "original": "&&",
+      "mutated": "||",
+      "exit": 1,
+      "status": "killed",
+      "duration_ms": 132,
+      "output_tail": "    code: 'ERR_ASSERTION',\n    actual: 10,\n    expected: 5,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }"
+    },
+    {
+      "id": 6,
+      "line": 18,
+      "operator": "relational",
+      "original_line": "if (total > 100 || isMember) return 5;",
+      "mutated_line": "if (total >= 100 || isMember) return 5;",
+      "original": ">",
+      "mutated": ">=",
+      "exit": 1,
+      "status": "killed",
+      "duration_ms": 132,
+      "output_tail": "    code: 'ERR_ASSERTION',\n    actual: 5,\n    expected: 0,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }"
+    },
+    {
+      "id": 7,
+      "line": 18,
+      "operator": "boolean",
+      "original_line": "if (total > 100 || isMember) return 5;",
+      "mutated_line": "if (total > 100 && isMember) return 5;",
+      "original": "||",
+      "mutated": "&&",
+      "exit": 1,
+      "status": "killed",
+      "duration_ms": 139,
+      "output_tail": "    code: 'ERR_ASSERTION',\n    actual: 0,\n    expected: 5,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }"
+    },
+    {
+      "id": 8,
+      "line": 23,
+      "operator": "equality",
+      "original_line": "if (role === \"admin\") return \"full\";",
+      "mutated_line": "if (role !== \"admin\") return \"full\";",
+      "original": "===",
+      "mutated": "!==",
+      "exit": 1,
+      "status": "killed",
+      "duration_ms": 133,
+      "output_tail": "    code: 'ERR_ASSERTION',\n    actual: 'full',\n    expected: 'none',\n    operator: 'strictEqual',\n    diff: 'simple'\n  }"
+    },
+    {
+      "id": 9,
+      "line": 24,
+      "operator": "equality",
+      "original_line": "if (role === \"guest\") return \"limited\";",
+      "mutated_line": "if (role !== \"guest\") return \"limited\";",
+      "original": "===",
+      "mutated": "!==",
+      "exit": 1,
+      "status": "killed",
+      "duration_ms": 138,
+      "output_tail": "    code: 'ERR_ASSERTION',\n    actual: 'limited',\n    expected: 'none',\n    operator: 'strictEqual',\n    diff: 'simple'\n  }"
+    },
+    {
+      "id": 10,
+      "line": 29,
+      "operator": "equality",
+      "original_line": "if (enabled === true) return 1;",
+      "mutated_line": "if (enabled !== true) return 1;",
+      "original": "===",
+      "mutated": "!==",
+      "exit": 1,
+      "status": "killed",
+      "duration_ms": 132,
+      "output_tail": "    code: 'ERR_ASSERTION',\n    actual: 1,\n    expected: 0,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }"
+    },
+    {
+      "id": 11,
+      "line": 29,
+      "operator": "boolean",
+      "original_line": "if (enabled === true) return 1;",
+      "mutated_line": "if (enabled === false) return 1;",
+      "original": "true",
+      "mutated": "false",
+      "exit": 1,
+      "status": "killed",
+      "duration_ms": 134,
+      "output_tail": "    code: 'ERR_ASSERTION',\n    actual: 1,\n    expected: 0,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }"
+    }
+  ],
+  "totals": {
+    "total": 11,
+    "killed": 11,
+    "survived": 0,
+    "score": 100
+  },
+  "survivors": [],
+  "result": "ALL_KILLED"
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "game-client-2d/atlas@1",
+  "pixel_art": true,
+  "internal": { "width": 300, "height": 180 },
+  "target": { "width": 1920, "height": 1080, "name": "1080p desktop" },
+  "scale": { "mode": "integer", "factor": 6 },
+  "material_breaks": 1,
+  "pages": [
+    { "id": "hero", "size": [1024, 1024], "material": "sprites/opaque" },
+    { "id": "world", "size": [1024, 1024], "material": "world/opaque" },
+    { "id": "fx", "size": [512, 512], "material": "sprites/alpha" }
+  ],
+  "regions": [
+    { "name": "hero_idle_00", "page": "hero", "x": 0, "y": 0, "w": 16, "h": 32 },
+    { "name": "hero_run_00", "page": "hero", "x": 16, "y": 0, "w": 16, "h": 32 },
+    { "name": "hero_jump_00", "page": "hero", "x": 32, "y": 0, "w": 16, "h": 32 },
+    { "name": "hero_fall_00", "page": "hero", "x": 48, "y": 0, "w": 16, "h": 32 },
+    { "name": "hero_land_00", "page": "hero", "x": 64, "y": 0, "w": 16, "h": 32 },
+    { "name": "hero_hurt_00", "page": "hero", "x": 80, "y": 0, "w": 16, "h": 32 },
+    { "name": "hero_die_00", "page": "hero", "x": 96, "y": 0, "w": 16, "h": 32 },
+    { "name": "hero_attack_00", "page": "hero", "x": 112, "y": 0, "w": 32, "h": 32 },
+    { "name": "hero_run_01", "page": "hero", "x": 8, "y": 8, "w": 16, "h": 32 },
+    { "name": "tile_ground_00", "page": "world", "x": 0, "y": 0, "w": 16, "h": 16 },
+    { "name": "tile_ground_01", "page": "world", "x": 16, "y": 0, "w": 16, "h": 16 },
+    { "name": "fx_dust_00", "page": "fx", "x": 0, "y": 0, "w": 8, "h": 8 },
+    { "name": "fx_dust_01", "page": "fx", "x": 8, "y": 0, "w": 8, "h": 8 }
+  ]
+}

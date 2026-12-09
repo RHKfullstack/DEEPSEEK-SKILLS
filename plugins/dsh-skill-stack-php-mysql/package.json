@@ -1,0 +1,35 @@
+{
+  "name": "dsh-skill-stack-php-mysql",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Own the Laravel/PHP + MySQL + Redis + Windows command set, and gate the evidence for it: scripts/check-command-evidence.ps1 refuses a COMMAND-EVIDENCE row that claims a run with no exit code or output, names a shell this host does not have, chains two commands into one exit code, or omits one of the twelve required command ids.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./SKILL.md": "./SKILL.md",
+    "./scripts/check-command-evidence.ps1": "./scripts/check-command-evidence.ps1",
+    "./scripts/probe-stack-tools.ps1": "./scripts/probe-stack-tools.ps1",
+    "./scripts/required-commands.json": "./scripts/required-commands.json",
+    "./templates/COMMAND-EVIDENCE.template.md": "./templates/COMMAND-EVIDENCE.template.md"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates",
+    "fixtures"
+  ],
+  "dsh": {
+    "id": "dsh-skill-stack-php-mysql",
+    "name": "dsh-skill-stack-php-mysql",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

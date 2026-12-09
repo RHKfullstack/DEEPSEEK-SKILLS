@@ -1,0 +1,77 @@
+{
+  "schema": "casino-rng-statistics/1",
+  "generated_by": "stream_stats.py",
+  "stream": {
+    "path": "scripts\\fixtures\\stream-good.txt",
+    "sha256": "af3f7ebe039f1f362672ff00b8f5ad3c7fb2d5a3c7c3b50880948d3d72a5d683",
+    "n_words": 30000,
+    "range": 100,
+    "alpha": 0.01,
+    "alpha_basis": "gate proof fixture: alpha 0.01 and n 30000 chosen to exercise the pass and fail paths; this is not a lab instrument"
+  },
+  "analysis": {
+    "predeclared": true,
+    "runs": 1,
+    "retests": 0
+  },
+  "tests": [
+    {
+      "name": "chi_square_uniform",
+      "family": "chi2",
+      "n": 30000,
+      "statistic": 96.79333333333334,
+      "df": 99,
+      "p_value": 0.543998468366,
+      "verdict": "pass"
+    },
+    {
+      "name": "runs",
+      "family": "normal",
+      "n": 30000,
+      "statistic": -1.096921835322032,
+      "df": null,
+      "p_value": 0.272675562675,
+      "verdict": "pass"
+    },
+    {
+      "name": "serial_correlation",
+      "family": "normal",
+      "n": 29999,
+      "statistic": 0.6299883954543705,
+      "df": null,
+      "p_value": 0.528702176718,
+      "verdict": "pass"
+    },
+    {
+      "name": "poker",
+      "family": "chi2",
+      "n": 240000,
+      "statistic": 19.51373333335505,
+      "df": 15,
+      "p_value": 0.191390273163,
+      "verdict": "pass"
+    },
+    {
+      "name": "gap",
+      "family": "chi2",
+      "n": 15112,
+      "statistic": 14.532552373017085,
+      "df": 15,
+      "p_value": 0.485581841448,
+      "verdict": "pass"
+    },
+    {
+      "name": "monobit",
+      "family": "normal",
+      "n": 960000,
+      "statistic": -0.3980420832022664,
+      "df": null,
+      "p_value": 0.690599165289,
+      "verdict": "pass"
+    }
+  ],
+  "entropy": {
+    "shannon_bits_per_byte": 7.99854
+  },
+  "verdict": "pass"
+}

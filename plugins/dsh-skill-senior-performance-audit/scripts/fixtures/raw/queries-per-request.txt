@@ -1,0 +1,5 @@
+request_id=7a1c  spans=63  sql=61  top: line_items by order_id (x50)
+request_id=7a1d  spans=64  sql=61  top: line_items by order_id (x50)
+request_id=7a1e  spans=18  sql=3   top: orders by tenant (x1), line_items by order_id IN (x1), customers (x1)
+request_id=7a1f  spans=19  sql=3   top: orders by tenant (x1), line_items by order_id IN (x1), customers (x1)
+mean after change: sql=3

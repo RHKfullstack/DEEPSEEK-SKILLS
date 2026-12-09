@@ -1,0 +1,13 @@
+{
+  "name": "fail-04-todo-tolerance",
+  "expectExit": 1,
+  "expectRule": "A9",
+  "why": "A TODO tolerance on a predicted system must be refused, not read as a number.",
+  "mutate": [
+    {
+      "file": "net/authority.csv",
+      "find": "movement,predicted,no,rollback,120",
+      "replace": "movement,predicted,no,rollback,TODO"
+    }
+  ]
+}

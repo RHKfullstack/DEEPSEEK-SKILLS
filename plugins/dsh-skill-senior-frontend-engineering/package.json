@@ -1,0 +1,30 @@
+{
+  "name": "dsh-skill-senior-frontend-engineering",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Review or ship a React/SPA/Vite frontend change with a runnable evidence gate that checks state ownership, four async states, effect dependencies, keys, axe artifacts, forms, and a measured bundle budget.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates",
+    "fixtures"
+  ],
+  "dsh": {
+    "id": "dsh-skill-senior-frontend-engineering",
+    "name": "dsh-skill-senior-frontend-engineering",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

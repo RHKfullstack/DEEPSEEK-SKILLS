@@ -1,0 +1,10 @@
+{
+  "name": "stack-route-fixture-project",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Minimal project fixture for the stack-route gate: one manifest, one test the node runner collects.",
+  "scripts": {
+    "test": "node --test"
+  }
+}

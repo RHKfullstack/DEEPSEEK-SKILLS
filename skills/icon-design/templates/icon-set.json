@@ -1,0 +1,35 @@
+{
+  "_readme": "This template FAILS scripts/check-icon-set.mjs by design: every TODO is a decision someone must make. Replace each one, then delete this line. Bounds the checker enforces: grid.size 16-64, liveInset 0.5..size/4, snap one of 0.25/0.5/1, tolerance 0-0.5, coverageRatio 1.1-2.5.",
+  "schema": "icon-set/1",
+  "name": "TODO",
+  "grid": {
+    "size": 24,
+    "liveInset": 2,
+    "snap": 0.5
+  },
+  "stroke": {
+    "width": "TODO",
+    "monoWidth": "TODO",
+    "tolerance": "TODO",
+    "linecap": "round",
+    "linejoin": "round"
+  },
+  "radius": {
+    "values": ["TODO"]
+  },
+  "treatments": ["outline", "solid", "duotone", "mono"],
+  "sizes": [16, 24],
+  "render": {
+    "coverageRatio": "TODO"
+  },
+  "icons": [
+    {
+      "name": "TODO",
+      "parts": ["TODO"],
+      "animates": false,
+      "provenance": {
+        "kind": "drawn-here"
+      }
+    }
+  ]
+}

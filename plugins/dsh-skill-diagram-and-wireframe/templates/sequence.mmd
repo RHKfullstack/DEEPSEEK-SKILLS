@@ -1,0 +1,12 @@
+%% question: <copy the `question` line from diagram-set.json verbatim — the gate compares them>
+%% settles: <what decision changes once this is answered>
+%% owner: <name>  updated: YYYY-MM-DD
+sequenceDiagram
+  autonumber
+  participant Client
+  participant API
+  participant Provider
+  Client->>API: POST /checkout
+  API->>Provider: authorise
+  Provider-->>API: approved or declined
+  API-->>Client: 201 with the order id

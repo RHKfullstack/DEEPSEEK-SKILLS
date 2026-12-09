@@ -1,0 +1,33 @@
+{
+  "name": "dsh-skill-diagram-and-wireframe",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Use when explaining how something works, agreeing a flow before building it, drawing a wireframe before UI code, or when a plan needs a picture instead of a paragraph. Produces one-question text diagrams committed in the repo, plus a Class B gate that refuses a diagram with no stated question, an unlabelled arrow, more than nine nodes, a wireframe missing its empty/loading/error states, or a skipped render with no recorded reason.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "scripts": {
+    "check:diagrams": "node scripts/check-diagrams.mjs",
+    "selftest": "node scripts/selftest.mjs"
+  },
+  "dsh": {
+    "id": "dsh-skill-diagram-and-wireframe",
+    "name": "dsh-skill-diagram-and-wireframe",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

@@ -1,0 +1,3 @@
+Ayuhon nako ang login page
+
+Ang button walay label kung offline.

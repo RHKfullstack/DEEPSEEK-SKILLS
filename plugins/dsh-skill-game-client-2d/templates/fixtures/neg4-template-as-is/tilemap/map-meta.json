@@ -1,0 +1,37 @@
+{
+  "schema": "game-client-2d/tilemap@1",
+  "tile": {
+    "size": ["TODO", "TODO"],
+    "origin": "top_left",
+    "map_origin_px": ["TODO", "TODO"]
+  },
+  "layers": [
+    { "name": "TODO", "kind": "visual" },
+    { "name": "TODO", "kind": "collision" }
+  ],
+  "collision": {
+    "source": "TODO (tile_properties | separate_layer | shapes_only)",
+    "layer": "TODO (the layer name that carries collision)",
+    "derived_from": "TODO (what the collision geometry is read from, never a visual layer)"
+  },
+  "shapes": {
+    "TODO (entity class)": "TODO (aabb | capsule | circle | polygon)"
+  },
+  "streaming": {
+    "chunk_tiles": ["TODO", "TODO"],
+    "load_radius": "TODO (integer >= 1)",
+    "unload_radius": "TODO (integer > load_radius; hysteresis, no thrash)",
+    "chunks_resident": "TODO ((2*load_radius+1)^2, computed)",
+    "mem_kb_per_chunk": "TODO",
+    "mem_ceiling_kb": "TODO (the ceiling from the owner, not a local guess)",
+    "ceiling_source": {
+      "owner": "game-quality-gate",
+      "ref": "TODO (path to the owner's memory ceiling / capture record)"
+    }
+  },
+  "tile_properties": {
+    "one_way": ["TODO (tile property names; [] when the game has none)"],
+    "slope": ["TODO"],
+    "ladder": ["TODO"]
+  }
+}

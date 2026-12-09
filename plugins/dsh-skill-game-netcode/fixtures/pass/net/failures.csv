@@ -1,0 +1,8 @@
+failure,response,code_path,notes
+packet_loss,unreliable state plus snapshot interpolation hides the gap,src/net/snapshots.ts:11,state channel is unreliable by design
+high_latency,unacknowledged input is replayed after the bounded rewind,src/net/prediction.ts:9,corrections blend below the snap threshold
+desync,server state wins and the divergence is logged with both snapshots,src/net/session.ts:11,both snapshots are written to the desync log
+disconnect_mid_trade,uncommitted trade is discarded and the session token expires,src/net/trade.ts:3,the commit itself belongs to game-backend
+reconnect,session token restores the character and resyncs from the last acknowledged tick,src/net/session.ts:4,no fresh character is created
+tick_overrun,cosmetic updates are dropped first and gameplay state is never skipped,src/net/tick.ts:5,budget per tick is measured
+clock_skew,server timestamp overrides the client estimate for every gameplay decision,src/net/clock.ts:3,client clock is display only

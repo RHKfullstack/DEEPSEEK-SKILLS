@@ -1,0 +1,21 @@
+python.exe : Found 8 known vulnerabilities in 1 package
+At line:6 char:1
++ & $py -B -m pip_audit 2>&1 | Tee-Object -FilePath "$ev\logs\pip-audit ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Found 8 known v...es in 1 package:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Name Version ID              Fix Versions
+---- ------- --------------- ------------
+pip  26.0.1  PYSEC-2026-2875 26.1
+pip  26.0.1  PYSEC-2026-2876 26.1
+pip  26.0.1  PYSEC-2026-196  26.1.2
+pip  26.0.1  PYSEC-2026-196  26.1.2
+pip  26.0.1  PYSEC-2026-2875 26.1
+pip  26.0.1  PYSEC-2026-2876 26.1
+pip  26.0.1  PYSEC-2026-3721 26.2
+pip  26.0.1  PYSEC-2026-3721 26.2.0
+
+Name       Skip Reason
+---------- -------------------------------------------------------------------------
+proj-probe Dependency not found on PyPI and could not be audited: proj-probe (0.1.0)

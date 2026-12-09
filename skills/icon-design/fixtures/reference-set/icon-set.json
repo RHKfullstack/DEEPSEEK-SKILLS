@@ -1,0 +1,87 @@
+{
+  "schema": "icon-set/1",
+  "name": "reference-set",
+  "kind": "reference-fixture",
+  "_note": "Calibration fixture for the icon-design gate. Not a starter library: do not copy this art into a product.",
+  "grid": {
+    "size": 24,
+    "liveInset": 2,
+    "snap": 0.5
+  },
+  "stroke": {
+    "width": 1.5,
+    "monoWidth": 2,
+    "tolerance": 0.25,
+    "linecap": "round",
+    "linejoin": "round"
+  },
+  "radius": {
+    "values": [
+      1,
+      2
+    ]
+  },
+  "treatments": [
+    "outline",
+    "solid",
+    "duotone",
+    "mono"
+  ],
+  "sizes": [
+    16,
+    24
+  ],
+  "render": {
+    "coverageRatio": 1.8
+  },
+  "icons": [
+    {
+      "name": "gift",
+      "parts": [
+        "box",
+        "lid",
+        "ribbon",
+        "bow"
+      ],
+      "animates": true,
+      "provenance": {
+        "kind": "drawn-here"
+      }
+    },
+    {
+      "name": "search",
+      "parts": [
+        "ring",
+        "handle"
+      ],
+      "animates": true,
+      "provenance": {
+        "kind": "drawn-here"
+      }
+    },
+    {
+      "name": "heart",
+      "parts": [
+        "heart",
+        "glint"
+      ],
+      "animates": true,
+      "provenance": {
+        "kind": "drawn-here"
+      }
+    },
+    {
+      "name": "rocket",
+      "parts": [
+        "body",
+        "window",
+        "fins",
+        "flame"
+      ],
+      "animates": true,
+      "provenance": {
+        "kind": "drawn-here"
+      }
+    }
+  ]
+}

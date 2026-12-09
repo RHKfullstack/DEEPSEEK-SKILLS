@@ -1,0 +1,33 @@
+{
+  "name": "dsh-skill-project-quality-chain",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Use whenever about to say done, finished, complete, shipped, pushed, merged, deployed, or \"human na\", and whenever the user asks whether something is ready. Turns the completion claim into a machine-checked artifact - claim, evidence rows with the real command and observed output, audit verdict, and the not-verified list - with a gate that exits 1 when a row has no command or the verdict contradicts the evidence.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates",
+    "tests"
+  ],
+  "scripts": {
+    "test": "node ./tests/run-gate.mjs"
+  },
+  "dsh": {
+    "id": "dsh-skill-project-quality-chain",
+    "name": "dsh-skill-project-quality-chain",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

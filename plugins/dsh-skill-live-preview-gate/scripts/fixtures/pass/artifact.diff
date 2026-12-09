@@ -1,0 +1,26 @@
+diff --git a/src/pages/Invoices.tsx b/src/pages/Invoices.tsx
+index 1111111..2222222 100644
+--- a/src/pages/Invoices.tsx
++++ b/src/pages/Invoices.tsx
+@@ -10,6 +10,12 @@ export function Invoices() {
+   const [rows, setRows] = useState<Invoice[]>([]);
++  const [status, setStatus] = useState<Status>("all");
++  const visible = rows.filter((row) =>
++    status === "all" ? true : row.status === status,
++  );
+   return (
+-    <Table rows={rows} />
++    <StatusFilter value={status} onChange={setStatus} />
++    <Table rows={visible} />
+   );
+ }
+diff --git a/src/api/invoices.ts b/src/api/invoices.ts
+index 3333333..4444444 100644
+--- a/src/api/invoices.ts
++++ b/src/api/invoices.ts
+@@ -1,4 +1,5 @@
+ export async function listInvoices() {
++  // status filtering happens client-side; the endpoint is unchanged
+   const res = await fetch("/api/invoices");
+   return res.json();
+ }

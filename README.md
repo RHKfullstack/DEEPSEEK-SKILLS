@@ -120,7 +120,7 @@ The repository root is itself a bundle (`package.json` â†’ `dsh.bundle.patc
 - the eleven `senior-*` audits â€” with the senior policy section
 - the thirty-four folder skills under `skills/`
 
-48 skills in one install. The harness plugin injects four policy sections (`skills-policy` at 150, `handoff-policy` at 165, `organizer-policy` at 170, `scale-policy` before the Agent Teams section) and the senior plugin injects its own senior-engineering policy at 160 â€” five sections in total across the two plugins. No sub-package paths, no second install.
+50 skills in one install. The harness plugin injects four policy sections (`skills-policy` at 150, `handoff-policy` at 165, `organizer-policy` at 170, `scale-policy` before the Agent Teams section) and the senior plugin injects its own senior-engineering policy at 160 â€” five sections in total across the two plugins. No sub-package paths, no second install.
 
 > **Fixed in 1.1.0.** Earlier commits failed with *"This package declares no bundle, so it cannot be managed as a plugin"* â€” the root had no `package.json`, so the installer had nothing to mount.
 

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: renderer
+spec:
+  containers:
+    - name: renderer
+      image: registry.internal/renderer:2.1.0
+      volumeMounts:
+        - name: hostrun
+          mountPath: /host
+  volumes:
+    - name: hostrun
+      hostPath:
+        path: /var/run

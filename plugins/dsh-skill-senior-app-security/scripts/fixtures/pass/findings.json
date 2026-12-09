@@ -1,0 +1,182 @@
+{
+  "schema": "appsec-findings/1",
+  "generated_at": "2026-12-10T02:00:00Z",
+  "target": {
+    "name": "orders-app (fixture)",
+    "stack": "laravel-react"
+  },
+  "scan": {
+    "tool": "scan-app-security.ps1",
+    "candidate_count": 0,
+    "checks_run": [
+      "AS-RTE-01", "AS-RTE-02", "AS-RTE-03", "AS-MAS-01", "AS-MAS-02",
+      "AS-VAL-01", "AS-XSS-01", "AS-XSS-02", "AS-XSS-03", "AS-CSP-01",
+      "AS-FRAME-01", "AS-CSRF-01", "AS-CORS-01", "AS-ENV-01", "AS-DBG-01",
+      "AS-SESS-01", "AS-HASH-01", "AS-REGN-01", "AS-SQL-01", "AS-UPL-01",
+      "AS-SSRF-01", "AS-THROT-01", "AS-AUDIT-01", "AS-AUDIT-02",
+      "AS-GATE-01", "AS-SECRET-01", "AS-LOG-01"
+    ],
+    "skipped": ["AS-ENV-01", "AS-DBG-01"]
+  },
+  "config": {
+    "hashing": {
+      "driver": "argon2id",
+      "source": "config/hashing.php:4"
+    },
+    "session": {
+      "secure": true,
+      "http_only": true,
+      "same_site": "lax",
+      "source": "config/session.php:6"
+    },
+    "app_debug": {
+      "production_value": false,
+      "source": "host: php artisan about"
+    },
+    "csp": {
+      "present": true,
+      "policy": "default-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'",
+      "source": "app/Http/Middleware/SecurityHeaders.php:12"
+    },
+    "csrf": {
+      "exceptions": [],
+      "source": "app/Http/Middleware/VerifyCsrfToken.php:9"
+    },
+    "cors": {
+      "allowed_origins": ["https://app.example.com"],
+      "supports_credentials": true,
+      "source": "config/cors.php:5"
+    },
+    "tokens": {
+      "waiver": "session authentication only; no API token is minted anywhere in app/",
+      "command": "grep -rn \"createToken\" app/"
+    },
+    "throttle": {
+      "login": "5 per minute per email+ip",
+      "enabled": true,
+      "source": "app/Providers/RouteServiceProvider.php:13"
+    },
+    "audit": {
+      "table": "admin_actions",
+      "append_only": true,
+      "source": "database/migrations/2026_01_01_000000_create_admin_actions_table.php:11"
+    }
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "uri": "/login",
+      "middleware": "web, throttle:login",
+      "public": true,
+      "public_reason": "credential endpoint; authentication is its purpose and it carries a login throttle",
+      "authz": "n/a: public credential endpoint",
+      "scoping": "n/a: no model parameter"
+    },
+    {
+      "method": "GET",
+      "uri": "/orders",
+      "middleware": "auth",
+      "public": false,
+      "authz": "tenant scope on the listing query - app/Http/Controllers/OrderController.php:14",
+      "scoping": "n/a: no model parameter"
+    },
+    {
+      "method": "POST",
+      "uri": "/orders",
+      "middleware": "auth",
+      "public": false,
+      "authz": "OrderPolicy@create - app/Http/Controllers/OrderController.php:23",
+      "scoping": "n/a: no model parameter"
+    },
+    {
+      "method": "GET",
+      "uri": "/orders/{order}",
+      "middleware": "auth",
+      "public": false,
+      "authz": "OrderPolicy@view - app/Http/Controllers/OrderController.php:31",
+      "scoping": "route model binding resolved under the policy - app/Http/Controllers/OrderController.php:31"
+    },
+    {
+      "method": "POST",
+      "uri": "/orders/{order}/upload",
+      "middleware": "auth",
+      "public": false,
+      "authz": "OrderPolicy@update - app/Http/Controllers/OrderController.php:38",
+      "scoping": "route model binding resolved under the policy - app/Http/Controllers/OrderController.php:38"
+    }
+  ],
+  "findings": [],
+  "candidates": [],
+  "claims": [
+    {
+      "check": "AS-RTE-01",
+      "assert": "no-open",
+      "evidence": "scan-app-security.ps1 -Root .: 0 AS-RTE-01 candidates; each parameter route authorizes at OrderController.php:31 and :38"
+    },
+    {
+      "check": "AS-RTE-02",
+      "assert": "no-open",
+      "evidence": "scan-app-security.ps1 -Root .: 0 AS-RTE-02 candidates; the only index scopes by tenant_id at OrderController.php:14"
+    },
+    {
+      "check": "AS-MAS-01",
+      "assert": "no-open",
+      "evidence": "scan-app-security.ps1 -Root .: 0 AS-MAS-01 candidates; both models declare $fillable, no $guarded = [] in app/"
+    },
+    {
+      "check": "AS-XSS-01",
+      "assert": "no-open",
+      "evidence": "scan-app-security.ps1 -Root .: 0 AS-XSS-01 candidates; resources/views/orders/show.blade.php uses escaped output only"
+    },
+    {
+      "check": "AS-XSS-02",
+      "assert": "no-open",
+      "evidence": "scan-app-security.ps1 -Root .: 0 AS-XSS-02 candidates; resources/js/orders.js sets textContent, no HTML sink"
+    },
+    {
+      "check": "AS-CSRF-01",
+      "assert": "no-open",
+      "evidence": "scan-app-security.ps1 -Root .: 0 AS-CSRF-01 candidates; VerifyCsrfToken.php:9 has an empty exception list"
+    },
+    {
+      "check": "AS-CORS-01",
+      "assert": "no-open",
+      "evidence": "scan-app-security.ps1 -Root .: 0 AS-CORS-01 candidates; config/cors.php:5 is a one-origin allowlist"
+    },
+    {
+      "check": "AS-ENV-01",
+      "assert": "no-open",
+      "evidence": "scan-app-security.ps1 -Root .: AS-ENV-01 skipped, no .env in the tree; .gitignore ignores .env and .env.*"
+    },
+    {
+      "check": "AS-DBG-01",
+      "assert": "no-open",
+      "evidence": "scan-app-security.ps1 -Root .: AS-DBG-01 skipped, no .env; deployed APP_DEBUG read false from php artisan about"
+    },
+    {
+      "check": "AS-SQL-01",
+      "assert": "no-open",
+      "evidence": "scan-app-security.ps1 -Root .: 0 AS-SQL-01 candidates; no DB::raw/whereRaw/DB::select in app/"
+    },
+    {
+      "check": "AS-THROT-01",
+      "assert": "no-open",
+      "evidence": "scan-app-security.ps1 -Root .: 0 AS-THROT-01 candidates; the login route carries throttle:login at routes/web.php:9"
+    },
+    {
+      "check": "AS-AUDIT-02",
+      "assert": "no-open",
+      "evidence": "scan-app-security.ps1 -Root .: 0 AS-AUDIT-02 candidates; admin_actions migration and AuditLog model exist"
+    },
+    {
+      "check": "AS-SECRET-01",
+      "assert": "no-open",
+      "evidence": "scan-app-security.ps1 -Root .: 0 AS-SECRET-01 candidates; no literal secret in config/ or app/"
+    },
+    {
+      "check": "AS-HASH-01",
+      "assert": "no-open",
+      "evidence": "scan-app-security.ps1 -Root .: 0 AS-HASH-01 candidates; hashing driver is argon2id at config/hashing.php:4"
+    }
+  ]
+}

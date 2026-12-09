@@ -1,0 +1,25 @@
+{
+  "schema": "casino-rng-vectors/1",
+  "algorithm": "hmac_sha256_uniform_mod_v1",
+  "range": 100,
+  "vectors": [
+    {
+      "server_seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "client_seed": "player-one",
+      "nonce": 1,
+      "outcome": 5
+    },
+    {
+      "server_seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "client_seed": "player-two",
+      "nonce": 2,
+      "outcome": 29
+    },
+    {
+      "server_seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "client_seed": "player-three",
+      "nonce": 3,
+      "outcome": 24
+    }
+  ]
+}

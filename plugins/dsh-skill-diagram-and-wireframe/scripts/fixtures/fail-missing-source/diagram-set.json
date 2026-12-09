@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "project": "blue-ledger",
+  "diagrams": [
+    {
+      "id": "ledger-write-path",
+      "kind": "flowchart",
+      "format": "mermaid",
+      "question": "Does the API write directly to the ledger table?",
+      "settles": "whether the ledger is written by the API or only by the settlement worker",
+      "source": "missing-flow.mmd",
+      "render": "npx @mermaid-js/mermaid-cli -i missing-flow.mmd -o out/missing-flow.svg",
+      "presented": "source-inline",
+      "render_note": "mmdc is not installed on this host (Get-Command mmdc -> MISSING)",
+      "legend": "none",
+      "owner": "lead",
+      "updated": "2026-12-09",
+      "status": "draft"
+    }
+  ]
+}

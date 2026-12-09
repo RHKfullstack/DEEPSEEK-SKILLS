@@ -1,153 +1,263 @@
----
-name: diagram-and-wireframe
-description: Explain and agree on a change before code - wireframes for layout, flowcharts for process, sequence diagrams for interaction, ERDs for data, state machines for behaviour, C4 for system shape, all as text that lives in the repo. Use when describing how something works, before building a screen or a flow, when a plan needs a picture instead of a paragraph, and whenever the owner asks "how does it work" or "draw it first".
----
-
 # Diagram and Wireframe
 
-A sentence can be agreed with while meaning different things. A diagram cannot — it shows the misunderstanding in a minute, before it costs a day of code.
+A diagram exists to **settle one question**. Not to decorate a doc, not to show you can draw — to
+end a disagreement or make a flow unambiguous before anyone writes code. A sentence can be agreed
+with while meaning different things; a picture of the same sentence cannot.
 
-This is the step **before** `live-preview-gate`: the preview proves it runs; the diagram proves it is the right thing.
+So this skill has one required field above all others: **the question the diagram answers**. It is
+stored, not implied by a filename, and a script refuses the work until it is a real question.
 
-## Phase 1 — Pick the artifact from the question
+The gate is `scripts/check-diagrams.mjs` and the register is `diagram-set.json`. Resolve both against
+this skill's resource base directory. Nothing below is a suggestion that a paragraph can satisfy.
 
-| The question | The artifact | Tool |
-|---|---|---|
-| What does it look like? | **wireframe** — boxes and labels, no styling | ASCII, Excalidraw, draw.io |
-| How does the process flow? | **flowchart** | Mermaid `flowchart`, D2 |
-| Who talks to whom, in what order? | **sequence diagram** | Mermaid `sequenceDiagram` |
-| What data exists and how does it relate? | **ERD** | Mermaid `erDiagram` |
-| What states can it be in? | **state machine** | Mermaid `stateDiagram-v2` |
-| How is the system split into parts? | **C4 context / container** | Structurizr, D2 |
-| Where does it run? | **deployment diagram** | C4 deployment, D2 |
+## What this skill does not own
 
-**One diagram answers one question.** If it needs a ten-item legend, it is three diagrams.
+| Ground | Owner |
+|---|---|
+| Colour, type, spacing, components, "make it look good" | `ui-design` |
+| Design in another medium — print, slides, social, video | `creative-designer` |
+| Motion, transitions, recorded demo video | `motion-and-video` |
+| Whether the architecture is sound (not what it looks like) | `senior-architecture-review` |
+| Where the files live, deletion, cleanup | `organizer` |
 
-## Phase 2 — Text first, so the diagram lives in the repo
+This skill owns **one** thing: a text diagram in the repo whose question was written down before it
+was drawn. The moment a wireframe gains colour, a shadow or a font, it has stopped being a wireframe
+and become `ui-design`'s artefact — the gate fails it as **C18**, not as a style preference.
 
-Mermaid, D2, Graphviz and PlantUML are **text**: diffable, reviewable in a pull request, renderable in GitHub and in most editors.
+## Phase 0 — The gate, before anything is drawn
+
+Every diagram lives in a **set**: one `diagram-set.json` beside its sources, registered in it.
 
 ```text
 docs/diagrams/
-├── checkout-flow.mmd          the source
-├── data-model.mmd
-├── system-context.d2
-└── out/                       rendered svg/png, per project policy
+├── diagram-set.json          the register — the gate reads only this
+├── checkout-flow.mmd         the source, committed
+├── authorise-sequence.mmd
+├── invoices-wireframe.txt
+└── out/                      rendered svg/png; ignored or committed by project policy, never the only copy
 ```
-
-- **Commit the source.** A PNG alone cannot be edited, reviewed or diffed.
-- **ASCII** for anything that must survive a terminal, a plain README, or a paste into a chat.
-- Name the file after the question it answers, not after the system (`checkout-flow`, not `diagram2`).
-
-**EVIDENCE: the source file path, committed.**
-
-## Phase 3 — Render it and show it inline
 
 ```bash
-# Mermaid
-npx @mermaid-js/mermaid-cli -i docs/diagrams/checkout-flow.mmd -o docs/diagrams/out/checkout-flow.svg
-# D2
-d2 docs/diagrams/system-context.d2 docs/diagrams/out/system-context.svg
-# Graphviz
-dot -Tsvg docs/diagrams/graph.dot -o docs/diagrams/out/graph.svg
-# PlantUML
-plantuml -tsvg docs/diagrams/sequence.puml
+node scripts/check-diagrams.mjs docs/diagrams/diagram-set.json
+# exit 0 pass · exit 1 findings · exit 2 usage
 ```
 
-- **Show the rendered image in the reply** (`![checkout flow](docs/diagrams/out/checkout-flow.svg)`), not only the path.
-- If a renderer is unavailable, show the **Mermaid source in a fenced block** — GitHub and most chat clients render it — and say that it was not rendered locally.
-- Never describe a diagram you did not produce.
+**A diagram that is not registered does not exist.** The gate fails an unregistered source (**C16**)
+and fails a registered source that is missing (**C07**). Copy `templates/diagram-set.json`,
+`templates/flow.mmd`, `templates/sequence.mmd`, `templates/wireframe.txt`; the templates carry
+`TODO`/`<...>` on purpose, so they fail until they are filled.
 
-**EVIDENCE: the rendered image inline, or the source block plus the reason it is not rendered.**
+## Phase 1 — The question picks the artifact
 
-## Phase 4 — The wireframe rule — before any UI code
+Write the question first, in one sentence, ending in one `?`, 5 to 24 words. It must name what is
+**undecided** — "Does the refund go back through the provider or the ledger first?" — not the system
+("Checkout flow"). Then:
 
-A wireframe answers **structure**, not taste. That is why it is deliberately plain:
+| The question is about | `kind` | Formats the gate can audit |
+|---|---|---|
+| what a screen looks like, structure only | `wireframe` | `ascii` |
+| how a process moves, step by step | `flowchart` | `mermaid`, `dot`, `d2` |
+| who calls whom, in what order | `sequence` | `mermaid`, `plantuml` |
+| what data exists and how it relates | `erd` | `mermaid`, `dot` |
+| what states it can be in | `state` | `mermaid`, `plantuml` |
+| how the system is split, one C4 level per set | `c4-context`, `c4-container`, `c4-deployment` | `mermaid`, `d2` |
+| what the types are and how they inherit | `class` | `mermaid`, `plantuml` |
 
-- **Boxes and labels.** No color, no shadows, no fonts, no images.
-- **Every box is labeled** with what the user sees there.
-- **The three states that always get skipped**: empty, loading, error.
-- **The primary action** marked, one per screen.
-- **Approved before the first line of UI code.** A structural change after the build is a rewrite; after the wireframe it is a redraw.
+That matrix is the whole supported set — a pair outside it is refused by **C06**. It is also the rule
+that killed Excalidraw and draw.io from this skill: their sources are opaque scene JSON and compressed
+mxGraph, so a reviewer cannot read the diff without the app. Use them privately if you like; the
+**committed** artefact must be one of the formats above.
+
+**One question, one diagram.** If the answer needs two verbs for the same pair of boxes, or a
+ten-item legend, it is two diagrams. The gate enforces this with C04 (one question), C11 (≤ 9 nodes)
+and C15 (no two diagrams ask the same thing).
+
+## Phase 2 — The source carries its own question
+
+Every source starts with a header, in **that format's own comment token**, repeating the question
+verbatim. The gate compares it against the register line by line (**C05**) — a header that drifts from
+the register is a failed gate, not a cosmetic detail.
+
+| format | token | first lines |
+|---|---|---|
+| mermaid | `%%` | `%% question: <exact question>` · `%% owner: <name>  updated: YYYY-MM-DD` |
+| dot | `//` | `// question: <exact question>` |
+| d2 | `#` | `# question: <exact question>` |
+| plantuml | `'` | `' question: <exact question>` |
+| ascii | none | `question: <exact question>` as the first line |
+
+Then the rules the gate actually applies to the source:
+
+- **Boxes are nouns, arrows are verbs.** Every edge carries a label — C12, per format. `A --> B` is a
+  failed diagram, not a terse one.
+- **At most nine nodes** — C11 counts them and prints the count. Over budget: split by layer, by
+  actor, or by transaction boundary. Never shrink the labels to fit.
+- **A legend whenever a shape, colour or border means anything** — C10. `legend: "none"` is a claim
+  the gate accepts only when the source carries no styling and the kind is not `wireframe`/`c4-*`.
+- **Name the file after the question**, and keep the question out of the filename's job: the filename
+  is a slug (`checkout-flow`), the question is a sentence in the register.
+
+## Phase 3 — Render, present, and say which
+
+Rendering is a **recorded value**, never a silent skip. Fill `presented` with one of:
+`rendered-svg`, `rendered-png`, `source-inline`, `ascii-block`.
+
+```bash
+# mermaid — package resolves to 12.2.0 from this host (npm view @mermaid-js/mermaid-cli version)
+npx @mermaid-js/mermaid-cli -i docs/diagrams/checkout-flow.mmd -o docs/diagrams/out/checkout-flow.svg
+# graphviz — install: winget install --id Graphviz.Graphviz
+dot -Tsvg docs/diagrams/graph.dot -o docs/diagrams/out/graph.svg
+# d2 — install: winget install --id Terrastruct.D2
+d2 docs/diagrams/system-context.d2 docs/diagrams/out/system-context.svg
+# plantuml — no first-party winget package exists (verified negative); use the official jar
+java -jar plantuml.jar -tsvg docs/diagrams/authorise-sequence.puml
+```
+
+**Verified on this host 2026-12-10:** `mmdc`, `d2`, `dot` and `plantuml` are all **MISSING**. The
+package ids above were confirmed with `winget show`; the invocation flags were **not** run here, so
+treat the flags as documented form, not as proof.
+
+- Rendered → `presented: "rendered-svg"` **and** `rendered: "out/…svg"`; C19 fails a claimed file that
+  does not exist (**C09**).
+- Not rendered → `presented: "source-inline"` **and** `render_note` naming the missing tool or pasting
+  the renderer's error (**C19**), plus the source in a fenced block in the reply, **labelled as not
+  rendered**. The note is what makes this a decision instead of a loophole.
+- ASCII wireframe → `presented: "ascii-block"`, `render: "none"`.
+
+Never describe a diagram you did not produce. If the renderer is missing and the owner wants an image,
+that is a stop, not a paragraph.
+
+## Phase 4 — Wireframe discipline, before any UI code
+
+A wireframe answers **structure**, not taste. It is deliberately plain, and the gate checks the
+plainness.
+
+- **Boxes and labels only** — C18 fails `fill:`, `classDef`, `stroke:`, `font-family`, `border-radius`,
+  `box-shadow`, hex colours, gradients, `skinparam`. If you need those, the artefact is a styled mock
+  and `ui-design` owns it.
+- **All three states drawn, in the file** — C13 requires `empty`, `loading` and `error` in both the
+  `states` field and the source, each as its own labelled row (`empty: …`). The happy path alone is a
+  failed wireframe.
+- **One primary action, marked, and named in the register** — C14 requires `primary_action` and
+  requires its label to appear in the source as `[label]`.
+- **Approved before the first line of UI code** — `status: "agreed"` requires `approved_by` (C19). No
+  approval, no `agreed`, no UI code; `live-preview-gate` starts after this, not before.
 
 ```text
-┌──────────────────────────────────────────────┐
-│ Invoices                      [New invoice]  │
-├──────────────────────────────────────────────┤
-│ Search [__________]  Status: [All ▾]         │
-├──────────────────────────────────────────────┤
-│ #1042  Acme Ltd      ₱12,400   Overdue       │
-│ #1041  Blue Corp     ₱ 3,900   Paid          │
-│ …                                            │
-├──────────────────────────────────────────────┤
-│ empty: "No invoices yet — create the first"  │
-│ loading: 5 skeleton rows                     │
-│ error: "Could not load — retry"              │
-└──────────────────────────────────────────────┘
+question: What does the invoices list show when the owner has no invoices yet?
+primary:  [New invoice]
+┌───────────────────────────────────────────────┐
+│ Invoices                       [New invoice]  │
+├───────────────────────────────────────────────┤
+│ #1042  Acme Ltd      ₱12,400   Overdue        │
+├───────────────────────────────────────────────┤
+│ empty:   "No invoices yet — create the first" │
+│ loading: 5 skeleton rows, header stays fixed  │
+│ error:   "Could not load — retry"             │
+└───────────────────────────────────────────────┘
 ```
 
-**EVIDENCE: the wireframe, and the owner's approval of the structure before code.**
+## Phase 5 — The diagram as the instruction
 
-## Phase 5 — Diagram standards
+For "how it works" documentation, the diagram plus a numbered walkthrough beats three paragraphs. The
+numbers refer to nodes, so give the nodes **stable ids** in the source (`api`, `provider`, `webhook`)
+and number by id, not by position — a redraw that reorders the picture must not renumber the prose.
 
-- **One question per diagram**, and the title is that question.
-- **At most nine nodes** on one diagram; split beyond that.
-- **Boxes are nouns, arrows are verbs.** An unlabeled arrow is a defect.
-- **No crossing lines** where it can be avoided; no diagonal spaghetti.
-- **Legend** whenever a shape, color or border carries meaning.
-- **External systems labeled** with what they are, not just a grey box.
-- **Version and date** in a comment at the top of the source — a diagram without one lies eventually.
+**EVIDENCE:** the walkthrough is in the same commit as the source, and its node ids come from a command
+you can paste:
 
-**EVIDENCE: the source header, and a read-back of every arrow label.**
+```bash
+grep -oE '[A-Za-z_][A-Za-z0-9_-]*[[:space:]]*[\[({]' docs/diagrams/checkout-flow.mmd \
+  | tr -d ' [({' | sort -u
+# Client  API  Provider  Order  Queue
 
-## Phase 6 — The diagram as the instruction
+# Windows: same output (verified on this host against the 5-node and 10-node fixtures)
+Select-String -Path docs\diagrams\checkout-flow.mmd -Pattern '([A-Za-z_][\w-]*)\s*[\[\(\{]' -AllMatches |
+  ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique
+```
 
-For "how it works" documentation, a diagram plus a numbered walkthrough beats three paragraphs:
+Every id that command prints must appear in the walkthrough — an id in the picture the prose never
+mentions is a node the reader cannot place. The command lists **labelled** nodes; compare its count
+with the `nodes` column the gate printed, and when they differ, the missing ones were declared bare
+(`A --> B`) and still need a line in the prose.
 
-> **1.** The client posts to `/checkout` **(1)**. **2.** The API validates and creates the order **(2)**. **3.** The payment provider authorises **(3)**, and a webhook confirms **(4)**. **4.** On confirmation the order is settled and the receipt is queued **(5)**.
+## Phase 6 — Run the gate and paste its output
 
-The numbers refer to nodes in the diagram. A reader who has the picture can follow the prose; without it, the prose is a puzzle.
+```bash
+node scripts/check-diagrams.mjs docs/diagrams/diagram-set.json
+```
 
-**EVIDENCE: the numbered walkthrough plus the matching diagram.**
+The gate runs 19 checks: C01 schema · C02 required fields · C03 placeholder refusal · C04 one question
+· C05 source carries the question · C06 kind↔format · C07 source resolution · C08 date · C09 render
+honesty · C10 legend · C11 node budget · C12 edge labels · C13 wireframe states · C14 primary action ·
+C15 duplicate questions · C16 orphan sources · C17 `settles`/`status` · C18 wireframe styling ·
+C19 approval and presentation.
 
-## Anti-default table
+**What it does not prove, stated so nobody over-trusts it:** it is a structural lint of a documented
+subset, not a full parser — only the renderer proves the renderer accepts the file; node counts are
+derived and printed so you can argue with them; C12 is skipped by design for `class` diagrams (the
+arrowhead is the verb) and for `ascii`.
 
-| Default | The shipped answer |
-|---|---|
-| A prose paragraph describing an architecture | a C4 container diagram |
-| A screenshot of a slide | a text diagram committed to the repo |
-| A hi-fi mockup before the structure is agreed | a low-fidelity wireframe first |
-| One giant diagram of everything | one diagram per question |
-| Unlabeled arrows | verbs on every edge |
-| PNG only | source + export, both committed |
-| "Here is the design" in chat | the image inline, before code |
-| States described in prose | empty, loading and error drawn |
+## Stop conditions
+
+Stop and say so — do not guess, and do not draw around it:
+
+1. **The owner cannot state the question in one sentence.** Stop. Ask for the decision, not the design.
+2. **Two owners disagree about the same flow.** Stop: put both readings in `settles`, leave `status:
+   "draft"`, and make the disagreement the deliverable. Never average two flows into one picture.
+3. **C11 — over nine nodes.** Stop and split. Never shrink labels to fit.
+4. **C12 — an edge with no verb.** Stop. You do not yet know what the arrow means; ask.
+5. **C18 — styling in a wireframe.** Stop. Either strip it back to structure or hand the task to
+   `ui-design`; do not ship a half-styled mock under the name "wireframe".
+6. **C15/C16 — the question is already answered, or a source is unregistered.** Stop and update the
+   existing record (`status: "superseded"` + `superseded_by`) instead of adding a near-duplicate.
+7. **No renderer and an image is required.** Stop, name the missing tool with its install command, and
+   ask. A described diagram is not a diagram.
+
+## Anti-default
+
+| The default a lazy agent ships | What this skill requires instead | Checked by |
+|---|---|---|
+| A prose paragraph called "the architecture" | a registered `c4-container` diagram | C01/C02 |
+| A diagram titled after the system ("Checkout") | one question, 5–24 words, ending `?` | C04 |
+| A question that exists only in the chat | the same question verbatim in the source header | C05 |
+| `A --> B` with no verb | every edge labelled | C12 |
+| One giant diagram | ≤ nine nodes, split by layer/actor/boundary | C11 |
+| A PNG with no source | a committed text source + a recorded `presented` | C07, C19 |
+| "Renderer missing" used as a silent escape | `presented: source-inline` + `render_note` + a labelled fenced block | C19 |
+| A wireframe with the happy path only | `empty`, `loading`, `error` drawn in the file | C13 |
+| A styled mock called a wireframe | no styling tokens; styled work is `ui-design` | C18 |
+| "Approved" as the agent's recollection | `approved_by` in the register before `status: agreed` | C19 |
+| An old diagram left beside the new one | `superseded` + `superseded_by`, or the file is deleted | C15/C17 |
 
 ## Definition of done
 
-- The artifact matches the question (wireframe, flow, sequence, ERD, state, C4).
-- The text source is committed under `docs/diagrams/`.
-- The rendered image is shown inline in the reply.
-- A wireframe was approved before UI code, with empty, loading and error drawn.
-- Every box is labeled and every arrow has a verb.
+Each line has a command, not an adjective:
 
-## Failure modes
+1. `node scripts/check-diagrams.mjs docs/diagrams/diagram-set.json` → **exit 0**.
+2. `git ls-files docs/diagrams` → every source the set names, and the set itself, are tracked.
+3. The reply shows the rendered image, **or** the source in a fenced block with `presented` and
+   `render_note` explaining which — never a diagram described from memory.
+4. Wireframe before UI code: `status: "agreed"` and `approved_by` are set, and C13 passed.
+5. No `TODO`/`<...>` survives in the set — C03 would have refused it.
 
-1. **Prose instead of a diagram** — agreed with, misunderstood, rebuilt.
-2. **One diagram, three questions** — unreadable, and nobody notices which part is wrong.
-3. **Hi-fi mockup first** — the feedback is about color, and the structure ships broken.
-4. **PNG only** — nobody can edit it, so it goes stale immediately.
-5. **Unlabeled arrows** — the reader invents the meaning, and the code follows the invention.
-6. **A diagram with no date or version** — it is trusted long after it stopped being true.
+## Failure modes this replaced
 
-## Sources — verified live 2026-10-30
+- **Prose instead of a diagram** — agreed with, misunderstood, rebuilt. Now: no record, no diagram.
+- **The question that was never asked** — a file called `checkout-flow.mmd` answered three different
+  questions and nobody noticed which part was wrong. Now C04/C05/C15.
+- **PNG only** — nobody can edit it, so it goes stale immediately. Now C07/C19.
+- **Unlabeled arrows** — the reader invents the verb and the code follows the invention. Now C12.
+- **The happy-path wireframe** — the empty and error states ship undesigned. Now C13.
 
-- [Mermaid](https://github.com/mermaid-js/mermaid) — text-to-diagram syntax that renders in GitHub.
-- [Mermaid CLI](https://github.com/mermaid-js/mermaid-cli) — the render command used in Phase 3.
-- [D2](https://d2lang.com/) — declarative diagrams aimed at architecture.
-- [Graphviz](https://graphviz.org/) — the DOT language and layout engines.
-- [PlantUML](https://plantuml.com/) — UML sequence, class and state diagrams from text.
-- [C4 model](https://c4model.com/) — the context/container/component levels used for system shape.
-- [Structurizr](https://www.structurizr.com/) — C4 as a model, with exported views.
-- [Excalidraw](https://excalidraw.com/) and [draw.io](https://www.drawio.com/) — hand-drawn and precise wireframing, both export SVG.
-- [ASCIIFlow](https://asciiflow.com/) — wireframes that survive a terminal or a chat message.
+## Sources
+
+- `mermaid`, `D2`, `Graphviz DOT`, `PlantUML` — the four text formats the gate audits; the `ascii`
+  wireframe is its own format because a terminal and a chat message render it without a toolchain.
+- `C4 model` — the context/container/deployment split used for `kind: c4-*`.
+- The gate's thresholds (nine nodes, 5–24 word question, three wireframe states) are **house
+  conventions of this skill**, chosen so the checks can fail. They are not external standards.
+- Package and install facts asserted above were observed on 2026-12-10 with `Get-Command`,
+  `npm view @mermaid-js/mermaid-cli version` (`12.2.0`), `winget show --id Graphviz.Graphviz`
+  (`Found`), `winget show --id Terrastruct.D2` (`Found`) and `winget show --id JGraph.PlantUML`
+  (`No package found`). Anything not observed that way is marked *unverified* in place.

@@ -1,0 +1,19 @@
+{
+    "schema":  "game-quality-gate/baseline@1",
+    "owner":  "game-quality-gate",
+    "result":  "pass",
+    "build":  {
+                  "id":  "lantern-2026-12-09-a41f",
+                  "platform":  "windows-x64",
+                  "hardware":  "Ryzen 5 5600 / GTX 1650 / 16 GB"
+              },
+    "metrics":  {
+                    "p50_ms":  16,
+                    "p95_ms":  16.2,
+                    "p99_ms":  17,
+                    "memory_peak_mb":  790,
+                    "load_ms":  3050,
+                    "build_size_mb":  0.25
+                },
+    "captured_at":  "2026-12-09T18:04:00Z"
+}

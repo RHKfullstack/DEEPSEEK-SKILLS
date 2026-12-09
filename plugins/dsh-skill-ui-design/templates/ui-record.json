@@ -1,0 +1,182 @@
+{
+  "_help": "Every null is a decision you have not made yet. Copy this file, answer every field, then run: node scripts/check-ui-record.mjs <this-file>. Paths are resolved relative to this file. A pass is not a verdict on taste - the judgement rubric is yours to answer with a file or a countable number, and SKILL.md says exactly what the gate cannot prove.",
+  "recordVersion": "1.0",
+  "status": "complete",
+  "blockedReason": null,
+  "stopConditionsHit": [],
+
+  "page": {
+    "name": null,
+    "route": null,
+    "platform": "web",
+    "owner": null,
+    "date": null
+  },
+
+  "brief": {
+    "audience": null,
+    "primaryJob": null,
+    "viewerMustNotice": null,
+    "primaryAction": null,
+    "successSignal": null,
+    "singlePrimaryJob": true
+  },
+
+  "references": [
+    {
+      "source": null,
+      "url": null,
+      "borrow": [],
+      "notBorrowing": null
+    }
+  ],
+
+  "system": {
+    "tokensFile": "tokens.css",
+    "surfaceLanguage": {
+      "choice": null,
+      "howApplied": null
+    },
+    "outlineCardDefault": false,
+    "outlineCardBudget": 4,
+    "signatureDecision": {
+      "kind": null,
+      "statement": null,
+      "whereItShows": null
+    },
+    "rejectedAlternatives": [
+      { "option": null, "whyRejected": null }
+    ],
+
+    "typeScale": [12, 14, 16, 20, 25, 31, 39, 49],
+    "spacingScale": [4, 8, 12, 16, 24, 32, 48, 64, 96],
+    "radii": [6, 10, 16, 999],
+
+    "fonts": [
+      { "role": "text", "family": null, "weights": [400, 600], "licensed": true },
+      { "role": "display", "family": null, "weights": [500], "licensed": true }
+    ],
+
+    "colour": {
+      "bg": null,
+      "surface": null,
+      "surface2": null,
+      "border": null,
+      "borderStrong": null,
+      "text": null,
+      "textMuted": null,
+      "accent": null,
+      "accentContrast": null,
+      "success": null,
+      "warning": null,
+      "danger": null
+    },
+
+    "contrastPairs": [
+      { "fg": "text", "bg": "bg", "sizeClass": "body" },
+      { "fg": "textMuted", "bg": "bg", "sizeClass": "body" },
+      { "fg": "accentContrast", "bg": "accent", "sizeClass": "body" },
+      { "fg": "borderStrong", "bg": "surface", "sizeClass": "ui" }
+    ],
+
+    "darkMode": "not-supported",
+    "tapTargetMinPx": 44,
+    "bgIsPaper": false
+  },
+
+  "screens": [
+    {
+      "id": "overview",
+      "name": null,
+      "dataSurface": true,
+      "sourceFiles": [],
+      "shots": [
+        { "viewport": { "width": 1440, "height": 900 }, "dpr": 1, "file": ".work/<run>/raw/<surface>-1440.png" },
+        { "viewport": { "width": 390, "height": 844 }, "dpr": 1, "file": ".work/<run>/raw/<surface>-390.png" }
+      ],
+      "typeSizesUsed": [],
+      "spacingUsed": [],
+      "radiiUsed": [],
+      "sectionGapPx": null,
+      "components": [
+        {
+          "name": "Primary action",
+          "kind": "action",
+          "probe": null,
+          "states": [
+            { "id": "default", "probe": null },
+            { "id": "hover", "probe": null },
+            { "id": "active", "probe": null },
+            { "id": "focus-visible", "probe": null },
+            { "id": "disabled", "probe": null },
+            { "id": "loading", "probe": null }
+          ]
+        },
+        {
+          "name": "Text field",
+          "kind": "field",
+          "probe": null,
+          "states": [
+            { "id": "default", "probe": null },
+            { "id": "hover", "probe": null },
+            { "id": "focus-visible", "probe": null },
+            { "id": "disabled", "probe": null },
+            { "id": "error", "probe": null }
+          ]
+        },
+        {
+          "name": "Data table",
+          "kind": "surface",
+          "probe": null,
+          "states": [
+            { "id": "default", "probe": null },
+            { "id": "loading", "probe": null },
+            { "id": "empty", "probe": null },
+            { "id": "error", "probe": null }
+          ]
+        }
+      ],
+      "tapTargets": [
+        { "element": "Primary action", "selector": null }
+      ]
+    }
+  ],
+
+  "sourceScan": {
+    "roots": ["."],
+    "tokenFiles": ["tokens.css"],
+    "allow": [],
+    "skip": []
+  },
+
+  "critique": {
+    "ranAgainst": null,
+    "items": [
+      { "id": "tokens-only", "verdict": null, "evidence": [] },
+      { "id": "one-surface-language", "verdict": null, "evidence": [] },
+      { "id": "signature-decision", "verdict": null, "evidence": [] },
+      { "id": "cover-test", "verdict": null, "evidence": [] },
+      { "id": "type-hierarchy", "verdict": null, "evidence": [] },
+      { "id": "contrast", "verdict": null, "evidence": [] },
+      { "id": "state-coverage", "verdict": null, "evidence": [] },
+      { "id": "keyboard-order", "verdict": null, "evidence": [] },
+      { "id": "rhythm", "verdict": null, "evidence": [] },
+      { "id": "mobile-390", "verdict": null, "evidence": [] },
+      { "id": "one-primary-action", "verdict": null, "evidence": [] },
+      { "id": "real-content", "verdict": null, "evidence": [] },
+      { "id": "platform-controls", "verdict": null, "evidence": [] },
+      { "id": "dark-mode", "verdict": "n/a", "evidence": [], "reason": "the product ships one theme; dark mode is not supported" }
+    ]
+  },
+
+  "handoff": {
+    "files": [],
+    "notes": null
+  },
+
+  "decisions": [
+    { "decision": null, "options": [], "chosen": null, "why": null, "reversible": true },
+    { "decision": null, "options": [], "chosen": null, "why": null, "reversible": true },
+    { "decision": null, "options": [], "chosen": null, "why": null, "reversible": true }
+  ]
+}

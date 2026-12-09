@@ -1,0 +1,30 @@
+{
+  "name": "dsh-skill-senior-production-defaults",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Use when implementing, generating or scaffolding a controller, service, model, endpoint, component, hook or form, and before reporting any feature built - stops tutorial-grade framework defaults from shipping by scanning the tree and refusing to pass without a filled report.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates",
+    "tests"
+  ],
+  "dsh": {
+    "id": "dsh-skill-senior-production-defaults",
+    "name": "dsh-skill-senior-production-defaults",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

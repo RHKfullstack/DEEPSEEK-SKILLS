@@ -1,0 +1,13 @@
+﻿{"y":180,"t":0,"x":320,"kind":"move"}
+{"y":200,"t":0.5,"x":300,"kind":"move"}
+{"y":200,"t":1,"x":300,"kind":"click"}
+{"y":210,"t":1.5,"x":310,"kind":"move"}
+{"y":220,"t":2,"x":320,"kind":"move"}
+{"y":220,"t":3,"x":320,"kind":"click"}
+{"key":"c","t":3.5,"kind":"key"}
+{"key":"m","t":4,"kind":"key"}
+{"key":"Return","t":5,"kind":"key"}
+{"y":260,"t":6,"x":400,"kind":"move"}
+{"y":280,"t":8,"x":420,"kind":"move"}
+{"y":280,"t":9.5,"x":420,"kind":"click"}
+

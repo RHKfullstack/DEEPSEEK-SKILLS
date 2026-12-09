@@ -1,0 +1,30 @@
+{
+  "name": "dsh-skill-context-handoff",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Use before a compaction or a new chat session, when a task runs long, when the owner says handoff or padayon, or when the work finishes and the old handoff must be replaced. Write a paste-ready HANDOFF.md that passes the shipped gate: an evidence command on every done row, a verify block with expected output, and a resume line that points back at the file.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "prompts/handoff-policy.md",
+    "templates",
+    "scripts"
+  ],
+  "dsh": {
+    "id": "dsh-skill-context-handoff",
+    "name": "dsh-skill-context-handoff",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

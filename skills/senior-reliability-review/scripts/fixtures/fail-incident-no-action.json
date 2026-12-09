@@ -1,0 +1,620 @@
+{
+  "schema_version": "1",
+  "service": "checkout-api",
+  "reviewed_at": "2026-12-10",
+  "coverage": {
+    "mode": "subsystem",
+    "included": [
+      "checkout-api HTTP path",
+      "fulfilment consumer"
+    ],
+    "excluded": [
+      "search-api",
+      "admin console"
+    ],
+    "async_work": true
+  },
+  "verdict": "PASS",
+  "sources": [
+    {
+      "id": "slo-doc",
+      "kind": "file",
+      "ref": "docs/slo/checkout.md",
+      "observed_at": "2026-12-09",
+      "status": "PASSED"
+    },
+    {
+      "id": "alerts-file",
+      "kind": "file",
+      "ref": "alerts/checkout.rules.yaml",
+      "observed_at": "2026-12-09",
+      "status": "PASSED"
+    },
+    {
+      "id": "promtool",
+      "kind": "command",
+      "ref": "promtool check rules alerts/checkout.rules.yaml",
+      "observed_at": "2026-12-09",
+      "status": "PASSED"
+    },
+    {
+      "id": "grafana",
+      "kind": "url",
+      "ref": "https://grafana.example/d/checkout-golden",
+      "observed_at": "2026-12-09",
+      "status": "PASSED"
+    },
+    {
+      "id": "prom-tsdb",
+      "kind": "command",
+      "ref": "curl -s http://prometheus.example:9090/api/v1/status/tsdb",
+      "observed_at": "2026-12-09",
+      "status": "PASSED"
+    },
+    {
+      "id": "monitoring-config",
+      "kind": "file",
+      "ref": "config/monitoring.yaml",
+      "observed_at": "2026-12-09",
+      "status": "PASSED"
+    },
+    {
+      "id": "trace-backend",
+      "kind": "command",
+      "ref": "curl -s http://jaeger.example:16686/api/traces/4bf92f3577b34da6a3ce929d0e0e4736",
+      "observed_at": "2026-12-09",
+      "status": "PASSED"
+    },
+    {
+      "id": "otel-config",
+      "kind": "file",
+      "ref": "otel/collector.yaml",
+      "observed_at": "2026-12-09",
+      "status": "PASSED"
+    },
+    {
+      "id": "log-sample",
+      "kind": "file",
+      "ref": "evidence/log-sample.json",
+      "observed_at": "2026-12-09",
+      "status": "PASSED"
+    },
+    {
+      "id": "pd-analytics",
+      "kind": "url",
+      "ref": "https://example.pagerduty.com/analytics/pages?range=last-7-days",
+      "observed_at": "2026-12-10",
+      "status": "PASSED"
+    },
+    {
+      "id": "payments-runbook",
+      "kind": "file",
+      "ref": "runbooks/payments-gateway.md",
+      "observed_at": "2026-12-09",
+      "status": "PASSED"
+    },
+    {
+      "id": "catalog-runbook",
+      "kind": "file",
+      "ref": "runbooks/catalog-read.md",
+      "observed_at": "2026-12-09",
+      "status": "PASSED"
+    },
+    {
+      "id": "db-config",
+      "kind": "file",
+      "ref": "config/database.php",
+      "observed_at": "2026-12-09",
+      "status": "PASSED"
+    },
+    {
+      "id": "postmortem",
+      "kind": "file",
+      "ref": "postmortems/2026-11-14-checkout-outage.md",
+      "observed_at": "2026-12-09",
+      "status": "PASSED"
+    },
+    {
+      "id": "game-day",
+      "kind": "file",
+      "ref": "docs/game-day/2026-11-20.md",
+      "observed_at": "2026-12-09",
+      "status": "PASSED"
+    }
+  ],
+  "slis": [
+    {
+      "id": "checkout-availability",
+      "operation": "checkout",
+      "type": "availability",
+      "source": "sum(rate(checkout_requests_total{outcome=\"good\"}[5m])) / sum(rate(checkout_requests_total[5m]))",
+      "measurement_point": "edge",
+      "window_days": 28,
+      "gap_detection": "checkout_probe_success == 0 for 2m pages; an absent series for 10m pages",
+      "source_id": "slo-doc",
+      "async": false
+    },
+    {
+      "id": "checkout-latency",
+      "operation": "checkout",
+      "type": "latency",
+      "source": "sum(rate(checkout_duration_seconds_bucket{le=\"0.4\"}[5m])) / sum(rate(checkout_duration_seconds_count[5m]))",
+      "measurement_point": "edge",
+      "window_days": 28,
+      "gap_detection": "an absent checkout_duration_seconds_count series for 10m pages",
+      "source_id": "slo-doc",
+      "async": false
+    },
+    {
+      "id": "fulfilment-freshness",
+      "operation": "order fulfilment",
+      "type": "freshness",
+      "source": "sum(rate(fulfilment_lag_seconds_bucket{le=\"60\"}[5m])) / sum(rate(fulfilment_lag_seconds_count[5m]))",
+      "measurement_point": "pipeline",
+      "window_days": 28,
+      "gap_detection": "consumer_lag_seconds absent for 5m pages; zero throughput with a non-empty queue pages",
+      "source_id": "slo-doc",
+      "async": true,
+      "lag_from": "event.created_at",
+      "threshold": "60s"
+    }
+  ],
+  "slos": [
+    {
+      "id": "checkout-availability-28d",
+      "sli_id": "checkout-availability",
+      "target": 0.999,
+      "basis": "time",
+      "window_days": 28,
+      "allowed_bad_minutes": 40.32,
+      "observed_bad_minutes": 18.6,
+      "baseline": {
+        "availability": 0.9994,
+        "window_days": 28,
+        "source_id": "slo-doc"
+      },
+      "source_id": "slo-doc",
+      "policy": {
+        "owner": "maria-chen (reliability lead)",
+        "source_id": "slo-doc",
+        "thresholds": [
+          {
+            "consumed_percent": 50,
+            "decision": "freeze non-critical checkout feature work; reliability fixes go first"
+          },
+          {
+            "consumed_percent": 75,
+            "decision": "escalate to the engineering manager; every checkout change needs a reliability review"
+          },
+          {
+            "consumed_percent": 100,
+            "decision": "feature freeze until the budget recovers above 50%; the team works only on reliability"
+          }
+        ],
+        "last_invoked": "2026-11-15",
+        "proven": true
+      }
+    },
+    {
+      "id": "checkout-latency-28d",
+      "sli_id": "checkout-latency",
+      "target": 0.99,
+      "basis": "events",
+      "window_days": 28,
+      "valid_events": 1000000,
+      "allowed_bad_events": 10000,
+      "observed_bad_events": 4200,
+      "baseline": {
+        "availability": 0.995,
+        "window_days": 28,
+        "source_id": "grafana"
+      },
+      "source_id": "slo-doc",
+      "policy": {
+        "owner": "maria-chen (reliability lead)",
+        "source_id": "slo-doc",
+        "thresholds": [
+          {
+            "consumed_percent": 50,
+            "decision": "freeze non-critical checkout feature work; reliability fixes go first"
+          },
+          {
+            "consumed_percent": 75,
+            "decision": "escalate to the engineering manager; every checkout change needs a reliability review"
+          },
+          {
+            "consumed_percent": 100,
+            "decision": "feature freeze until the budget recovers above 50%; the team works only on reliability"
+          }
+        ],
+        "last_invoked": "2026-11-15",
+        "proven": true
+      }
+    },
+    {
+      "id": "fulfilment-freshness-28d",
+      "sli_id": "fulfilment-freshness",
+      "target": 0.99,
+      "basis": "events",
+      "window_days": 28,
+      "valid_events": 250000,
+      "allowed_bad_events": 2500,
+      "observed_bad_events": 900,
+      "baseline": {
+        "availability": 0.997,
+        "window_days": 28,
+        "source_id": "slo-doc"
+      },
+      "source_id": "slo-doc",
+      "policy": {
+        "owner": "maria-chen (reliability lead)",
+        "source_id": "slo-doc",
+        "thresholds": [
+          {
+            "consumed_percent": 50,
+            "decision": "freeze non-critical checkout feature work; reliability fixes go first"
+          },
+          {
+            "consumed_percent": 75,
+            "decision": "escalate to the engineering manager; every checkout change needs a reliability review"
+          },
+          {
+            "consumed_percent": 100,
+            "decision": "feature freeze until the budget recovers above 50%; the team works only on reliability"
+          }
+        ],
+        "last_invoked": "2026-11-15",
+        "proven": true
+      }
+    }
+  ],
+  "alerting": {
+    "page_load": {
+      "measured": true,
+      "pages_per_week": 3,
+      "ceiling_per_week": 4,
+      "source": "PagerDuty analytics export 2026-12-03..2026-12-10",
+      "source_id": "pd-analytics"
+    },
+    "alerts": [
+      {
+        "id": "checkout-availability-fast-burn",
+        "name": "Checkout availability fast burn",
+        "kind": "symptom",
+        "severity": "page",
+        "owner": "reliability-lead",
+        "expression": "checkout:availability:burn_rate5m > 14.4 and checkout:availability:burn_rate1h > 14.4",
+        "for": "2m",
+        "slo_id": "checkout-availability-28d",
+        "detection": {
+          "method": "burn-rate",
+          "slo_id": "checkout-availability-28d",
+          "burn_rate": 14.4,
+          "windows": [
+            "5m",
+            "1h"
+          ]
+        },
+        "runbook": {
+          "type": "file",
+          "path": "runbooks/checkout-availability.md",
+          "walked_through_by": "ana-silva",
+          "walked_through_at": "2026-11-20"
+        },
+        "verified": {
+          "at": "2026-12-08",
+          "series": "present"
+        },
+        "fired_last_30d": 1,
+        "last_fired_at": "2026-11-14",
+        "source_id": "alerts-file"
+      },
+      {
+        "id": "checkout-availability-slow-burn",
+        "name": "Checkout availability slow burn",
+        "kind": "symptom",
+        "severity": "ticket",
+        "owner": "reliability-lead",
+        "expression": "checkout:availability:burn_rate6h > 1.5 and checkout:availability:burn_rate3d > 1.5",
+        "for": "30m",
+        "slo_id": "checkout-availability-28d",
+        "detection": {
+          "method": "burn-rate",
+          "slo_id": "checkout-availability-28d",
+          "burn_rate": 1.5,
+          "windows": [
+            "6h",
+            "3d"
+          ]
+        },
+        "runbook": {
+          "type": "file",
+          "path": "runbooks/checkout-availability.md",
+          "walked_through_by": "ana-silva",
+          "walked_through_at": "2026-11-20"
+        },
+        "verified": {
+          "at": "2026-12-08",
+          "series": "present"
+        },
+        "fired_last_30d": 2,
+        "last_fired_at": "2026-11-28",
+        "source_id": "alerts-file"
+      },
+      {
+        "id": "checkout-latency-fast-burn",
+        "name": "Checkout latency fast burn",
+        "kind": "symptom",
+        "severity": "page",
+        "owner": "reliability-lead",
+        "expression": "checkout:latency:burn_rate5m > 14.4 and checkout:latency:burn_rate1h > 14.4",
+        "for": "2m",
+        "slo_id": "checkout-latency-28d",
+        "detection": {
+          "method": "burn-rate",
+          "slo_id": "checkout-latency-28d",
+          "burn_rate": 14.4,
+          "windows": [
+            "5m",
+            "1h"
+          ]
+        },
+        "runbook": {
+          "type": "file",
+          "path": "runbooks/checkout-latency.md",
+          "walked_through_by": "jose-ramirez",
+          "walked_through_at": "2026-11-22"
+        },
+        "verified": {
+          "at": "2026-12-08",
+          "series": "present"
+        },
+        "fired_last_30d": 0,
+        "last_fired_at": null,
+        "source_id": "alerts-file"
+      },
+      {
+        "id": "checkout-latency-slow-burn",
+        "name": "Checkout latency slow burn",
+        "kind": "symptom",
+        "severity": "ticket",
+        "owner": "reliability-lead",
+        "expression": "checkout:latency:burn_rate6h > 1.5 and checkout:latency:burn_rate3d > 1.5",
+        "for": "30m",
+        "slo_id": "checkout-latency-28d",
+        "detection": {
+          "method": "burn-rate",
+          "slo_id": "checkout-latency-28d",
+          "burn_rate": 1.5,
+          "windows": [
+            "6h",
+            "3d"
+          ]
+        },
+        "runbook": {
+          "type": "file",
+          "path": "runbooks/checkout-latency.md",
+          "walked_through_by": "jose-ramirez",
+          "walked_through_at": "2026-11-22"
+        },
+        "verified": {
+          "at": "2026-12-08",
+          "series": "present"
+        },
+        "fired_last_30d": 1,
+        "last_fired_at": "2026-11-30",
+        "source_id": "alerts-file"
+      },
+      {
+        "id": "fulfilment-freshness-fast-burn",
+        "name": "Fulfilment freshness fast burn",
+        "kind": "symptom",
+        "severity": "page",
+        "owner": "fulfilment-oncall",
+        "expression": "fulfilment:freshness:burn_rate5m > 14.4 and fulfilment:freshness:burn_rate1h > 14.4",
+        "for": "2m",
+        "slo_id": "fulfilment-freshness-28d",
+        "detection": {
+          "method": "burn-rate",
+          "slo_id": "fulfilment-freshness-28d",
+          "burn_rate": 14.4,
+          "windows": [
+            "5m",
+            "1h"
+          ]
+        },
+        "runbook": {
+          "type": "file",
+          "path": "runbooks/fulfilment-consumer.md",
+          "walked_through_by": "ana-silva",
+          "walked_through_at": "2026-12-02"
+        },
+        "verified": {
+          "at": "2026-12-08",
+          "series": "present"
+        },
+        "fired_last_30d": 0,
+        "last_fired_at": null,
+        "source_id": "alerts-file"
+      },
+      {
+        "id": "checkout-cpu-saturation",
+        "name": "Checkout CPU saturation",
+        "kind": "cause",
+        "severity": "ticket",
+        "owner": "platform-oncall",
+        "expression": "avg(rate(container_cpu_usage_seconds_total{service=\"checkout\"}[5m])) > 0.8",
+        "for": "10m",
+        "slo_id": null,
+        "detection": null,
+        "runbook": {
+          "type": "file",
+          "path": "runbooks/cpu-saturation.md",
+          "walked_through_by": "platform-oncall",
+          "walked_through_at": "2026-11-25"
+        },
+        "verified": {
+          "at": "2026-12-08",
+          "series": "present"
+        },
+        "fired_last_30d": 4,
+        "last_fired_at": "2026-12-01",
+        "source_id": "alerts-file"
+      }
+    ]
+  },
+  "telemetry": {
+    "trace": {
+      "status": "PASSED",
+      "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+      "async_hop_spans": [
+        "checkout.http.request",
+        "fulfilment.consume"
+      ],
+      "captured_at": "2026-12-09",
+      "source_id": "trace-backend"
+    },
+    "sampling": {
+      "mode": "tail",
+      "error_samples_retained": true,
+      "config_ref": "otel/collector.yaml:processors.tail_sampling",
+      "source_id": "otel-config"
+    },
+    "log_correlation": {
+      "status": "PASSED",
+      "field": "trace_id",
+      "sample": "2026-12-09T10:12:31Z level=info service=fulfilment trace_id=4bf92f3577b34da6a3ce929d0e0e4736 order=42 msg=\"order fulfilled\"",
+      "source_id": "log-sample"
+    }
+  },
+  "dashboards": [
+    {
+      "id": "checkout-golden",
+      "name": "Checkout golden signals",
+      "url": "https://grafana.example/d/checkout-golden",
+      "signals": [
+        "latency",
+        "traffic",
+        "errors",
+        "saturation"
+      ],
+      "business_signal": "completed checkouts per minute versus paid orders",
+      "answers_is_it_broken": true,
+      "source_id": "grafana"
+    }
+  ],
+  "cardinality": {
+    "measured": true,
+    "source_id": "prom-tsdb",
+    "top_series": [
+      {
+        "metric": "http_request_duration_seconds_bucket",
+        "series": 812
+      },
+      {
+        "metric": "checkout_requests_total",
+        "series": 24
+      },
+      {
+        "metric": "fulfilment_lag_seconds_bucket",
+        "series": 48
+      }
+    ],
+    "unbounded_labels": []
+  },
+  "retention": {
+    "window_days": 90,
+    "source_id": "monitoring-config"
+  },
+  "dependencies": [
+    {
+      "name": "payments-gateway",
+      "call_site": "app/Services/PaymentClient.php:88",
+      "user_facing": true,
+      "timeout_ms": 800,
+      "deadline_ms": 2500,
+      "retry": {
+        "max_attempts": 2,
+        "backoff_ms": [
+          200
+        ]
+      },
+      "idempotent": true,
+      "containment": "breaker",
+      "degraded_mode": {
+        "behaviour": "queue the charge and show the user \"payment pending\" until the gateway recovers",
+        "verified_at": "2026-11-20"
+      },
+      "source_id": "payments-runbook"
+    },
+    {
+      "name": "catalog-read",
+      "call_site": "app/Services/CatalogClient.php:31",
+      "user_facing": true,
+      "timeout_ms": 300,
+      "deadline_ms": 1200,
+      "retry": {
+        "max_attempts": 2,
+        "backoff_ms": [
+          100
+        ]
+      },
+      "idempotent": true,
+      "containment": "bulkhead",
+      "degraded_mode": {
+        "behaviour": "serve cached product names and hide recommendations",
+        "verified_at": "2026-11-22"
+      },
+      "source_id": "catalog-runbook"
+    },
+    {
+      "name": "primary-db",
+      "call_site": "app/Repositories/OrderRepository.php:54",
+      "user_facing": false,
+      "timeout_ms": 200,
+      "deadline_ms": 1000,
+      "retry": {
+        "max_attempts": 1,
+        "backoff_ms": []
+      },
+      "idempotent": true,
+      "containment": "none",
+      "degraded_mode": null,
+      "source_id": "db-config"
+    }
+  ],
+  "incidents": [
+    {
+      "id": "INC-2026-11-14",
+      "opened_at": "2026-11-14",
+      "detected_at": "2026-11-14",
+      "resolved_at": "2026-11-14",
+      "trigger": "A deploy raised the payment client timeout to 5000ms; connections piled up and checkout failed for 22 minutes",
+      "contributing_causes": [
+        "Config tests did not compare the payment timeout with the checkout deadline",
+        "Canary analysis watched HTTP 500s only, so checkouts that failed with a form error were invisible",
+        "The runbook had no rollback step for a timeout change"
+      ],
+      "postmortem_ref": "postmortems/2026-11-14-checkout-outage.md",
+      "source_id": "postmortem",
+      "action_items": []
+    }
+  ],
+  "incident_metrics": {
+    "window_days": 28,
+    "closed_actions": 0,
+    "open_actions": 0,
+    "overdue_actions": 0
+  },
+  "drills": [
+    {
+      "at": "2026-11-20",
+      "alert_id": "checkout-availability-fast-burn",
+      "outcome": "paged",
+      "time_to_page_seconds": 95,
+      "notes": "Injected 20% checkout 500s in staging; the page reached the on-call rotation in 95 seconds",
+      "source_id": "game-day"
+    }
+  ],
+  "carried_risks": []
+}

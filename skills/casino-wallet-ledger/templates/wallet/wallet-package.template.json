@@ -1,0 +1,153 @@
+{
+  "_template": "Copy to wallet/wallet-package.json and replace every TODO with the exported value. The gate refuses the copy until every TODO is gone. Schema: casino-wallet-ledger/wallet-package@1.",
+  "schema": "casino-wallet-ledger/wallet-package@1",
+  "generated_at": "TODO ISO-8601 UTC timestamp",
+  "source": {
+    "system": "TODO system or replica the export came from",
+    "export_command": "TODO exact command that produced this file",
+    "exported_at": "TODO ISO-8601 UTC timestamp",
+    "sequence_from": 0,
+    "sequence_to": 0
+  },
+  "currency": { "code": "TODO ISO-4217", "exponent": 0 },
+  "accounts": [
+    { "account_id": "TODO", "type": "liability", "subtype": "player_cash", "owner": "TODO player id" },
+    { "account_id": "TODO", "type": "liability", "subtype": "player_bonus", "owner": "TODO player id" },
+    { "account_id": "TODO", "type": "liability", "subtype": "game_liability" },
+    { "account_id": "TODO", "type": "asset", "subtype": "gateway_clearing" },
+    { "account_id": "TODO", "type": "revenue", "subtype": "house_revenue" },
+    { "account_id": "TODO", "type": "expense", "subtype": "bonus_expense" },
+    { "account_id": "TODO", "type": "equity", "subtype": "operator_equity" }
+  ],
+  "transactions": [
+    {
+      "transaction_id": "TODO",
+      "sequence": 1,
+      "occurred_at": "TODO ISO-8601 UTC timestamp",
+      "kind": "opening",
+      "reference": { "type": "opening", "id": "TODO" },
+      "idempotency_key": "TODO unique key",
+      "reverses": null,
+      "actor": { "type": "system", "id": "TODO" },
+      "entries": [
+        { "account_id": "TODO", "amount": 0 },
+        { "account_id": "TODO", "amount": 0 }
+      ]
+    }
+  ],
+  "balances": [
+    { "account_id": "TODO every account exactly once", "amount": 0 }
+  ],
+  "bets": [
+    {
+      "bet_id": "TODO",
+      "player_id": "TODO",
+      "game_id": "TODO",
+      "stake": 0,
+      "state": "settled",
+      "bet_transaction_id": "TODO",
+      "settle_transaction_id": "TODO",
+      "void_transaction_id": null,
+      "outcome_ref": "TODO the signed settlement instruction reference"
+    }
+  ],
+  "bonus_terms": [
+    {
+      "terms_version": "TODO e.g. welcome-v1",
+      "bonus_id": "TODO",
+      "base": "deposit",
+      "multiplier": 0,
+      "contribution_pct": { "TODO category": 0 },
+      "rounding": "floor",
+      "max_bet": { "amount": 0, "currency": "TODO ledger currency" },
+      "max_cashout": { "amount": 0, "currency": "TODO ledger currency" },
+      "expiry_days": 0,
+      "on_expiry": "forfeit",
+      "forfeit_on_withdrawal": true,
+      "source": "TODO published terms URL",
+      "effective_at": "TODO ISO-8601 UTC timestamp"
+    }
+  ],
+  "bonuses": [
+    {
+      "grant_id": "TODO",
+      "player_id": "TODO",
+      "terms_version": "TODO must match bonus_terms",
+      "granted_at": "TODO ISO-8601 UTC timestamp",
+      "amount": 0,
+      "base_amount": 0,
+      "base_transaction_id": "TODO deposit that triggered it",
+      "wagering_required": 0,
+      "wagering_derived": 0,
+      "state": "active",
+      "grant_transaction_id": "TODO",
+      "forfeit_transaction_id": null
+    }
+  ],
+  "wagers": [
+    { "bet_id": "TODO", "grant_id": "TODO", "category": "slot", "stake": 0, "weighted": 0 }
+  ],
+  "withdrawals": [
+    {
+      "withdrawal_id": "TODO",
+      "player_id": "TODO",
+      "amount": 0,
+      "requested_at": "TODO ISO-8601 UTC timestamp",
+      "psp_idempotency_key": "TODO",
+      "kyc_checks": [
+        {
+          "at": "TODO ISO-8601 UTC timestamp",
+          "state": "verified",
+          "tier": "T1",
+          "sla_hours": 0,
+          "policy_ref": "casino-compliance/templates/compliance/kyc-tiers.md#T1"
+        }
+      ],
+      "transitions": [
+        { "from": "requested", "to": "approved", "at": "TODO ISO-8601 UTC timestamp", "actor": "TODO", "reason": "TODO", "kyc_check_at": "TODO the check used" }
+      ],
+      "state": "paid",
+      "paid_transaction_id": "TODO",
+      "reversal_transaction_id": null
+    }
+  ],
+  "fraud_reviews": [
+    {
+      "review_id": "TODO",
+      "player_id": "TODO",
+      "signal": "bonus_abuse",
+      "transaction_ids": ["TODO real ledger transaction id"],
+      "reviewed_at": "TODO ISO-8601 UTC timestamp",
+      "reviewer": "TODO named reviewer",
+      "decision": "no_action",
+      "note": "TODO what was reviewed and why the decision was made"
+    }
+  ],
+  "reconciliation": {
+    "runs": [
+      {
+        "run_id": "TODO",
+        "date": "TODO yyyy-MM-dd",
+        "currency": "TODO ledger currency",
+        "checks": [
+          { "check_id": "player_float", "internal": 0, "external": 0, "delta": 0, "tolerance": 0, "tolerance_source": "TODO licence instrument, player funds condition" },
+          { "check_id": "provider_totals", "internal": 0, "external": 0, "delta": 0, "tolerance": 0, "tolerance_source": "TODO provider contract" },
+          { "check_id": "psp_settlement", "internal": 0, "external": 0, "delta": 0, "tolerance": 0, "tolerance_source": "TODO PSP contract" },
+          { "check_id": "bonus_liability", "internal": 0, "external": 0, "delta": 0, "tolerance": 0, "tolerance_source": "internal policy: exact" }
+        ],
+        "exceptions": [
+          {
+            "exception_id": "TODO",
+            "check_id": "provider_totals",
+            "amount": 0,
+            "transaction_ids": ["TODO real ledger transaction id"],
+            "status": "open",
+            "owner": "TODO",
+            "resolution": "open",
+            "resolved_transaction_id": null
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "schema": "dsh-source-verification/citation-record@1",
+  "record": {
+    "id": "fixture-fail-tls-called-dead",
+    "title": "FAILURE FIXTURE: a local trust-store failure recorded as a dead URL",
+    "generatedAt": "2026-12-10T02:20:00+08:00",
+    "environment": {
+      "os": "Microsoft Windows 11 [10.0.26100.9818]",
+      "shell": "powershell.exe",
+      "shellVersion": "5.1.26100.9818",
+      "pwsh": false,
+      "probedAt": "2026-12-10"
+    }
+  },
+  "claims": [
+    {
+      "id": "C1",
+      "claim": "wizardofodds.com is dead and its content can no longer be cited",
+      "kind": "fact",
+      "rung": 1,
+      "source": "https://wizardofodds.com/",
+      "fetched": "2026-12-10",
+      "cmd": "curl.exe -sS -o NUL -w \"%{http_code}\" --max-time 12 https://wizardofodds.com/",
+      "exit": 60,
+      "expectedExit": 60,
+      "observed": "000\nschannel: SEC_E_UNTRUSTED_ROOT (0x80090325) - The certificate chain was issued by an authority that is not trusted.\ncurl: (60)",
+      "fetch": {
+        "httpStatus": 0,
+        "curlExit": 60,
+        "tls": "untrusted-root",
+        "error": "SEC_E_UNTRUSTED_ROOT (0x80090325)"
+      },
+      "followUp": {
+        "cmd": "curl.exe -k -sS -o NUL -w \"%{http_code}\" --max-time 15 https://wizardofodds.com/",
+        "insecure": true,
+        "httpStatus": 302,
+        "curlExit": 0
+      },
+      "proves": "the URL is unreachable from this host",
+      "doesNotProve": "that the site is gone for anyone else",
+      "verdict": "dead"
+    }
+  ]
+}

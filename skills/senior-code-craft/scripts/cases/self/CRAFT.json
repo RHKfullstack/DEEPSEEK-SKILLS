@@ -1,0 +1,35 @@
+{
+  "schema": "senior-code-craft/craft@1",
+  "change": "Build the residue gate for the senior-code-craft skill",
+  "new_layer": true,
+  "convention": "One module owns the artifact contract, one owns source scanning; both open with a module docstring, name every threshold as a constant, and export only what the other imports.",
+  "files": [
+    {
+      "path": "scripts/craft_gate.py",
+      "owns": "the artifact contract and the command line of the gate",
+      "surface": "exports main and the argparse boundary; craft_scan owns every source-level detector",
+      "justifications": [],
+      "renames": []
+    },
+    {
+      "path": "scripts/craft_scan.py",
+      "owns": "every source-level residue detector and the waiver rule they share",
+      "surface": "exports check_file and the detector functions; nothing here reads or writes the artifact",
+      "justifications": [],
+      "renames": []
+    },
+    {
+      "path": "scripts/craft_source.py",
+      "owns": "the source vocabulary: extensions, thresholds, paths, tokens and the comment stripper",
+      "surface": "exports the constants and the scanner; no check and no artifact knowledge lives here",
+      "justifications": [],
+      "renames": []
+    }
+  ],
+  "reader": {
+    "owns": "This module pair owns the gate: craft_gate decides coverage and ownership, craft_scan decides residue.",
+    "starts": "Execution starts at craft_gate.main, which loads the artifact and then hands each declared file to craft_scan.",
+    "error_path": "A malformed artifact exits two before any file is read, so a broken artifact never reports violations.",
+    "breaks": "Changing Violation breaks the report format, and changing check_file's entry contract breaks every detector."
+  }
+}

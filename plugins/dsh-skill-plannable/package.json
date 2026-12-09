@@ -1,0 +1,30 @@
+{
+  "name": "dsh-skill-plannable",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Create and execute scenario-driven implementation plans with MASTER_PLAN.md, one PlannablePlan part at a time, evidence-gated completion, and a mechanical draft/evidence gate.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "references",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-plannable",
+    "name": "dsh-skill-plannable",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "icons": {
+    "delta": {
+      "motion": "wiggle",
+      "parts": [
+        "body"
+      ],
+      "trigger": "auto",
+      "durationMs": 900,
+      "staggerMs": 40,
+      "reducedMotion": "slower",
+      "because": "wiggle"
+    }
+  }
+}

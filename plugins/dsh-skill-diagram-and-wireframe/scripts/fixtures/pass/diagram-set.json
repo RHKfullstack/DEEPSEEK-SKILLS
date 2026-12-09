@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "project": "blue-ledger",
+  "diagrams": [
+    {
+      "id": "checkout-flow",
+      "kind": "flowchart",
+      "format": "mermaid",
+      "question": "Where does an order go after the payment provider authorises it?",
+      "settles": "whether the receipt is queued before or after the order is settled",
+      "source": "checkout-flow.mmd",
+      "render": "npx @mermaid-js/mermaid-cli -i checkout-flow.mmd -o out/checkout-flow.svg",
+      "presented": "source-inline",
+      "render_note": "mmdc is not installed on this host (Get-Command mmdc -> MISSING); source shown in a fenced block",
+      "legend": "none",
+      "owner": "lead",
+      "updated": "2026-12-09",
+      "status": "draft"
+    },
+    {
+      "id": "authorise-sequence",
+      "kind": "sequence",
+      "format": "mermaid",
+      "question": "In what order do the API, the provider and the webhook confirm a payment?",
+      "settles": "who owns the settled order if the webhook arrives before the authorisation response",
+      "source": "authorise-sequence.mmd",
+      "render": "npx @mermaid-js/mermaid-cli -i authorise-sequence.mmd -o out/authorise-sequence.svg",
+      "presented": "source-inline",
+      "render_note": "mmdc is not installed on this host; source shown in a fenced block instead of an image",
+      "legend": "none",
+      "owner": "lead",
+      "updated": "2026-12-09",
+      "status": "draft"
+    },
+    {
+      "id": "invoices-list-wireframe",
+      "kind": "wireframe",
+      "format": "ascii",
+      "question": "What does the invoices list show when the owner has no invoices yet?",
+      "settles": "whether the empty state carries a primary action or only a sentence",
+      "source": "invoices-wireframe.txt",
+      "render": "none",
+      "presented": "ascii-block",
+      "legend": "the primary action is the one label in [brackets]; every other box is a label only",
+      "states": ["empty", "loading", "error"],
+      "primary_action": "New invoice",
+      "owner": "lead",
+      "updated": "2026-12-09",
+      "status": "agreed",
+      "approved_by": "owner"
+    }
+  ]
+}

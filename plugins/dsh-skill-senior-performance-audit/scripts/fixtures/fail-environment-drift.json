@@ -1,0 +1,249 @@
+{
+  "schema": "perf-record/1",
+  "stage": "claim",
+  "subject": {
+    "name": "GET /orders",
+    "kind": "endpoint",
+    "change_kind": "code",
+    "change": "OrderRepository::hydrate now batches line items in one query instead of one query per order"
+  },
+  "measurement": {
+    "operation": "GET /orders?limit=50, authenticated, page 1, tenant 7",
+    "tool": "k6",
+    "load_shape": {
+      "concurrency": 50,
+      "duration_s": 300,
+      "warmup_excluded_s": 60,
+      "dataset_rows": 2000000,
+      "read_write_mix": "95/5",
+      "distribution": "zipf over 3 hot tenants, tenant 7 takes 40% of requests",
+      "cache_state": "warm"
+    },
+    "metrics": [
+      {
+        "name": "http_req_duration",
+        "unit": "ms",
+        "percentile": "p95",
+        "better": "lower",
+        "target": 1500
+      },
+      {
+        "name": "error_rate",
+        "unit": "pct",
+        "percentile": "mean",
+        "better": "lower",
+        "target": 0.5
+      },
+      {
+        "name": "orders_write_p95",
+        "unit": "ms",
+        "percentile": "p95",
+        "better": "lower",
+        "target": 120
+      }
+    ],
+    "guardrails": [
+      "error_rate",
+      "orders_write_p95"
+    ]
+  },
+  "runs": {
+    "baseline": {
+      "captured_at": "2026-12-09T22:14:00Z",
+      "revision": "9f2c1ab",
+      "tool": "k6",
+      "command": "K6_SUMMARY_DIR=$RUN k6 run --summary-export=$RUN/summary.json --out json=$RUN/raw.json load/orders.js",
+      "environment": {
+        "host_class": "c7g.xlarge",
+        "cpu_limit": "4 vCPU",
+        "memory_limit": "8 GiB",
+        "db_version": "PostgreSQL 16.3",
+        "data_state": "warm"
+      },
+      "load_generator": {
+        "tool": "k6",
+        "utilisation_pct": 22
+      },
+      "use": [
+        {
+          "resource": "db.cpu",
+          "utilisation_pct": 88,
+          "saturation": "queue depth 14 at p95",
+          "errors": 0
+        },
+        {
+          "resource": "app.cpu",
+          "utilisation_pct": 41,
+          "saturation": "none",
+          "errors": 0
+        },
+        {
+          "resource": "app.memory",
+          "utilisation_pct": 52,
+          "saturation": "none",
+          "errors": 0
+        },
+        {
+          "resource": "db.pool",
+          "utilisation_pct": 70,
+          "saturation": "4 waiters at p99",
+          "errors": 0
+        }
+      ],
+      "values": {
+        "http_req_duration": {
+          "p50": 310,
+          "p95": 2100,
+          "p99": 4800
+        },
+        "error_rate": {
+          "mean": 0.2
+        },
+        "orders_write_p95": {
+          "p95": 18
+        }
+      },
+      "raw": [
+        "raw/baseline-summary.json"
+      ]
+    },
+    "after": {
+      "captured_at": "2026-12-10T01:02:00Z",
+      "revision": "b71d0e4",
+      "tool": "k6",
+      "command": "K6_SUMMARY_DIR=$RUN k6 run --summary-export=$RUN/summary.json --out json=$RUN/raw.json load/orders.js",
+      "environment": {
+        "host_class": "m7i.large",
+        "cpu_limit": "4 vCPU",
+        "memory_limit": "8 GiB",
+        "db_version": "PostgreSQL 15.6",
+        "data_state": "warm"
+      },
+      "load_generator": {
+        "tool": "k6",
+        "utilisation_pct": 24
+      },
+      "use": [
+        {
+          "resource": "db.cpu",
+          "utilisation_pct": 63,
+          "saturation": "queue depth 3 at p95",
+          "errors": 0
+        },
+        {
+          "resource": "app.cpu",
+          "utilisation_pct": 39,
+          "saturation": "none",
+          "errors": 0
+        },
+        {
+          "resource": "app.memory",
+          "utilisation_pct": 51,
+          "saturation": "none",
+          "errors": 0
+        },
+        {
+          "resource": "db.pool",
+          "utilisation_pct": 44,
+          "saturation": "0 waiters",
+          "errors": 0
+        }
+      ],
+      "values": {
+        "http_req_duration": {
+          "p50": 280,
+          "p95": 1290,
+          "p99": 2600
+        },
+        "error_rate": {
+          "mean": 0.24
+        },
+        "orders_write_p95": {
+          "p95": 41
+        }
+      },
+      "raw": [
+        "raw/after-summary.json"
+      ]
+    }
+  },
+  "bottleneck": {
+    "saturated": [
+      "db.cpu"
+    ],
+    "dependency_order": null,
+    "profile": {
+      "tool": "perf",
+      "dominant_stack": "OrderRepo::hydrate -> line_items lookup (61 calls per request)",
+      "share_pct": 62,
+      "basis": "wall-clock",
+      "raw": [
+        "raw/perf-after.folded"
+      ]
+    }
+  },
+  "claim": {
+    "verdict": "improved",
+    "metric": "http_req_duration",
+    "delta_pct": -38.6,
+    "beyond_bottleneck": []
+  },
+  "regressions": [
+    {
+      "what": "orders write p95",
+      "before": 18,
+      "after": 41,
+      "unit": "ms",
+      "mitigation": "accepted: the read path is 40x hotter than the write path; a partial index on write predicates is tracked in PERF-112",
+      "accepted_by": "owner"
+    }
+  ],
+  "capacity": {
+    "per_instance_ceiling": "~60 rps at p95 1290 ms on c7g.xlarge against PostgreSQL 16.3 as measured",
+    "headroom": "3 instances hold 180 rps; with one instance failing the remaining two reach 74% of that at p95 1400 ms",
+    "next_bottleneck": "db.cpu is at 63% after the change; it saturates at roughly 95 rps, and db.pool (44%) follows it"
+  },
+  "coverage": {
+    "queries_per_request": {
+      "status": "RUN",
+      "why": "counted per request from the APM span tree on the same 300 s run: 61 -> 3",
+      "raw": [
+        "raw/queries-per-request.txt"
+      ]
+    },
+    "cache_invalidation": {
+      "status": "UNAVAILABLE",
+      "why": "no cache sits on the /orders read path in either revision",
+      "command": "redis-cli --scan --pattern 'orders:*' | wc -l"
+    },
+    "allocation": {
+      "status": "RUN",
+      "why": "heap diff over a 30 min soak at 300 rps; growth attributable to the line-item buffer, now released",
+      "raw": [
+        "raw/alloc-diff.txt"
+      ]
+    },
+    "overload": {
+      "status": "RUN",
+      "why": "2x expected rps (120) for 10 minutes; fast 503s at 2.4x with no queue growth",
+      "raw": [
+        "raw/overload-2x.json"
+      ]
+    },
+    "soak": {
+      "status": "RUN",
+      "why": "4 h at 60 rps with RSS, fd count and pool waiters sampled every 30 s",
+      "raw": [
+        "raw/soak.csv"
+      ]
+    },
+    "spike": {
+      "status": "NOT_APPLICABLE",
+      "why": "single-tenant internal endpoint behind a fixed scheduler; traffic arrives at a steady 300 rps and has no spike source"
+    },
+    "field_vitals": {
+      "status": "NOT_APPLICABLE",
+      "why": "JSON API with no browser document in the changed path; there is no LCP, INP or CLS for this subject to collect"
+    }
+  }
+}

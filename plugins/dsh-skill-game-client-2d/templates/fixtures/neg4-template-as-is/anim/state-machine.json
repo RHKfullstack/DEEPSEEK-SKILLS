@@ -1,0 +1,42 @@
+{
+  "schema": "game-client-2d/anim-state-machine@1",
+  "frame_unit": "frames",
+  "sample_rate": "TODO (integer, the animation sample rate these frame numbers are counted in)",
+  "initial": "TODO (state name)",
+  "states": [
+    {
+      "name": "TODO (state name, unique)",
+      "clip": "TODO (atlas region name, or null with a reason)",
+      "loop": false,
+      "terminal": false,
+      "timeout_frames": "TODO (integer >= 1; required when every outbound transition is a clip_event)"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "TODO (state name)",
+      "to": "TODO (state name)",
+      "trigger": "TODO (the condition that fires it, in one line a reader can evaluate)",
+      "exit_condition": "TODO (what must be true for this row's trigger to be allowed to fire)",
+      "kind": "input"
+    }
+  ],
+  "actions": [
+    {
+      "name": "TODO (action name, unique)",
+      "startup": "TODO (integer frames)",
+      "active": "TODO (integer frames)",
+      "recovery": "TODO (integer frames)",
+      "hitbox_frames": ["TODO start", "TODO end"],
+      "hurtbox_frames": ["TODO start", "TODO end"],
+      "invuln_frames": [],
+      "cancel": {
+        "recovery_cancellable": false,
+        "windows": []
+      }
+    }
+  ],
+  "scan_waivers": [
+    { "file": "TODO (path relative to the client dir)", "line": 0, "reason": "TODO" }
+  ]
+}

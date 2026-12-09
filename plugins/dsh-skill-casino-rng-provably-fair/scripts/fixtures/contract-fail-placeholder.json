@@ -1,0 +1,34 @@
+{
+  "schema": "casino-rng-contract/1",
+  "game": "dice",
+  "algorithm": "hmac_sha256_uniform_mod_v1",
+  "csprng": "Math.random()",
+  "server_seed_bytes": 8,
+  "seed_encoding": "lowercase_hex",
+  "commitment": {
+    "algorithm": "sha256",
+    "input": "raw_bytes"
+  },
+  "mapping": "modulo",
+  "range": 6,
+  "hmac": {
+    "algorithm": "sha256",
+    "message": "server_seed + client_seed + nonce"
+  },
+  "nonce": {
+    "start": 0,
+    "unique": "TODO"
+  },
+  "reveal": "<replace: reveal mechanism>",
+  "rotation": "<replace: rotation schedule>",
+  "logging": "<replace: where the round is logged>",
+  "verification": {
+    "verifier_path": "fairness/verify.mjs",
+    "command": ["node", "fairness/verify.mjs"]
+  },
+  "analysis_plan": {
+    "n_min": 1000,
+    "alpha": 0.05,
+    "basis": "unknown"
+  }
+}

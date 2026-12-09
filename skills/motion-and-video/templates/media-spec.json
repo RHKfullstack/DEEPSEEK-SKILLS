@@ -1,0 +1,31 @@
+{
+  "kind": "media",
+  "base": ".",
+  "_comment": "Copy next to the output file, replace every TODO, then run: python scripts/motion_video_gate.py media --spec media-spec.json --frames-dir frames. The gate refuses TODO and 'unknown'.",
+  "file": "TODO-output.mp4",
+  "container": "mp4",
+  "video_codec": "h264",
+  "pix_fmt": "yuv420p",
+  "width": 1920,
+  "height": 1080,
+  "aspect": "16:9",
+  "fps": 30,
+  "duration_s": 6.0,
+  "duration_tolerance_s": 0.2,
+  "audio": {
+    "present": false,
+    "audio_codec": null,
+    "sample_rate": null,
+    "channels": null,
+    "loudness_lufs": null,
+    "tolerance_lu": null,
+    "true_peak_max_dbtp": null
+  },
+  "av_sync_tolerance_s": 0.1,
+  "faststart": true,
+  "max_bytes": 12000000,
+  "max_black_s": 0.2,
+  "max_frozen_s": null,
+  "sample_frames_s": [0.0, 3.0, 5.9],
+  "min_frame_contrast": 16
+}

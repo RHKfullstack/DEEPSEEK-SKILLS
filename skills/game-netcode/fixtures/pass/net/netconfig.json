@@ -1,0 +1,25 @@
+{
+  "genre": "competitive_pvp",
+  "tick_rate_hz": 64,
+  "snapshot_hz": 20,
+  "interpolation_delay_ms": 100,
+  "rewind_bound_ms": 200,
+  "bandwidth_budget_kbps": 48,
+  "transport": {
+    "state": "unreliable_sequenced",
+    "events": "reliable_ordered"
+  },
+  "correction": {
+    "blend_units": 0.25,
+    "snap_threshold_units": 2
+  },
+  "drill": {
+    "latency_ms": 150,
+    "loss_pct": 2,
+    "max_desync_units": 0.8,
+    "log": "net/drill.log"
+  },
+  "prediction": {
+    "exempt_reason": ""
+  }
+}

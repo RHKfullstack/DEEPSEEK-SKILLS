@@ -1,0 +1,13 @@
+%% question: In what order do the API, the provider and the webhook confirm a payment?
+%% settles: who owns the settled order if the webhook arrives before the authorisation response
+%% owner: lead  updated: 2026-12-09
+sequenceDiagram
+  autonumber
+  participant Client
+  participant API
+  participant Provider
+  Client->>API: POST /checkout
+  API->>Provider: authorise
+  Provider-->>API: approved or declined
+  Provider->>API: webhook
+  API->>API: settle the order

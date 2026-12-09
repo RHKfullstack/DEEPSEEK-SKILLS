@@ -1,0 +1,9 @@
+drill 2026-12-08T21:14Z  netem 150 ms rtt / 2% loss  genre competitive_pvp  build 0.4.2
+tick_rate_hz 64  snapshot_hz 20  interpolation_delay_ms 100  rewind_bound_ms 200
+samples 180000  duration_s 1800  peers 8
+reconcile_events 412  mean_rewind_ms 23.4  max_rewind_ms 96
+max_positional_desync_units 0.8  permanent_divergence 0
+snap_events 0  blended_corrections 412
+packet_resends 2210  loss_observed_pct 1.97
+clock_offset_ms mean 12.6 sd 3.1
+result PASS - no permanent divergence observed in 30 minutes at 150 ms / 2% loss

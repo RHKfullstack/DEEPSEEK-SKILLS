@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-client-code-intake",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Use when a client hands over a repository or source archive to modify, rebrand, port or extend, before quoting the work, or when you need a written record of where the code came from and who said it may be used. Produces a hashed rights instrument, a warranty, indemnity and limitation clause in the statement of work, and a PROVENANCE.md record that scripts/check-provenance.ps1 validates with a non-zero exit.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "templates",
+    "scripts"
+  ],
+  "dsh": {
+    "id": "dsh-skill-client-code-intake",
+    "name": "dsh-skill-client-code-intake",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

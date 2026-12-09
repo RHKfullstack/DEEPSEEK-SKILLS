@@ -1,0 +1,6 @@
+# Monitoring retention and scraping configuration.
+prometheus:
+  retention: 90d
+  scrape_interval: 15s
+  tsdb:
+    out_of_order_time_window: 10m

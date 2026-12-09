@@ -1,0 +1,5 @@
+services:
+  worker:
+    image: registry.internal/worker:1.0.2
+    security_opt:
+      - seccomp:unconfined

@@ -1,0 +1,28 @@
+{
+  "name": "dsh-policy-scale",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Always-on SMALL/LARGE/HEAVY scale policy plus the team:policy sentence rewrite that keeps it coherent.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "prompts/scale-policy.md",
+    "prompts/team-policy-override.md"
+  ],
+  "dsh": {
+    "id": "dsh-policy-scale",
+    "name": "dsh-policy-scale",
+    "version": "1.0.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

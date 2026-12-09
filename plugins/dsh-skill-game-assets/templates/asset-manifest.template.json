@@ -1,0 +1,84 @@
+{
+  "_note": "TEMPLATE. Every REPLACE: value fails scripts/check-assets.ps1 with E03 until it is replaced with a real record. The comments in this file explain what each field is for; they are data, not a licence. Delete this _note when the manifest is real.",
+  "schemaVersion": "game-assets/1",
+  "project": "REPLACE: project name",
+  "layers": {
+    "sourceRoot": "assets/source/",
+    "importRoot": "assets/imported/",
+    "buildRoot": "assets/build/",
+    "buildCommitted": false
+  },
+  "importPresets": {
+    "REPLACE-preset-name": {
+      "kinds": ["sprite", "texture", "model", "audio", "font", "ui"],
+      "platform": "REPLACE: desktop | console | mobile | all",
+      "format": "REPLACE: png | glb | ogg | ttf",
+      "compression": "REPLACE: lossless | bc7 | vorbis-q5 | none"
+    }
+  },
+  "credits": {
+    "recordFile": "assets/CREDITS.md",
+    "inGameScreen": "REPLACE: path to the credits screen source, if any licence requires attribution"
+  },
+  "localization": {
+    "locales": ["REPLACE: en"],
+    "stringTable": "REPLACE: repo path to the externalised string table, required once two or more locales ship",
+    "pseudoLocalization": {
+      "ran": true,
+      "capture": "REPLACE: repo path to the pseudo-localized capture",
+      "expansion": "REPLACE: 40pct or whatever the run used"
+    }
+  },
+  "audio": {
+    "sampleRate": 48000,
+    "buses": [
+      { "name": "master", "role": "master", "parent": null, "volumeDb": 0 },
+      { "name": "music", "role": "music", "parent": "master", "volumeDb": -3,
+        "ducking": { "under": "voice", "duckDb": -9, "attackMs": 80, "releaseMs": 400 } },
+      { "name": "sfx", "role": "sfx", "parent": "master", "volumeDb": -6 },
+      { "name": "ui", "role": "ui", "parent": "master", "volumeDb": -8 },
+      { "name": "voice", "role": "voice", "parent": "master", "volumeDb": -4 }
+    ],
+    "loudness": {
+      "integratedLufs": "REPLACE: the project's integrated target in LUFS",
+      "truePeakDbfs": "REPLACE: the true-peak ceiling in dBTP, negative",
+      "measured": [
+        {
+          "assetPath": "REPLACE: assets/imported/audio/music/your_track.ogg",
+          "integratedLufs": "REPLACE: measured integrated LUFS",
+          "truePeakDbfs": "REPLACE: measured true peak dBTP",
+          "analyser": "REPLACE: the tool and version that produced these numbers"
+        }
+      ]
+    },
+    "voiceLimit": "REPLACE: integer, the project's simultaneous voice budget"
+  },
+  "assets": [
+    {
+      "path": "REPLACE: assets/imported/<kind>/<category>/<name>_<state>_<index>.<ext>",
+      "kind": "REPLACE: sprite | texture | model | audio | font | ui",
+      "license": "REPLACE: CC0-1.0 | CC-BY-4.0 | CC-BY-SA-4.0 | OFL-1.1 | MIT | purchased | commissioned | in-house",
+      "sourceUrl": "REPLACE: https://the page you downloaded it from, or exactly in-house",
+      "author": "REPLACE: the person or studio named in the licence",
+      "attribution": "REPLACE: verbatim credit text for CC-BY / OFL / MIT, including author, licence name and a link",
+      "licenseFile": "REPLACE: assets/source/licenses/<file>.txt, required for OFL, MIT, CC-BY-SA, purchased, commissioned",
+      "licenseHolder": "REPLACE: the party that granted the right, required for purchased and commissioned",
+      "legalReview": {
+        "reviewed": true,
+        "reference": "REPLACE: assets/source/legal/<review>.md, required for CC-BY-SA",
+        "date": "REPLACE: YYYY-MM-DD"
+      },
+      "sha256": "REPLACE: 64 lowercase hex characters of the file as it ships",
+      "modified": "REPLACE: true or false",
+      "modifications": "REPLACE: what changed, required when modified is true",
+      "importPreset": "REPLACE: a key from importPresets",
+      "sourcePath": "REPLACE: assets/source/... when the project keeps an editable source",
+      "bus": "REPLACE: bus name, required for audio",
+      "loop": "REPLACE: true or false, required for audio",
+      "loopStartSample": "REPLACE: integer, required when loop is true",
+      "loopEndSample": "REPLACE: integer, required when loop is true",
+      "covers": ["REPLACE: locale codes this face covers, required for font"],
+      "reservedFontName": "REPLACE: false, required for a modified OFL font"
+    }
+  ]
+}

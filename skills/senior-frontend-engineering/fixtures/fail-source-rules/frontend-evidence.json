@@ -1,0 +1,76 @@
+{
+  "schema": "senior-frontend-engineering/evidence@1",
+  "claim": {
+    "statement": "The filter panel and search box render without unstable keys, prop mirrors or unwaived effect disables.",
+    "revision": "b2c3d4e",
+    "browsers": ["chromium"],
+    "scope": ["src/FilterPanel.tsx", "src/SearchBox.tsx"]
+  },
+  "rendering": {
+    "strictMode": {
+      "command": "npx playwright test e2e/rendering.spec.ts -g strict-mode",
+      "observed": "one mount and no duplicate request"
+    },
+    "errorBoundary": {
+      "command": "npx playwright test e2e/rendering.spec.ts -g boundary",
+      "observed": "a thrown child rendered the fallback, not a blank page"
+    },
+    "cleanup": {
+      "command": "npx playwright test e2e/rendering.spec.ts -g cleanup",
+      "observed": "no setState or console warning after unmount"
+    },
+    "pageErrors": 0
+  },
+  "surfaces": [
+    {
+      "id": "filter-panel",
+      "kind": "component",
+      "component": "src/FilterPanel.tsx",
+      "fetch": false
+    }
+  ],
+  "state": [
+    {
+      "value": "query",
+      "component": "src/FilterPanel.tsx",
+      "owner": "local",
+      "writers": ["FilterPanel effect"],
+      "derived": false
+    },
+    {
+      "value": "results",
+      "component": "src/SearchBox.tsx",
+      "owner": "local",
+      "writers": ["SearchBox fetch effect"],
+      "derived": false
+    }
+  ],
+  "waivers": [],
+  "forms": [],
+  "checks": [
+    {
+      "id": "hooks-lint",
+      "status": "PASSED",
+      "command": "npx eslint src --rule \"react-hooks/exhaustive-deps: error\" --max-warnings=0",
+      "observed": "0 errors and 0 warnings across src"
+    },
+    {
+      "id": "axe",
+      "status": "PASSED",
+      "command": "npx playwright test e2e/axe-filter.spec.ts",
+      "observed": "the filter route was audited with 0 violations and 0 incomplete"
+    },
+    {
+      "id": "states",
+      "status": "PASSED",
+      "command": "npx playwright test e2e/filter.states.spec.ts",
+      "observed": "the static panel and the search results rendered"
+    },
+    {
+      "id": "budget",
+      "status": "PASSED",
+      "command": "npm run build && node scripts/measure-bundle.mjs --dist dist",
+      "observed": "initial JS stayed inside the 200 KB budget"
+    }
+  ]
+}

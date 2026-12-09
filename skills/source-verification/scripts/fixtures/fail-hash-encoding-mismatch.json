@@ -1,0 +1,42 @@
+{
+  "schema": "dsh-source-verification/citation-record@1",
+  "record": {
+    "id": "fixture-fail-hash-encoding-mismatch",
+    "title": "FAILURE FIXTURE: sha1 hex compared against sha512 base64 and declared a match",
+    "generatedAt": "2026-12-10T02:20:00+08:00",
+    "environment": {
+      "os": "Microsoft Windows 11 [10.0.26100.9818]",
+      "shell": "powershell.exe",
+      "shellVersion": "5.1.26100.9818",
+      "pwsh": false,
+      "probedAt": "2026-12-10"
+    }
+  },
+  "claims": [
+    {
+      "id": "C1",
+      "claim": "the downloaded tarball is the artifact the registry published",
+      "kind": "fact",
+      "rung": 1,
+      "source": "local:http-0.0.1-security.tgz",
+      "fetched": "2026-12-10",
+      "cmd": "(Get-FileHash .\\http-0.0.1-security.tgz -Algorithm SHA1).Hash.ToLower()",
+      "exit": 0,
+      "observed": "3aac09129d12dc2747bbce4157afde20ad1f7995",
+      "proves": "that this file's sha1 digest is the string shown",
+      "doesNotProve": "that the registry publishes a sha1 digest for this version",
+      "verdict": "confirmed"
+    }
+  ],
+  "installs": [
+    {
+      "pkg": "npm:http",
+      "version": "0.0.1-security",
+      "algo": "sha512",
+      "encoding": "base64",
+      "registryHash": "sha512-RnDvP10Ty9FxqOtPZuxtebw1j4L/WiqNMDtuc1YMH1XQm5TgDRaR1G9u8upL6KD1bXHSp9eSXo/ED+8Q7FAr+g==",
+      "localHash": "3aac09129d12dc2747bbce4157afde20ad1f7995",
+      "match": true
+    }
+  ]
+}

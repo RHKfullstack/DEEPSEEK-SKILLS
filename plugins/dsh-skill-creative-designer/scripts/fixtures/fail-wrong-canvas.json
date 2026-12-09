@@ -1,0 +1,126 @@
+{
+  "_help": "Failing fixture: a complete-looking record whose declared canvas contradicts the exported pixels, and whose type set escapes the declared scale.",
+  "recordVersion": "1.0",
+  "status": "complete",
+  "blockedReason": null,
+  "stopConditionsHit": [],
+
+  "artifact": {
+    "title": "Nocturne winter flight - link preview",
+    "medium": "social",
+    "surfaceForm": "1200x630 link preview, declared as a 1080 square",
+    "owner": "Nocturne Coffee (fixture)",
+    "date": "2026-12-10"
+  },
+
+  "brief": {
+    "audience": "Returning specialty-coffee customers within 40km",
+    "primaryJob": "Carry the winter tasting flight announcement into shared links.",
+    "viewerMustNotice": "The date and the single accent rule.",
+    "primaryAction": "Open the event page.",
+    "successSignal": "Click-through on the shared link in the first week.",
+    "singlePrimaryJob": true
+  },
+
+  "references": [
+    { "source": "https://example.com/reference/editorial-grid", "borrow": "grid", "notBorrowing": "brand palette, logo" }
+  ],
+
+  "system": {
+    "typeScale": [12, 14, 16, 20, 25, 31, 39, 49],
+    "spacingScale": [4, 8, 12, 16, 24, 32, 48, 64, 96],
+    "fonts": [
+      { "role": "display", "family": "Fixture Serif", "weights": [400, 600], "licensed": true },
+      { "role": "text", "family": "Fixture Sans", "weights": [400], "licensed": true }
+    ],
+    "colour": {
+      "bg": "#F6F2EA",
+      "surface": "#EFE8DC",
+      "surface2": "#E6DCCB",
+      "border": "#D8CBB4",
+      "text": "#241F1A",
+      "textMuted": "#5C5248",
+      "accent": "#B23A2E",
+      "accentContrast": "#FFF8F0",
+      "success": "#2F6B4F",
+      "warning": "#8A5A12",
+      "danger": "#8C2F2F"
+    },
+    "contrastPairs": [
+      { "fg": "text", "bg": "bg", "sizeClass": "body" },
+      { "fg": "textMuted", "bg": "bg", "sizeClass": "large" }
+    ],
+    "radiusFamily": [2, 6, 10],
+    "elevationLevels": 1,
+    "motionMs": null,
+    "bgIsPaper": false
+  },
+
+  "concept": {
+    "statement": "A link preview that keeps the postcard's date column so a shared link still reads as Nocturne.",
+    "surfaceLanguage": { "choice": "hairline-on-tint", "howApplied": "Every container is a tint step with one hairline on the boundary." },
+    "outlineCardDefault": false,
+    "signatureDecision": { "kind": "grid-break", "statement": "The date column breaks the grid at 38% width and holds at link-preview crop.", "whereItShows": "masthead block" },
+    "rejectedAlternatives": [
+      { "option": "Centred logo lockup", "whyRejected": "At link-preview crop the logo competes with the date the viewer must notice." }
+    ]
+  },
+
+  "constraints": {
+    "basis": "medium-router",
+    "physicalSize": "1200 x 630",
+    "viewingDistance": "desk",
+    "inputMethod": "mouse",
+    "outputFidelity": "sRGB screen",
+    "applied": ["1200x630 link preset", "safe crop inside the outer 5%"],
+    "testedAt": []
+  },
+
+  "outputs": [
+    {
+      "id": "preview",
+      "medium": "social",
+      "file": "media/preview-1200x630.png",
+      "sourceFile": null,
+      "format": "png",
+      "canvas": { "width": 1080, "height": 1080 },
+      "physical": null,
+      "dpi": null,
+      "printerSpecDpi": null,
+      "printIntent": false,
+      "colourSpace": "sRGB",
+      "platformSpec": null,
+      "typeSizesUsed": [13, 25, 39],
+      "spacingUsed": [8, 16, 24],
+      "radiiUsed": [2],
+      "frame": { "primaryFocalPoint": "the date", "elements": 3 }
+    }
+  ],
+
+  "critique": {
+    "ranAgainst": "media/preview-1200x630.png",
+    "items": [
+      { "id": "focal-point", "verdict": "pass", "evidence": ["media/preview-1200x630.png", "the date is the only element above 31pt"] },
+      { "id": "thumbnail-legibility", "verdict": "pass", "evidence": ["25pt date measures 7.5px at 30% scale"] },
+      { "id": "surface-language-applied", "verdict": "pass", "evidence": ["media/preview-1200x630.png", "surface sits 4.1% below bg; no border on any container"] },
+      { "id": "signature-decision-visible", "verdict": "pass", "evidence": ["media/preview-1200x630.png", "grid break at 38% width holds with the logo covered"] },
+      { "id": "optical-alignment", "verdict": "pass", "evidence": ["media/preview-1200x630.png", "body block aligns to the T stem with a 6px optical overhang"] },
+      { "id": "real-content", "verdict": "pass", "evidence": ["9 text blocks, 0 placeholder strings", "media/preview-1200x630.png"] }
+    ]
+  },
+
+  "handoff": {
+    "exportSettings": "PNG, sRGB, 1200x630 delivered at 1x and 2x",
+    "colourProfile": "sRGB",
+    "bleedMm": null,
+    "fontsEmbedded": false,
+    "files": ["media/preview-1200x630.png"],
+    "notes": "Link preview only; no print claim."
+  },
+
+  "decisions": [
+    { "decision": "Surface language", "options": ["hairline-on-tint", "outline-card"], "chosen": "hairline-on-tint", "why": "Keeps the postcard family recognisable in a small crop.", "reversible": true },
+    { "decision": "Accent role", "options": ["accent on the date only", "accent on the frame"], "chosen": "accent on the date only", "why": "One accent keeps the date as the landing point.", "reversible": false },
+    { "decision": "Type pairing", "options": ["display serif plus text sans", "one sans everywhere"], "chosen": "display serif plus text sans", "why": "The serif carries the invitation voice at preview size.", "reversible": true }
+  ]
+}

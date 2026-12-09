@@ -1,0 +1,81 @@
+{
+  "schema_version": "1",
+  "migration": {
+    "engine": "postgres",
+    "engine_version": "16.2",
+    "runner": "laravel-migrations",
+    "runner_wraps_ddl_in_transaction": false,
+    "owner": "dana-ops",
+    "ticket": "CHG-4412",
+    "target_release": "R-2026-12-11"
+  },
+  "target_table": {
+    "name": "orders",
+    "production_row_count": 200000000,
+    "clone_row_count": 200000000,
+    "method": "pg_class.reltuples after ANALYZE on the prod-standby, 2026-12-09",
+    "clone_environment": "staging-rds-clone-2026-12-09"
+  },
+  "budget": {
+    "max_lock_seconds": 2.0,
+    "source": "orders-deploy-runbook.md section 4, approved by the on-call lead 2026-12-01"
+  },
+  "statements": [
+    {
+      "id": "S1",
+      "sql": "ALTER TABLE orders ADD COLUMN IF NOT EXISTS currency text",
+      "class": "additive",
+      "release": "R-2026-12-11",
+      "lock_level": "ACCESS EXCLUSIVE, metadata only, no rewrite",
+      "rewrites_table": false,
+      "source": "https://www.postgresql.org/docs/current/ddl-alter.html",
+      "measured_duration_ms": 3,
+      "measured_peak_blocked_seconds": 0.01,
+      "lock_timeout_present": true
+    }
+  ],
+  "expand_contract": {
+    "applicable": false,
+    "add_release": "",
+    "dual_write_release": "",
+    "backfill_release": "",
+    "read_switch_release": "",
+    "stop_old_write_release": "",
+    "drop_release": "",
+    "read_switch_flag": ""
+  },
+  "compatibility": {
+    "old_code_new_schema": {
+      "status": "pass",
+      "evidence": "the pre-change build never selects or writes currency; grep of the released tag returns no hits"
+    },
+    "new_code_old_schema": {
+      "status": "pass",
+      "evidence": "the new build reads currency only inside the feature flag orders.currency, which stays off until R-2026-12-18"
+    },
+    "mitigation": ""
+  },
+  "backfill": {
+    "present": false,
+    "batch_key": "",
+    "batch_size": 0,
+    "sleep_ms": 0,
+    "throttle_basis": "",
+    "second_run_changed_rows": null,
+    "restart_continuity": { "status": "fail", "evidence": "not applicable, no data write" }
+  },
+  "reversibility": {
+    "class": "reversible-down",
+    "down_result": "ALTER TABLE orders DROP COLUMN IF EXISTS currency, re-run on the clone; schema diff against the pre-change dump is empty",
+    "forward_only_reason": "",
+    "old_values_retrievable": { "status": "pass", "evidence": "the column is new, so there are no old values to lose" },
+    "owner_decision": { "decided_by": "", "decided_at": "", "text": "" }
+  },
+  "restore_drill": {
+    "command": "",
+    "ran_at": "",
+    "duration_seconds": 0,
+    "verification_query": "",
+    "observed": ""
+  }
+}

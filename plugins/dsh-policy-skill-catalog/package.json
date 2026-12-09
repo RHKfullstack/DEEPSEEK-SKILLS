@@ -1,0 +1,27 @@
+{
+  "name": "dsh-policy-skill-catalog",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Always-on skill-loading policy plus the first-file-change skill guard.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "prompts/skills-policy.md"
+  ],
+  "dsh": {
+    "id": "dsh-policy-skill-catalog",
+    "name": "dsh-policy-skill-catalog",
+    "version": "1.0.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

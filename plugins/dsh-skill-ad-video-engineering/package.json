@@ -1,0 +1,28 @@
+{
+  "name": "dsh-skill-ad-video-engineering",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Use when someone asks for a promo, demo, ad, tutorial or \"how to use\" video of an app or website, when the video must look professionally directed instead of a raw screen recording, when words and picture must land together, and when \"just record the screen\" would ship mediocrity.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts"
+  ],
+  "dsh": {
+    "id": "dsh-skill-ad-video-engineering",
+    "name": "dsh-skill-ad-video-engineering",
+    "version": "1.2.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

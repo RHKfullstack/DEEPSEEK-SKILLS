@@ -1,0 +1,127 @@
+{
+  "schemaVersion": "1.0",
+  "game": {
+    "title": "Lantern",
+    "genre": "puzzle",
+    "engine": "godot-4.3",
+    "engineTemplate": false,
+    "platforms": ["windows"],
+    "sessionMinutes": 20
+  },
+  "defaults": [
+    {
+      "surface": "title screen and scene flow",
+      "decision": "replaced",
+      "replacement": "the game opens on the first unsolved room; there is no menu between rooms"
+    },
+    {
+      "surface": "template HUD",
+      "decision": "replaced",
+      "replacement": "no HUD; the lantern's light radius is the only progress display"
+    }
+  ],
+  "resources": [
+    { "id": "charge", "kind": "resource" },
+    { "id": "key", "kind": "unlock" }
+  ],
+  "loop": {
+    "verb": "solve",
+    "steps": [
+      {
+        "action": "solve a room",
+        "reward": ["charge"],
+        "spend": ["key"],
+        "stronger": "the lantern holds more charge, so the next room can be lit for longer"
+      },
+      {
+        "action": "unlock the next room with the charge",
+        "reward": ["key"],
+        "spend": ["charge"],
+        "stronger": "a room whose rule the player has not seen becomes solvable"
+      }
+    ],
+    "sessionGain": "two rooms solved and one new rule learned per 20-minute sitting",
+    "failureCost": "the room resets to its start state; nothing is lost outside the room",
+    "recovery": "the lantern recharges at the room entrance, so no session is unrecoverable",
+    "fantasy": "a lamplighter mapping a house that rearranges itself"
+  },
+  "pillars": [
+    {
+      "name": "every room teaches one rule",
+      "referenceGame": "The Witness",
+      "referenceUrl": "https://the-witness.net/",
+      "whatIsMatched": "rule isolation: a room introduces one mechanic and never combines it with an untaught one",
+      "probe": "a player can state the room's rule after solving it, without being told"
+    }
+  ],
+  "systems": [
+    {
+      "id": "rooms",
+      "kind": "puzzle",
+      "rules": [
+        "each room has exactly one rule and one solution",
+        "no room requires an item that is not visible in the room",
+        "a failed attempt resets the room state, never the inventory"
+      ]
+    }
+  ],
+  "progression": {
+    "curve": "stepped",
+    "stages": [
+      { "id": "room-1", "order": 1, "unlockCost": 1, "minutesToNext": 8, "powerMetric": "rooms_solved", "powerValue": 1 },
+      { "id": "room-2", "order": 2, "unlockCost": 2, "minutesToNext": 10, "powerMetric": "rooms_solved", "powerValue": 2 }
+    ],
+    "timeToMaxMinutes": 18,
+    "cap": "room-2",
+    "atCap": "the room sequence ends; the credits play after the last room"
+  },
+  "economy": {
+    "applies": false,
+    "notApplicableReason": "no currency of any kind; the only gate is a solved room",
+    "currencies": [],
+    "loot": []
+  },
+  "balance": {
+    "csv": "design/balance.csv",
+    "rows": [
+      {
+        "metric": "rooms.session_length",
+        "unit": "min",
+        "formula": "rooms_session_length = rooms_solved * minutes_per_room",
+        "source": "config/tuning/puzzles.json",
+        "tolerancePct": 20
+      }
+    ]
+  },
+  "authority": {
+    "mode": "offline",
+    "systems": [
+      {
+        "system": "rooms",
+        "owner": "client",
+        "onDesync": "not applicable; the room state runs in one process",
+        "onDisconnect": "not applicable; the save is a local file"
+      }
+    ],
+    "channels": []
+  },
+  "contentPipeline": {
+    "types": [
+      { "id": "room", "authoringTool": "tiled", "unitBudget": 8, "minutesPerUnit": 90, "validation": "scripts/validate-rooms.ps1" }
+    ],
+    "totalContentMinutes": 720
+  },
+  "slice": {
+    "scope": "two rooms, the lantern charge, one save file",
+    "buildCommand": "godot --headless --export-debug windows build/lantern-slice.exe",
+    "capturePath": "design/captures/slice.png",
+    "playedBy": "qa-3",
+    "playedOn": "2026-12-08",
+    "sessionMinutes": 14,
+    "proved": [
+      "players state the first room's rule after solving it",
+      "no player needed a hint in the first two rooms",
+      "the save reloads at the room entrance, not the room start"
+    ]
+  }
+}

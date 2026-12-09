@@ -1,0 +1,11 @@
+{
+  "name": "fixture-fail-manifest",
+  "version": "0.0.1",
+  "description": "Fail fixture: no lockfile, untethered ranges, git and cleartext sources, unpinned Python, go.mod without go.sum.",
+  "dependencies": {
+    "left-pad": "*",
+    "lodash": "latest",
+    "forked-thing": "git+https://github.com/example/thing.git",
+    "tarball-thing": "http://example.test/tarball-thing.tgz"
+  }
+}

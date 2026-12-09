@@ -1,0 +1,150 @@
+{
+  "schemaVersion": "1.0",
+  "game": {
+    "title": "REPLACE: the shipped title, not the engine project name",
+    "genre": "REPLACE: one genre phrase, e.g. action-rpg or management sim",
+    "engine": "REPLACE: engine and major version, e.g. godot-4.3",
+    "engineTemplate": null,
+    "platforms": ["REPLACE: windows|linux|macos|web|android|ios"],
+    "sessionMinutes": 0
+  },
+  "defaults": [
+    {
+      "surface": "REPLACE: an inherited engine surface, e.g. main menu flow or template HUD",
+      "decision": "replaced",
+      "replacement": "REPLACE: what the game does instead"
+    },
+    {
+      "surface": "REPLACE: a surface the engine can keep, e.g. the platform pause path",
+      "decision": "kept",
+      "why": "REPLACE: why the default survives, in one sentence"
+    }
+  ],
+  "resources": [
+    { "id": "REPLACE: resource-id", "kind": "REPLACE: xp|currency|item|stamina|unlock" }
+  ],
+  "loop": {
+    "verb": "REPLACE: one word the player does most",
+    "steps": [
+      {
+        "action": "REPLACE: what the player does, including the verb",
+        "reward": ["REPLACE: resource-id produced here"],
+        "spend": ["REPLACE: resource-id consumed here"],
+        "stronger": "REPLACE: how this step makes the next verb stronger"
+      },
+      {
+        "action": "REPLACE: what the reward buys",
+        "reward": ["REPLACE: resource-id produced here"],
+        "spend": ["REPLACE: resource-id consumed here"],
+        "stronger": "REPLACE: how this step makes the next verb stronger"
+      }
+    ],
+    "sessionGain": "REPLACE: what the player has after one sitting that they did not have before",
+    "failureCost": "REPLACE: what losing costs",
+    "recovery": "REPLACE: how the player gets back to the loop",
+    "fantasy": "REPLACE: who the player imagines themselves to be"
+  },
+  "pillars": [
+    {
+      "name": "REPLACE: what the game must do well",
+      "referenceGame": "REPLACE: a named shipped game",
+      "referenceUrl": "REPLACE: https source for the claim, or delete this key",
+      "whatIsMatched": "REPLACE: the specific mechanic or timing being matched",
+      "probe": "REPLACE: the observable test that would fail if the pillar were not met"
+    }
+  ],
+  "systems": [
+    {
+      "id": "REPLACE: system-id, e.g. combat or progression or position",
+      "kind": "REPLACE: combat|progression|economy|movement|drops",
+      "rules": ["REPLACE: a rule, not content: what resolves, in what order, against what"]
+    }
+  ],
+  "progression": {
+    "curve": "REPLACE: linear|quadratic|exponential|stepped|table|custom",
+    "stages": [
+      { "id": "stage-1", "order": 1, "unlockCost": 0, "minutesToNext": 0, "powerMetric": "REPLACE: e.g. player_dps", "powerValue": 0 },
+      { "id": "stage-2", "order": 2, "unlockCost": 0, "minutesToNext": 0, "powerMetric": "REPLACE: same metric as stage-1", "powerValue": 0 }
+    ],
+    "timeToMaxMinutes": 0,
+    "cap": "stage-2",
+    "atCap": "REPLACE: what still motivates play after the cap"
+  },
+  "economy": {
+    "applies": null,
+    "currencies": [
+      {
+        "id": "REPLACE: currency resource-id",
+        "sources": [{ "id": "REPLACE: source-id", "amountPerHour": 0 }],
+        "sinks": [{ "id": "REPLACE: sink-id", "amountPerHour": 0 }],
+        "netTolerancePerHour": 0
+      }
+    ],
+    "loot": [
+      {
+        "id": "REPLACE: table-id",
+        "weightTotal": 100,
+        "entries": [
+          { "item": "REPLACE: item-id", "weight": 0 },
+          { "item": "REPLACE: item-id", "weight": 0 }
+        ],
+        "farmedItem": "REPLACE: the entry players will farm",
+        "pity": { "afterAttempts": 0, "guarantee": "REPLACE: an entry item-id" }
+      }
+    ]
+  },
+  "balance": {
+    "csv": "design/balance.csv",
+    "rows": [
+      {
+        "metric": "REPLACE: metric.id (dots allowed)",
+        "unit": "REPLACE: s|m|hp|gold/h|%",
+        "formula": "REPLACE: metric_id = inputs, dots as underscores",
+        "source": "REPLACE: path/to/config/or/measurement that holds the measured value",
+        "tolerancePct": 0
+      }
+    ]
+  },
+  "authority": {
+    "mode": "REPLACE: offline|online",
+    "systems": [
+      {
+        "system": "REPLACE: a systems[].id",
+        "owner": "REPLACE: server|client|host|peer",
+        "onDesync": "REPLACE: what the player sees and what the state settles to",
+        "onDisconnect": "REPLACE: what happens to state when the connection drops"
+      }
+    ],
+    "channels": [
+      { "id": "position", "owner": "REPLACE: server|client" },
+      { "id": "damage", "owner": "REPLACE: server|client" },
+      { "id": "loot", "owner": "REPLACE: server|client" },
+      { "id": "currency", "owner": "REPLACE: server|client" }
+    ]
+  },
+  "contentPipeline": {
+    "types": [
+      {
+        "id": "REPLACE: content type, e.g. enemy or level",
+        "authoringTool": "REPLACE: the tool a designer actually opens",
+        "unitBudget": 0,
+        "minutesPerUnit": 0,
+        "validation": "REPLACE: the command or check that rejects a bad unit"
+      }
+    ],
+    "totalContentMinutes": 0
+  },
+  "slice": {
+    "scope": "REPLACE: the one level, enemy set, shop and save the slice covers",
+    "buildCommand": "REPLACE: the exact command that produces the slice build",
+    "capturePath": "REPLACE: design/captures/<slice>.<png|mp4>",
+    "playedBy": "REPLACE: a person who is not the designer",
+    "playedOn": "REPLACE: yyyy-MM-dd",
+    "sessionMinutes": 0,
+    "proved": [
+      "REPLACE: the first thing the slice proved",
+      "REPLACE: the second thing the slice proved",
+      "REPLACE: the third thing the slice proved"
+    ]
+  }
+}

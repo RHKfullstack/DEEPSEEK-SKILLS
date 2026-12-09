@@ -1,0 +1,30 @@
+{
+  "name": "dsh-skill-icon-design",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Use when a product needs its own icons, when emoji or a mixed library stands in for an icon system, when icons look muddy at 16px, or when a set needs outline/solid/duotone/mono variants. Build one 24px family and prove it with the bundled gate: exit 0 or it does not ship.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates",
+    "fixtures"
+  ],
+  "dsh": {
+    "id": "dsh-skill-icon-design",
+    "name": "dsh-skill-icon-design",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

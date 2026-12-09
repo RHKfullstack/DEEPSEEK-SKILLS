@@ -1,0 +1,12 @@
+%% question: Which steps run between the cart and the receipt?
+%% owner: lead  updated: 2026-12-09
+flowchart LR
+  N1["cart"] -->|"validate"| N2["priced"]
+  N2 -->|"reserve"| N3["stock reserved"]
+  N3 -->|"authorise"| N4["authorised"]
+  N4 -->|"settle"| N5["settled"]
+  N5 -->|"queue"| N6["receipt queued"]
+  N6 -->|"send"| N7["receipt sent"]
+  N7 -->|"notify"| N8["customer notified"]
+  N8 -->|"archive"| N9["archived"]
+  N9 -->|"reconcile"| N10["reconciled"]

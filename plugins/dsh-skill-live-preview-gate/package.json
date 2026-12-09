@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-live-preview-gate",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Use before any change with a running surface reaches production, and before reporting one complete: serve the change on 127.0.0.1, then validate a preview record with the bundled checker so the live URL, the screenshot hash and an approval that names a person and a time are proven instead of claimed.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-live-preview-gate",
+    "name": "dsh-skill-live-preview-gate",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

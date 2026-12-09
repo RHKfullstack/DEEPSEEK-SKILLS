@@ -1,0 +1,35 @@
+# The encoding gate as a build step.
+#
+# Two things make this a gate rather than a habit:
+#   1. the scanner lives IN the repository (tools/encoding/scan.mjs). A CI job cannot read a file that
+#      exists only in one developer's plugin directory, and a gate that cannot run on a clean clone is
+#      a local preference. Copy scripts/scan.mjs into the repository once, then commit it.
+#   2. the step has no `continue-on-error` and no `|| true`. A gate that can be told to pass is not a
+#      gate.
+name: encoding
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  encoding:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Redirection keeps the exit code: `cmd > file` fails the step when cmd fails.
+      - name: encoding-hygiene scan
+        run: node tools/encoding/scan.mjs --json . > encoding-report.json
+
+      # Uploaded even on failure, so the report that explains the break is always available.
+      - name: keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: encoding-report
+          path: encoding-report.json
+          if-no-files-found: ignore

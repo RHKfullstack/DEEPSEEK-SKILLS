@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-casino-compliance",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Use when a client says \"build a casino/sportsbook\", when choosing a licence or its class, when adding deposits, withdrawals or KYC, when a bonus has terms, or before a licensing application. Build a licence-ready iGaming product, not a compliance narrative.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-casino-compliance",
+    "name": "dsh-skill-casino-compliance",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

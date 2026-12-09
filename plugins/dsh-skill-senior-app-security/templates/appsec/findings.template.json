@@ -1,0 +1,87 @@
+{
+  "schema": "appsec-findings/1",
+  "generated_at": "TODO",
+  "target": {
+    "name": "TODO",
+    "stack": "laravel-react"
+  },
+  "scan": {
+    "tool": "scan-app-security.ps1",
+    "candidate_count": 0,
+    "checks_run": [
+      "AS-RTE-01", "AS-RTE-02", "AS-RTE-03", "AS-MAS-01", "AS-MAS-02",
+      "AS-VAL-01", "AS-XSS-01", "AS-XSS-02", "AS-XSS-03", "AS-CSP-01",
+      "AS-FRAME-01", "AS-CSRF-01", "AS-CORS-01", "AS-ENV-01", "AS-DBG-01",
+      "AS-SESS-01", "AS-HASH-01", "AS-REGN-01", "AS-SQL-01", "AS-UPL-01",
+      "AS-SSRF-01", "AS-THROT-01", "AS-AUDIT-01", "AS-AUDIT-02",
+      "AS-GATE-01", "AS-SECRET-01", "AS-LOG-01"
+    ],
+    "skipped": []
+  },
+  "config": {
+    "hashing": {
+      "driver": "TODO",
+      "source": "TODO"
+    },
+    "session": {
+      "secure": false,
+      "http_only": false,
+      "same_site": "TODO",
+      "source": "TODO"
+    },
+    "app_debug": {
+      "production_value": true,
+      "source": "TODO"
+    },
+    "csp": {
+      "present": false,
+      "policy": "TODO",
+      "source": "TODO"
+    },
+    "csrf": {
+      "exceptions": [],
+      "source": "TODO"
+    },
+    "cors": {
+      "allowed_origins": [],
+      "supports_credentials": false,
+      "source": "TODO"
+    },
+    "tokens": {
+      "mechanism": "TODO",
+      "expiry": "TODO",
+      "abilities": [],
+      "revoked_on_password_change": false,
+      "source": "TODO"
+    },
+    "throttle": {
+      "login": "TODO",
+      "enabled": false,
+      "source": "TODO"
+    },
+    "audit": {
+      "table": "TODO",
+      "append_only": false,
+      "source": "TODO"
+    }
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "uri": "/TODO",
+      "middleware": "TODO",
+      "public": false,
+      "authz": "TODO",
+      "scoping": "TODO"
+    }
+  ],
+  "findings": [],
+  "candidates": [],
+  "claims": [
+    {
+      "check": "AS-RTE-01",
+      "assert": "no-open",
+      "evidence": "TODO"
+    }
+  ]
+}

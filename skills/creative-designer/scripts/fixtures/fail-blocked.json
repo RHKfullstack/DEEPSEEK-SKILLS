@@ -1,0 +1,15 @@
+{
+  "_help": "Blocked fixture: the stop-condition path. The record refuses to invent the missing licensed font and names the condition instead.",
+  "recordVersion": "1.0",
+  "status": "blocked",
+  "blockedReason": "The client has not supplied the licensed display font; substituting it would change the artifact, so the record stops here.",
+  "stopConditionsHit": ["S3 - font licence not supplied"],
+
+  "artifact": {
+    "title": "Nocturne winter flight - postcard",
+    "medium": "print",
+    "surfaceForm": "A5 postcard, front only",
+    "owner": "Nocturne Coffee (fixture)",
+    "date": "2026-12-10"
+  }
+}

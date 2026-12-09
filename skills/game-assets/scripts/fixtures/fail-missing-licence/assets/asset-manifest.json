@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "game-assets/1",
+  "project": "Fixture Fail - Missing Licence",
+  "layers": {
+    "sourceRoot": "assets/source/",
+    "importRoot": "assets/imported/",
+    "buildRoot": "assets/build/",
+    "buildCommitted": false
+  },
+  "importPresets": {
+    "sprite-desktop": { "kinds": ["sprite"], "platform": "desktop", "format": "png", "compression": "lossless" }
+  },
+  "credits": {
+    "recordFile": "assets/CREDITS.md"
+  },
+  "assets": [
+    {
+      "path": "assets/imported/sprites/ui/hud_icon_00.png",
+      "kind": "sprite",
+      "license": "CC-BY",
+      "sourceUrl": "TODO",
+      "sha256": "a62c23dc080967ebc36e6b6f2e3e424d5ce17083d23b7699ac72cfc5dac8202e",
+      "modified": false,
+      "importPreset": "sprite-desktop"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "schema": "game-client-2d/tilemap@1",
+  "tile": {
+    "size": [16, 16],
+    "origin": "top_left",
+    "map_origin_px": [0, 0]
+  },
+  "layers": [
+    { "name": "background", "kind": "visual" },
+    { "name": "tiles", "kind": "visual" },
+    { "name": "collision", "kind": "collision" },
+    { "name": "foreground", "kind": "foreground" }
+  ],
+  "collision": {
+    "source": "tile_properties",
+    "layer": "collision",
+    "derived_from": "tilemap/collision tile properties"
+  },
+  "shapes": {
+    "player": "aabb",
+    "enemy_ground": "aabb",
+    "projectile": "circle",
+    "trigger_volume": "polygon"
+  },
+  "streaming": {
+    "chunk_tiles": [32, 32],
+    "load_radius": 2,
+    "unload_radius": 3,
+    "chunks_resident": 25,
+    "mem_kb_per_chunk": 384,
+    "mem_ceiling_kb": 16384,
+    "ceiling_source": {
+      "owner": "game-quality-gate",
+      "ref": "perf/quality-gate-capture.md"
+    }
+  },
+  "tile_properties": {
+    "one_way": ["platform_oneway"],
+    "slope": ["slope_45"],
+    "ladder": []
+  }
+}

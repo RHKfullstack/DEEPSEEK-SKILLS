@@ -1,0 +1,13 @@
+{
+  "name": "fail-02-predicted-no-reconcile",
+  "expectExit": 1,
+  "expectRule": "A8",
+  "why": "A prediction with no rollback reconciliation must be refused.",
+  "mutate": [
+    {
+      "file": "net/authority.csv",
+      "find": "movement,predicted,no,rollback,120",
+      "replace": "movement,predicted,no,none,120"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "schema": "game-client-2d/anim-state-machine@1",
+  "frame_unit": "frames",
+  "sample_rate": 60,
+  "initial": "idle",
+  "states": [
+    { "name": "idle", "clip": "hero_idle_00", "loop": true, "terminal": false },
+    { "name": "run", "clip": "hero_run_loop", "loop": true, "terminal": false },
+    { "name": "jump", "clip": "hero_jump_00", "loop": false, "terminal": false },
+    { "name": "fall", "clip": "hero_fall_00", "loop": true, "terminal": false },
+    { "name": "hurt", "clip": "hero_hurt_00", "loop": false, "terminal": false },
+    { "name": "die", "clip": "hero_die_00", "loop": false, "terminal": true }
+  ],
+  "transitions": [
+    { "from": "idle", "to": "run", "trigger": "run animation plays", "exit_condition": "clip ends", "kind": "clip_event" },
+    { "from": "run", "to": "idle", "trigger": "idle animation plays", "exit_condition": "clip ends", "kind": "clip_event" },
+    { "from": "run", "to": "jump", "trigger": "jump animation plays", "exit_condition": "clip ends", "kind": "clip_event" },
+    { "from": "jump", "to": "fall", "trigger": "fall animation plays", "exit_condition": "clip ends", "kind": "clip_event" },
+    { "from": "fall", "to": "hurt", "trigger": "hurt animation plays", "exit_condition": "clip ends", "kind": "clip_event" },
+    { "from": "idle", "to": "die", "trigger": "die animation plays", "exit_condition": "clip ends", "kind": "clip_event" }
+  ],
+  "actions": [
+    {
+      "name": "attack_light",
+      "startup": 3,
+      "active": 2,
+      "recovery": 6,
+      "hitbox_frames": [3, 4],
+      "hurtbox_frames": [0, 10],
+      "invuln_frames": []
+    }
+  ],
+  "scan_waivers": []
+}

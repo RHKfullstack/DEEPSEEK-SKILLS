@@ -1,0 +1,18 @@
+{
+  "schema": "game-client-2d/replay@1",
+  "seed": "lantern-slice-07",
+  "sample_rate": 60,
+  "note": "frames 636-645 of the jump-one-frame-early capture; press at 640, grounded at 641, fired at 641",
+  "frames": [
+    { "frame": 636, "grounded": true, "vy": 0.0, "actions": [] },
+    { "frame": 637, "grounded": true, "vy": 0.0, "actions": [] },
+    { "frame": 638, "grounded": true, "vy": 0.0, "actions": [] },
+    { "frame": 639, "grounded": true, "vy": 0.0, "actions": [] },
+    { "frame": 640, "grounded": false, "vy": 0.2, "actions": ["jump_down"] },
+    { "frame": 641, "grounded": true, "vy": 0.0, "actions": ["jump_fired"] },
+    { "frame": 642, "grounded": false, "vy": -3.4, "actions": [] },
+    { "frame": 643, "grounded": false, "vy": -3.2, "actions": [] },
+    { "frame": 644, "grounded": false, "vy": -3.0, "actions": [] },
+    { "frame": 645, "grounded": false, "vy": -2.8, "actions": [] }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-windows-vm-studio",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Stand up a disposable, real Windows desktop in a free VM for repeated clean screen captures - the official Windows 11 Enterprise evaluation ISO in a headless VirtualBox unattended install, guest equipment, snapshot-based re-shooting, and a capture-record gate that refuses a take with no measured image, no hash, no snapshot or an unproven secret scan.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-windows-vm-studio",
+    "name": "dsh-skill-windows-vm-studio",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

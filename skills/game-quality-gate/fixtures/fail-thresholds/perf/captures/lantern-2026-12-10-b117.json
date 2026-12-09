@@ -1,0 +1,91 @@
+{
+    "schema":  "game-quality-gate/capture@1",
+    "capture_kind":  "self-test",
+    "captured_at":  "2026-12-10T09:14:00Z",
+    "build":  {
+                  "id":  "lantern-2026-12-10-b117",
+                  "commit":  "b117c0de5f13c8a0d64b19e2f7350aac8e11d2ab",
+                  "platform":  "windows-x64",
+                  "hardware":  "Ryzen 5 5600 / GTX 1650 / 16 GB",
+                  "packaged":  true
+              },
+    "scene":  {
+                  "id":  "lantern-l3-courtyard-busy",
+                  "fixed":  true,
+                  "seed":  1337
+              },
+    "run":  {
+                "window_s":  300,
+                "vsync":  false,
+                "crashes":  0,
+                "unhandled_exceptions":  0,
+                "harness":  {
+                                "name":  "fixture-bench-harness",
+                                "version":  "0.4.2",
+                                "command":  "fixture-bench --scene lantern-l3-courtyard-busy --seconds 300"
+                            },
+                "scripted_input":  "perf/input/lantern-critical-path.replay"
+            },
+    "frames":  {
+                   "file":  "perf/captures/lantern-2026-12-10-b117.frames.csv",
+                   "column":  "frame_ms",
+                   "unit":  "ms"
+               },
+    "reported":  {
+                     "p50_ms":  16.1,
+                     "p95_ms":  16.43,
+                     "p99_ms":  18.15
+                 },
+    "memory":  {
+                   "peak_mb":  812,
+                   "scope":  "process working set plus GPU VRAM peak over the 300 s capture",
+                   "instrument":  "fixture recorder (working set) + fixture sensor log (VRAM)",
+                   "build_id":  "lantern-2026-12-10-b117"
+               },
+    "build_size":  {
+                       "mb":  0.25,
+                       "artifact":  "dist/lantern-win64.zip",
+                       "kind":  "shipping archive",
+                       "instrument":  "Get-Item dist/lantern-win64.zip | Select-Object Length",
+                       "build_id":  "lantern-2026-12-10-b117"
+                   },
+    "load":  {
+                 "ms":  3100,
+                 "method":  "cold start, packaged build, process start to first interactive input accepted",
+                 "instrument":  "fixture markers process_start -\u003e input_ready",
+                 "build_id":  "lantern-2026-12-10-b117"
+             },
+    "determinism":  {
+                        "runs":  2,
+                        "state_hashes":  [
+                                             "9f2c41ab77d0e5a1",
+                                             "9f2c41ab77d0e5a1"
+                                         ]
+                    },
+    "golden":  {
+                   "tool":  "pixelmatch 5.3.0 via node tools/golden.js",
+                   "points":  [
+                                  {
+                                      "name":  "menu",
+                                      "path":  "perf/golden/menu.png",
+                                      "resolution":  "320x180",
+                                      "diff_ratio":  0.0008,
+                                      "tolerance":  0.002
+                                  },
+                                  {
+                                      "name":  "courtyard",
+                                      "path":  "perf/golden/courtyard.png",
+                                      "resolution":  "320x180",
+                                      "diff_ratio":  0.0011,
+                                      "tolerance":  0.002
+                                  },
+                                  {
+                                      "name":  "combat",
+                                      "path":  "perf/golden/combat.png",
+                                      "resolution":  "320x180",
+                                      "diff_ratio":  0.0004,
+                                      "tolerance":  0.002
+                                  }
+                              ]
+               }
+}

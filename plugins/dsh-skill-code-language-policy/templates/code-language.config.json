@@ -1,0 +1,27 @@
+{
+  "_note": "Copy to <repo>/.code-language.json. The gate REFUSES this file until ownerLanguage names a real language and lexicon.strong holds real words of it (exit 2, not a pass).",
+  "schemaVersion": 1,
+  "ownerLanguage": "TODO: name the language the owner actually speaks, e.g. Cebuano (Bisaya)",
+  "include": [
+    "app/**/*.php",
+    "routes/**/*.php",
+    "database/**/*.php",
+    "resources/js/**/*.js",
+    "resources/js/**/*.ts",
+    "resources/js/**/*.tsx",
+    "tests/**/*.php",
+    "tests/**/*.js"
+  ],
+  "locale": [
+    "lang/**",
+    "resources/lang/**",
+    "locales/**"
+  ],
+  "lexicon": {
+    "_note": "strong = words that are unambiguous in the owner's language and must fail the build; weak = words that can be a name or a loanword and are warnings to triage. One word per token, letters only.",
+    "strong": ["ug", "nga", "dili", "kaayo", "unta", "nimo", "kung", "nako", "mahuman", "walay", "adto"],
+    "weak": ["para", "kay", "mao", "ngan"]
+  },
+  "exclusions": [],
+  "_note_exclusions": "An exclusion is {\"glob\": \"some/path/**\", \"reason\": \"why this path legitimately holds non-English text\"}. Add one only when it applies: an exclusion that matches no file is exit 2 (CLP006), and one that covers every included file is exit 2 as well."
+}

@@ -1,0 +1,207 @@
+{
+  "schema": "appsec-findings/1",
+  "generated_at": "2026-12-10T02:20:00Z",
+  "target": {
+    "name": "patterns (fixture)",
+    "stack": "laravel-react"
+  },
+  "scan": {
+    "tool": "scan-app-security.ps1",
+    "candidate_count": 0,
+    "checks_run": [
+      "AS-RTE-01", "AS-RTE-02", "AS-RTE-03", "AS-MAS-01", "AS-MAS-02",
+      "AS-VAL-01", "AS-XSS-01", "AS-XSS-02", "AS-XSS-03", "AS-CSP-01",
+      "AS-FRAME-01", "AS-CSRF-01", "AS-CORS-01", "AS-ENV-01", "AS-DBG-01",
+      "AS-SESS-01", "AS-HASH-01", "AS-REGN-01", "AS-SQL-01", "AS-UPL-01",
+      "AS-SSRF-01", "AS-THROT-01", "AS-AUDIT-01", "AS-AUDIT-02",
+      "AS-GATE-01", "AS-SECRET-01", "AS-LOG-01"
+    ],
+    "skipped": []
+  },
+  "config": {
+    "hashing": {
+      "waiver": "placeholder waiver used only by this dirty fixture to prove the cross-check fails when the surface exists",
+      "command": "scan-app-security.ps1 -Root . -Format text"
+    },
+    "session": {
+      "waiver": "placeholder waiver used only by this dirty fixture to prove the cross-check fails when the surface exists",
+      "command": "scan-app-security.ps1 -Root . -Format text"
+    },
+    "app_debug": {
+      "waiver": "placeholder waiver used only by this dirty fixture to prove the cross-check fails when the surface exists",
+      "command": "scan-app-security.ps1 -Root . -Format text"
+    },
+    "csp": {
+      "waiver": "placeholder waiver used only by this dirty fixture to prove the cross-check fails when the surface exists",
+      "command": "scan-app-security.ps1 -Root . -Format text"
+    },
+    "csrf": {
+      "waiver": "placeholder waiver used only by this dirty fixture to prove the cross-check fails when the surface exists",
+      "command": "scan-app-security.ps1 -Root . -Format text"
+    },
+    "cors": {
+      "waiver": "placeholder waiver used only by this dirty fixture to prove the cross-check fails when the surface exists",
+      "command": "scan-app-security.ps1 -Root . -Format text"
+    },
+    "tokens": {
+      "waiver": "placeholder waiver used by this dirty fixture; token auth is not configured here",
+      "command": "scan-app-security.ps1 -Root . -Format text"
+    },
+    "throttle": {
+      "waiver": "placeholder waiver used only by this dirty fixture to prove the cross-check fails when the surface exists",
+      "command": "scan-app-security.ps1 -Root . -Format text"
+    },
+    "audit": {
+      "waiver": "placeholder waiver used only by this dirty fixture to prove the cross-check fails when the surface exists",
+      "command": "scan-app-security.ps1 -Root . -Format text"
+    }
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "uri": "/login",
+      "middleware": "web",
+      "public": true,
+      "public_reason": "credential endpoint; its defect is the missing throttle, recorded as a finding",
+      "authz": "n/a: public credential endpoint",
+      "scoping": "n/a: no model parameter"
+    },
+    {
+      "method": "GET",
+      "uri": "/orders",
+      "middleware": "auth",
+      "public": false,
+      "authz": "no authorization call exists - routes/web.php:9",
+      "scoping": "n/a: no model parameter"
+    },
+    {
+      "method": "GET",
+      "uri": "/orders/{order}",
+      "middleware": "auth",
+      "public": false,
+      "authz": "no authorization call exists - routes/web.php:10",
+      "scoping": "no scoping clause exists - routes/web.php:10"
+    },
+    {
+      "method": "POST",
+      "uri": "/orders/{order}/upload",
+      "middleware": "auth",
+      "public": false,
+      "authz": "no authorization call exists - routes/web.php:11",
+      "scoping": "no scoping clause exists - routes/web.php:11"
+    },
+    {
+      "method": "GET",
+      "uri": "/reports/{report}",
+      "middleware": "auth",
+      "public": false,
+      "authz": "controller missing; no authorization call exists - routes/web.php:12",
+      "scoping": "controller missing; no scoping clause exists - routes/web.php:12"
+    },
+    {
+      "method": "GET",
+      "uri": "/invoices",
+      "middleware": "auth",
+      "public": false,
+      "authz": "no authorization call exists - routes/web.php:13",
+      "scoping": "n/a: no model parameter"
+    },
+    {
+      "method": "GET",
+      "uri": "/invoices/create",
+      "middleware": "auth",
+      "public": false,
+      "authz": "no authorization call exists - routes/web.php:13",
+      "scoping": "n/a: no model parameter"
+    },
+    {
+      "method": "POST",
+      "uri": "/invoices",
+      "middleware": "auth",
+      "public": false,
+      "authz": "no authorization call exists - routes/web.php:13",
+      "scoping": "n/a: no model parameter"
+    },
+    {
+      "method": "GET",
+      "uri": "/invoices/{invoice}",
+      "middleware": "auth",
+      "public": false,
+      "authz": "no authorization call exists - routes/web.php:13",
+      "scoping": "no scoping clause exists - routes/web.php:13"
+    },
+    {
+      "method": "GET",
+      "uri": "/invoices/{invoice}/edit",
+      "middleware": "auth",
+      "public": false,
+      "authz": "no authorization call exists - routes/web.php:13",
+      "scoping": "no scoping clause exists - routes/web.php:13"
+    },
+    {
+      "method": "PUT|PATCH",
+      "uri": "/invoices/{invoice}",
+      "middleware": "auth",
+      "public": false,
+      "authz": "no authorization call exists - routes/web.php:13",
+      "scoping": "no scoping clause exists - routes/web.php:13"
+    },
+    {
+      "method": "DELETE",
+      "uri": "/invoices/{invoice}",
+      "middleware": "auth",
+      "public": false,
+      "authz": "no authorization call exists - routes/web.php:13",
+      "scoping": "no scoping clause exists - routes/web.php:13"
+    }
+  ],
+  "findings": [
+    {
+      "id": "AS-0001",
+      "check": "AS-RTE-01",
+      "title": "Order detail route has no object-level authorization",
+      "severity": "Critical",
+      "status": "confirmed",
+      "resolution": "open",
+      "file": "routes/web.php",
+      "line": 10,
+      "request": "GET /orders/2 with a valid session belonging to tenant B",
+      "evidence": "GET /orders/{order} -> OrderController@show contains no authorize/policy/ownership token",
+      "impact": "Any authenticated tenant reads any other tenant's order by incrementing the id",
+      "remediation": "call $this->authorize('view', $order) before returning the model, or scope the route binding",
+      "owner": "orders-team"
+    },
+    {
+      "id": "AS-0002",
+      "check": "AS-MAS-01",
+      "title": "Order model allows mass assignment of every column",
+      "severity": "Critical",
+      "status": "confirmed",
+      "resolution": "open",
+      "file": "app/Models/Order.php",
+      "line": 9,
+      "request": "PATCH /orders/1 with {\"note\":\"x\"} through the unvalidated update path",
+      "evidence": "protected $guarded = []; on the model written by the request path",
+      "impact": "A request can set tenant_id and any privilege column the model grows later",
+      "remediation": "replace with an explicit $fillable allowlist and pass $request->validated() into the write",
+      "owner": "orders-team"
+    },
+    {
+      "id": "AS-0003",
+      "check": "AS-XSS-01",
+      "title": "Order notes rendered unescaped in the Blade view",
+      "severity": "High",
+      "status": "confirmed",
+      "resolution": "open",
+      "file": "resources/views/orders/show.blade.php",
+      "line": 5,
+      "request": "GET /orders/1 after storing <img src=x onerror=alert(1)> in the note field",
+      "evidence": "<div>{!! $order->notes !!}</div> sends stored HTML to every viewer",
+      "impact": "Stored XSS executes in the merchant dashboard with the viewer's session",
+      "remediation": "replace with {{ $order->notes }} or sanitize through an allowlist before rendering",
+      "owner": "frontend-team"
+    }
+  ],
+  "candidates": [],
+  "claims": []
+}

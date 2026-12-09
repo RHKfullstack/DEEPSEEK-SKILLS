@@ -1,0 +1,29 @@
+{
+  "schema": "senior-frontend-engineering/budget@1",
+  "measuredAt": "2026-12-10",
+  "measuredWith": "npm run build && node scripts/measure-bundle.mjs --dist fixtures/pass/dist --entry fixtures/pass/dist/index.html",
+  "limits": {
+    "initialJsGzipKb": 200,
+    "lcpMs": 2500,
+    "inpMs": 200,
+    "cls": 0.1,
+    "tbtMs": 200
+  },
+  "measured": {
+    "initialJsGzipKb": 0.2,
+    "lcpMs": 2100,
+    "tbtMs": 120,
+    "cls": 0.04
+  },
+  "lighthouse": "out/lighthouse.json",
+  "field": {
+    "status": "UNAVAILABLE",
+    "reason": "The fixture has no web-vitals beacon, so field INP cannot be measured; the app needs a RUM sink before this becomes PASSED."
+  },
+  "chunks": [
+    { "file": "fixtures/pass/dist/assets/index-a1.css", "gzipKb": 0.1, "initial": true },
+    { "file": "fixtures/pass/dist/assets/index-a2.js", "gzipKb": 0.1, "initial": true },
+    { "file": "fixtures/pass/dist/assets/orders-a4.js", "gzipKb": 0.1, "initial": false },
+    { "file": "fixtures/pass/dist/assets/vendor-a3.js", "gzipKb": 0.1, "initial": true }
+  ]
+}

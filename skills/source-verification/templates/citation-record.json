@@ -1,0 +1,84 @@
+{
+  "schema": "dsh-source-verification/citation-record@1",
+  "_howto": [
+    "Copy this file to .work/<YYYY-MM-DD>-<slug>/out/citation-record.json (organizer owns placement;",
+    "if the owner asked for it in the repository, docs/verification/<slug>.json and commit it).",
+    "Replace every TODO. Run: powershell -NoProfile -File scripts\\verify-citations.ps1 -Path <record>",
+    "Exit 0 = deliverable. Exit 1 = the listed violations. Exit 2 = the file does not parse.",
+    "This file as shipped is a FAILING fixture: the TODOs are there so the gate refuses it."
+  ],
+  "record": {
+    "id": "sv-YYYY-MM-DD-slug",
+    "title": "TODO: the question this record answers, in one line",
+    "generatedAt": "2026-12-10T00:00:00+08:00",
+    "environment": {
+      "os": "TODO: Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version",
+      "shell": "powershell.exe",
+      "shellVersion": "TODO: $PSVersionTable.PSVersion.ToString()",
+      "pwsh": false,
+      "probedAt": "YYYY-MM-DD"
+    }
+  },
+  "_environment_note": "pwsh must be the truth about this host (Get-Command pwsh). The gate probes the host and fails the record if the two disagree, or if a cmd invokes pwsh when it is absent.",
+  "claims": [
+    {
+      "id": "C1",
+      "claim": "TODO: the claim, stated so it can be wrong",
+      "kind": "fact",
+      "rung": 1,
+      "source": "local:the-tool-you-ran",
+      "fetched": "YYYY-MM-DD",
+      "cmd": "TODO: the exact command you ran, quoted verbatim",
+      "exit": 0,
+      "observed": "TODO: paste the real output, not a summary of it",
+      "proves": "TODO: what this observation establishes",
+      "doesNotProve": "TODO: the limit of this evidence; a source with no stated limit is read as unlimited",
+      "verdict": "unverified"
+    },
+    {
+      "id": "C2",
+      "claim": "TODO: a claim that needs a fetched source rather than a local command",
+      "kind": "fact",
+      "rung": 4,
+      "source": "https://example.com/the-exact-page-not-the-domain",
+      "fetched": "YYYY-MM-DD",
+      "fetch": {
+        "httpStatus": 200,
+        "curlExit": 0,
+        "tls": "ok"
+      },
+      "proves": "TODO",
+      "doesNotProve": "TODO",
+      "verdict": "unverified"
+    }
+  ],
+  "_claim_fields": {
+    "kind": "fact | comparison | unavailable",
+    "rung": "1 command you ran | 2 registry fetched now | 3 repo at a commit | 4 fetched docs | 5 blog | 6 memory",
+    "verdict": "confirmed | partial | unverified | dead | inconclusive | unavailable",
+    "rung_1": "cmd + exit + observed are mandatory; a non-zero exit needs expectedExit to be confirmed",
+    "comparison": "measure + valueA + valueB, each containing a number or a hash",
+    "unavailable": "nextCommand, and verdict must be unavailable",
+    "url_source": "fetch {httpStatus, curlExit, tls}; a TLS-chain failure also needs followUp {insecure:true,...}",
+    "expectedExit": "set it only when you predicted the failure; a failing run is a confirmed finding only then"
+  },
+  "_fetch_verdicts": {
+    "curl exit 0 + HTTP 200-299": "confirmed for a document that served",
+    "curl exit 0 + HTTP 404/410": "dead, and the claim it supported becomes unverified",
+    "curl exit 60 / SEC_E_UNTRUSTED_ROOT": "tls-untrusted-root: run the -k follow-up, never record dead",
+    "curl exit 6 / 7 / 28": "inconclusive: resolution, refusal or timeout is a local condition; nextCommand required",
+    "HTTP 401/403/429": "blocked, not dead: a live server refused this client"
+  },
+  "_installs_note": "Required whenever a dependency enters the project. The entry below is a REAL worked example, verified 2026-12-10: both digests match the registry for npm:http 0.0.1-security. Replace pkg, version and both hashes; keep algo and encoding honest, because the gate refuses a sha1 hex compared against a sha512 base64.",
+  "installs": [
+    {
+      "pkg": "npm:http",
+      "version": "0.0.1-security",
+      "algo": "sha512",
+      "encoding": "base64",
+      "registryHash": "sha512-RnDvP10Ty9FxqOtPZuxtebw1j4L/WiqNMDtuc1YMH1XQm5TgDRaR1G9u8upL6KD1bXHSp9eSXo/ED+8Q7FAr+g==",
+      "localHash": "sha512-RnDvP10Ty9FxqOtPZuxtebw1j4L/WiqNMDtuc1YMH1XQm5TgDRaR1G9u8upL6KD1bXHSp9eSXo/ED+8Q7FAr+g==",
+      "match": true
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+    "schema":  "game-quality-gate/project-thresholds@1",
+    "owner":  "game-quality-gate",
+    "profile":  "60",
+    "platforms":  {
+                      "windows-x64":  {
+                                          "memory":  {
+                                                         "ceiling_mb":  1024,
+                                                         "source":  "spec:fixture-device-matrix",
+                                                         "basis":  "fixture ceiling chosen for the gate self-test"
+                                                     },
+                                          "build_size":  {
+                                                             "ceiling_mb":  2,
+                                                             "source":  "spec:fixture-store-limit",
+                                                             "basis":  "fixture ceiling chosen for the gate self-test"
+                                                         },
+                                          "load":  {
+                                                       "ceiling_ms":  5000,
+                                                       "source":  "spec:fixture-cold-start-target",
+                                                       "basis":  "fixture ceiling chosen for the gate self-test"
+                                                   }
+                                      }
+                  }
+}

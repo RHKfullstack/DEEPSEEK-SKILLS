@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "ownerLanguage": "Cebuano (Bisaya)",
+  "include": ["src/**/*.jsx"],
+  "locale": ["locales/**"],
+  "lexicon": {
+    "strong": ["dili", "nga"],
+    "weak": []
+  },
+  "exclusions": []
+}

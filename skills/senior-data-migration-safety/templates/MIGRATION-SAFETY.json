@@ -1,0 +1,75 @@
+{
+  "schema_version": "1",
+  "migration": {
+    "engine": "TODO postgres|mysql",
+    "engine_version": "TODO the server version whose lock behaviour you are relying on",
+    "runner": "TODO the tool that applies this migration",
+    "runner_wraps_ddl_in_transaction": null,
+    "owner": "TODO person accountable for this change",
+    "ticket": "TODO issue or change-record id",
+    "target_release": "TODO release id"
+  },
+  "target_table": {
+    "name": "TODO table this migration changes",
+    "production_row_count": 0,
+    "clone_row_count": 0,
+    "method": "TODO how production_row_count was obtained (pg_class.reltuples after ANALYZE / count)",
+    "clone_environment": "TODO where the production-sized clone lives"
+  },
+  "budget": {
+    "max_lock_seconds": 0,
+    "source": "TODO who set this budget, or the path to the document that does"
+  },
+  "statements": [
+    {
+      "id": "S1",
+      "sql": "TODO paste the exact statement text, without the trailing semicolon",
+      "class": "TODO additive|rewrite|destructive|data",
+      "release": "TODO release id",
+      "lock_level": "TODO the lock this statement takes, per the engine documentation",
+      "rewrites_table": null,
+      "source": "TODO engine-documentation URL",
+      "measured_duration_ms": 0,
+      "measured_peak_blocked_seconds": 0,
+      "lock_timeout_present": null
+    }
+  ],
+  "expand_contract": {
+    "applicable": null,
+    "add_release": "",
+    "dual_write_release": "",
+    "backfill_release": "",
+    "read_switch_release": "",
+    "stop_old_write_release": "",
+    "drop_release": "",
+    "read_switch_flag": ""
+  },
+  "compatibility": {
+    "old_code_new_schema": { "status": "TODO pass|fail", "evidence": "" },
+    "new_code_old_schema": { "status": "TODO pass|fail", "evidence": "" },
+    "mitigation": ""
+  },
+  "backfill": {
+    "present": null,
+    "batch_key": "",
+    "batch_size": 0,
+    "sleep_ms": 0,
+    "throttle_basis": "",
+    "second_run_changed_rows": null,
+    "restart_continuity": { "status": "TODO pass|fail", "evidence": "" }
+  },
+  "reversibility": {
+    "class": "TODO reversible-down|forward-only-restore",
+    "down_result": "",
+    "forward_only_reason": "",
+    "old_values_retrievable": { "status": "TODO pass|fail", "evidence": "" },
+    "owner_decision": { "decided_by": "", "decided_at": "", "text": "" }
+  },
+  "restore_drill": {
+    "command": "",
+    "ran_at": "",
+    "duration_seconds": 0,
+    "verification_query": "",
+    "observed": ""
+  }
+}

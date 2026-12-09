@@ -1,0 +1,55 @@
+{
+  "$schema": "quality-gate/1",
+  "project": "fixture-fail-advisory",
+  "capturedAt": "2026-12-10",
+  "guarantees": "docs/quality/GATE-EVIDENCE.md",
+  "gates": [
+    {
+      "id": "phpstan",
+      "tool": "phpstan",
+      "command": "vendor/bin/phpstan analyse --no-progress",
+      "configPath": "phpstan.neon",
+      "paths": ["app"],
+      "threshold": "max",
+      "severityPolicy": { "mode": "error", "rules": [{ "rule": "no-swallowed-catch", "mode": "error" }] },
+      "runsIn": ["local"],
+      "required": false,
+      "requiredEvidence": { "type": "none", "ref": "" },
+      "passedToday": true,
+      "proof": {
+        "badInput": "app/QualityGateProbe/SwallowedCatch.php",
+        "exitCode": 1,
+        "ruleId": "catch.neverThrows",
+        "capturedOutput": "docs/quality/proof/phpstan-rejection.txt",
+        "observedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "eslint",
+      "tool": "eslint",
+      "command": "npx eslint .",
+      "configPath": "eslint.config.js",
+      "paths": ["src"],
+      "threshold": "no-empty: warn",
+      "severityPolicy": {
+        "mode": "warn",
+        "rules": [
+          { "rule": "no-empty", "mode": "warn" },
+          { "rule": "no-console", "mode": "warn" }
+        ]
+      },
+      "runsIn": ["local", "ci"],
+      "required": true,
+      "requiredEvidence": { "type": "required-status-check", "ref": "Quality Gate / eslint" },
+      "passedToday": true,
+      "proof": {
+        "badInput": "src/__gate_probe.ts",
+        "exitCode": 1,
+        "ruleId": "no-empty",
+        "capturedOutput": "docs/quality/proof/eslint-rejection.txt",
+        "observedAt": "2026-12-10"
+      }
+    }
+  ],
+  "exclusions": []
+}

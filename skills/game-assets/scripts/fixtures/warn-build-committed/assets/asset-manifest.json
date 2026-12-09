@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "game-assets/1",
+  "project": "Fixture Warn - Build Committed",
+  "layers": {
+    "sourceRoot": "assets/source/",
+    "importRoot": "assets/imported/",
+    "buildRoot": "assets/build/",
+    "buildCommitted": false
+  },
+  "importPresets": {
+    "sprite-desktop": { "kinds": ["sprite"], "platform": "desktop", "format": "png", "compression": "lossless" }
+  },
+  "credits": {
+    "recordFile": "assets/CREDITS.md"
+  },
+  "assets": [
+    {
+      "path": "assets/imported/sprites/ui/coin_idle_00.png",
+      "kind": "sprite",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://kenney.nl/assets/ui-pack",
+      "author": "Kenney",
+      "sha256": "f7722714840e98074fbf0f22d44a34f4ee203914771bd3490e271b7cc3b434fe",
+      "modified": false,
+      "importPreset": "sprite-desktop"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "1.0.0",
+  "run": "2026-12-10-invoices-status-filter",
+  "change": {
+    "kind": "ui",
+    "summary": "Invoices list gains a status filter and a saved-view chip.",
+    "diffStat": { "files": 2, "insertions": 18, "deletions": 3 },
+    "paths": ["src/pages/Invoices.tsx", "src/api/invoices.ts"],
+    "artifact": {
+      "path": "artifact.diff",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  },
+  "preview": {
+    "url": "http://127.0.0.1:5174/invoices",
+    "servedBy": "npm run dev -- --host 127.0.0.1 --port 5174",
+    "servedAt": "2026-12-09T22:10:00+08:00",
+    "statusCode": 200,
+    "buildId": "vite-20261209-2210",
+    "dataSource": "fixtures",
+    "envFile": ".env.preview"
+  },
+  "screenshot": {
+    "path": "raw/invoices-status-filter.png",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "width": 1440,
+    "height": 900,
+    "capturedAt": "2026-12-09T22:12:00+08:00",
+    "tool": "playwright"
+  },
+  "review": {
+    "clickPath": [
+      "open /invoices",
+      "click the Status control and choose Paid",
+      "confirm the row count drops and the chip shows Paid"
+    ],
+    "acceptanceCriteria": [
+      { "criterion": "filtering by Paid shows only paid invoices", "result": "met" },
+      { "criterion": "the chip is keyboard reachable and its label is announced", "result": "met" }
+    ],
+    "knownGaps": ["CSV export still ignores the active filter"]
+  },
+  "approval": {
+    "status": "pending",
+    "approver": { "name": "", "account": "" },
+    "decidedAt": "",
+    "quote": "",
+    "artifactHash": "",
+    "scope": [],
+    "notCovered": []
+  }
+}

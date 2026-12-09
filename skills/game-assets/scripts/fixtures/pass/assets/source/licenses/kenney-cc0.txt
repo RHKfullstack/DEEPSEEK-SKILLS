@@ -1,0 +1,5 @@
+Fixture licence text - CC0 1.0 Universal (public domain dedication).
+
+This file models the licence document a project copies into the repository when
+it adopts a CC0 pack. Fixture only; not a substitute for the real licence text at
+https://creativecommons.org/publicdomain/zero/1.0/legalcode

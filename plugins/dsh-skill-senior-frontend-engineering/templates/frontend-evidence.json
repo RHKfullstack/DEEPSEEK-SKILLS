@@ -1,0 +1,144 @@
+{
+  "schema": "senior-frontend-engineering/evidence@1",
+  "claim": {
+    "statement": "TODO: one falsifiable sentence naming the route or component, the state, and the proof that shows it",
+    "revision": "TODO",
+    "browsers": ["TODO: browsers the evidence was executed in"],
+    "scope": ["src/TODO.tsx"]
+  },
+  "rendering": {
+    "strictMode": {
+      "command": "TODO: browser command that proves one mount and no duplicate request",
+      "observed": "TODO: what was observed"
+    },
+    "errorBoundary": {
+      "command": "TODO: browser command that throws inside the route boundary",
+      "observed": "TODO: the fallback that rendered"
+    },
+    "cleanup": {
+      "command": "TODO: browser command that unmounts a subscription or timer",
+      "observed": "TODO: the warning count after unmount"
+    },
+    "pageErrors": 0
+  },
+  "surfaces": [
+    {
+      "id": "TODO-route",
+      "kind": "route",
+      "route": "/TODO",
+      "component": "src/TODO.tsx",
+      "data": [],
+      "fetch": true,
+      "states": {
+        "loading": {
+          "status": "PASSED",
+          "command": "TODO: Playwright command",
+          "observed": "TODO: skeleton/pending UI and the absent content",
+          "artifact": ".work/<run>/out/TODO-loading.png"
+        },
+        "empty": {
+          "status": "PASSED",
+          "command": "TODO: Playwright command",
+          "observed": "TODO: empty copy and the next action it offers",
+          "artifact": ".work/<run>/out/TODO-empty.png"
+        },
+        "error": {
+          "status": "PASSED",
+          "command": "TODO: Playwright command",
+          "observed": "TODO: status code, error UI and retry control",
+          "artifact": ".work/<run>/out/TODO-error.png",
+          "retry": "TODO: the control and the exact request it re-issues"
+        },
+        "success": {
+          "status": "PASSED",
+          "command": "TODO: Playwright command",
+          "observed": "TODO: rendered rows and the request count",
+          "artifact": ".work/<run>/out/TODO-success.png"
+        }
+      },
+      "a11y": {
+        "runs": [
+          {
+            "tags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+            "command": "TODO: axe command for this route",
+            "artifact": ".work/<run>/out/TODO-axe.json"
+          }
+        ],
+        "focus": {
+          "command": "TODO: route-change focus assertion",
+          "observed": "TODO: the element that received focus and the title change"
+        },
+        "keyboard": {
+          "command": "TODO: keyboard-only assertion",
+          "observed": "TODO: the controls reached and the focus ring"
+        },
+        "reviewedIncomplete": [],
+        "contrast": []
+      }
+    }
+  ],
+  "state": [
+    {
+      "value": "TODO",
+      "component": "src/TODO.tsx",
+      "owner": "local",
+      "writers": ["TODO: the one writer"],
+      "derived": false
+    }
+  ],
+  "waivers": [],
+  "forms": [
+    {
+      "component": "src/TODOForm.tsx",
+      "fields": [
+        {
+          "name": "TODO",
+          "label": "TODO",
+          "autocomplete": "TODO: WHATWG token",
+          "errorId": "TODO-error",
+          "ariaDescribedBy": true,
+          "ariaInvalid": true
+        }
+      ],
+      "serverError": {
+        "command": "TODO: server error mapping test",
+        "observed": "TODO: the field and focus result"
+      },
+      "pending": {
+        "command": "TODO: pending state test",
+        "observed": "TODO: the disabled/aria-busy state"
+      },
+      "doubleSubmit": {
+        "command": "TODO: double-click request count test",
+        "requests": 1
+      },
+      "preservesValues": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "hooks-lint",
+      "status": "PASSED",
+      "command": "TODO: ESLint command with react-hooks rules as errors",
+      "observed": "TODO: error and warning counts"
+    },
+    {
+      "id": "axe",
+      "status": "PASSED",
+      "command": "TODO: axe command",
+      "observed": "TODO: violations and incomplete counts"
+    },
+    {
+      "id": "states",
+      "status": "PASSED",
+      "command": "TODO: Playwright states run",
+      "observed": "TODO: states captured and request counts"
+    },
+    {
+      "id": "budget",
+      "status": "PASSED",
+      "command": "TODO: build and measure command",
+      "observed": "TODO: initial JS gzip and the budget result"
+    }
+  ]
+}

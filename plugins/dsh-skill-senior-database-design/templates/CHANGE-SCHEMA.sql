@@ -1,0 +1,48 @@
+-- <change> — scoped DDL snapshot
+--
+-- What this file is: the CREATE TABLE statements for the tables the change touches, taken from the database
+-- (not retyped from a chat description), plus any CREATE INDEX the change adds. It is the second input to
+-- scripts/check-schema.ps1 and the artifact the decision record is resolved against.
+--
+-- How to produce it:
+--   MySQL      mysqldump --no-data --skip-add-drop-table --no-tablespaces <db> tenants customers orders \
+--                > docs/schema/<date>-<slug>-schema.sql
+--   PostgreSQL pg_dump --schema-only --no-owner --no-privileges --table=tenants --table=customers <db> \
+--                > docs/schema/<date>-<slug>-schema.sql
+--   Oracle/SQL Server/other: the engine's own schema dump. The gate parses CREATE TABLE bodies and top-level
+--   CREATE [UNIQUE] INDEX statements; it does not need a live connection.
+--
+-- Scope rule: the file holds every table the record's inventory names and no others. A full-database dump is
+-- not a scope, it is an escape from review.
+--
+-- Required forms — the gate refuses the default versions of each:
+--
+-- 1. Money: fixed precision plus its currency, never FLOAT/DOUBLE.
+--      total_amount DECIMAL(12,2) NOT NULL,
+--      currency     CHAR(3)       NOT NULL,
+--    A single-currency table says so in the record's `why`: "single-currency, EUR only".
+--
+-- 2. Text: a declared length that matches a measured bound, never 255 by reflex.
+--      email VARCHAR(254) NOT NULL,          -- bound recorded as validation:… max=254
+--      name  VARCHAR(80)  NOT NULL,          -- 80 = the UI field limit
+--
+-- 3. Status: an ENUM, a CHECK-constrained column, or a foreign key to a lookup table. Never a boolean.
+--      status ENUM('draft','placed','paid','shipped','cancelled') NOT NULL,
+--      CONSTRAINT ck_orders_currency CHECK (currency IN ('USD','EUR','GBP','PHP')),
+--
+-- 4. Tenancy: the tenant column is the first column of every composite index on a tenant table.
+--      KEY ix_orders_tenant_status_created (tenant_id, status, created_at),
+--
+-- 5. Foreign keys in the DDL, with the delete rule chosen per relationship.
+--      CONSTRAINT fk_orders_customer FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE RESTRICT,
+--
+-- 6. Soft delete × uniqueness: a nullable `deleted_at` cannot sit in the unique key — NULLs are distinct, so
+--    live duplicates pass. Use a NOT NULL discriminator, 0 while live and the row id once deleted:
+--      deleted_at  DATETIME        NULL,
+--      deleted_key BIGINT UNSIGNED NOT NULL DEFAULT 0,
+--      UNIQUE KEY ux_customers_live_email (tenant_id, email, deleted_key),
+--    On PostgreSQL a partial unique index is the other correct form:
+--      CREATE UNIQUE INDEX ux_customers_live_email ON customers (tenant_id, email) WHERE deleted_at IS NULL;
+--
+-- 7. Charset: utf8mb4 (MySQL), never the 3-byte utf8 alias.
+--      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

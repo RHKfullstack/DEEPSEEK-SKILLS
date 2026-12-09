@@ -1,0 +1,62 @@
+{
+  "schema": "stack-route/1",
+  "language": "TODO: name the stack you detected",
+  "owner": "stack-index",
+  "detection": {
+    "manifests": ["TODO: package.json | go.mod | Cargo.toml | *.csproj | mix.exs"],
+    "lockfiles": [],
+    "matched": "TODO: the file that was actually found",
+    "evidence": "TODO: the command that proved it exists"
+  },
+  "phases": {
+    "install": {
+      "command": "TODO",
+      "state": "TODO",
+      "exit": null,
+      "date": null,
+      "note": "TODO: the lockfile-honouring install command"
+    },
+    "test": {
+      "command": "TODO",
+      "state": "TODO",
+      "exit": null,
+      "date": null,
+      "note": "TODO: the project's own test runner, discovered from its config"
+    },
+    "lint": {
+      "command": "TODO",
+      "state": "TODO",
+      "exit": null,
+      "date": null,
+      "note": "TODO: the linter, or n/a with the reason it does not exist"
+    },
+    "type-check": {
+      "command": "TODO",
+      "state": "TODO",
+      "exit": null,
+      "date": null,
+      "note": "TODO: the type checker, or n/a with the reason it does not exist"
+    },
+    "build": {
+      "command": "TODO",
+      "state": "TODO",
+      "exit": null,
+      "date": null,
+      "note": "TODO: the build command, or n/a with the reason there is no build step"
+    },
+    "coverage": {
+      "command": "TODO",
+      "state": "TODO",
+      "exit": null,
+      "date": null,
+      "note": "TODO: the coverage command"
+    },
+    "audit": {
+      "command": "TODO",
+      "state": "TODO",
+      "exit": null,
+      "date": null,
+      "note": "TODO: the ecosystem audit tool, or the OSV fallback"
+    }
+  }
+}

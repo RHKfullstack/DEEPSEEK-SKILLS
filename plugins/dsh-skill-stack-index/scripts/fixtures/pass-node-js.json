@@ -1,0 +1,62 @@
+{
+  "schema": "stack-route/1",
+  "language": "Node / JavaScript (plain ESM, no compile step)",
+  "owner": "stack-index",
+  "detection": {
+    "manifests": ["package.json"],
+    "lockfiles": [],
+    "matched": "package.json",
+    "evidence": "Test-Path scripts/fixtures/project-node/package.json -> True"
+  },
+  "phases": {
+    "install": {
+      "command": "npm install",
+      "state": "unverified",
+      "exit": null,
+      "date": null,
+      "note": "npm 11.12.1 is on PATH; no install was run because this fixture has no dependencies"
+    },
+    "test": {
+      "command": "node --test",
+      "state": "run",
+      "exit": 0,
+      "date": "2026-12-10",
+      "note": "node --test in project-node: 'tests 1', 'pass 1', 'fail 0', exit 0"
+    },
+    "lint": {
+      "command": "npx eslint .",
+      "state": "unverified",
+      "exit": null,
+      "date": null,
+      "note": "npx 11.12.1 is on PATH; eslint is a project dependency and is not installed in this fixture"
+    },
+    "type-check": {
+      "command": "npx tsc --noEmit",
+      "state": "n/a",
+      "exit": null,
+      "date": null,
+      "note": "plain JavaScript here has no static type gate: tsc is absent from the dependency list and node --check covers parse only"
+    },
+    "build": {
+      "command": "npm run build",
+      "state": "n/a",
+      "exit": null,
+      "date": null,
+      "note": "no build step: package.json declares no build script and the package runs from source"
+    },
+    "coverage": {
+      "command": "node --test --experimental-test-coverage",
+      "state": "unverified",
+      "exit": null,
+      "date": null,
+      "note": "the flag exists in node 24; coverage was not run for this fixture, so no number is claimed"
+    },
+    "audit": {
+      "command": "npm audit --omit=dev",
+      "state": "unverified",
+      "exit": null,
+      "date": null,
+      "note": "npm is on PATH; this fixture has no lockfile, so the audit was not run"
+    }
+  }
+}

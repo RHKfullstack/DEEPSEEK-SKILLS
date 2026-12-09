@@ -1,115 +1,263 @@
----
-name: casino-rng-provably-fair
-description: Implement and verify casino randomness - crypto-seeded RNG, commit-reveal provable fairness, a player-runnable verifier, and the statistical tests a lab runs. Use when building dice, crash, mines or any game that claims provable fairness, when replacing Math.random with a crypto source, when a player disputes an outcome, or before an RNG submission to GLI, eCOGRA or iTech Labs.
----
-
 # Casino RNG and Provable Fairness
 
-A casino game's only product is trust in a number. That trust is built one of two ways: **a certified RNG** the player cannot see, or **a verifiable outcome** the player can recompute. Claiming either without the mechanism is the default this skill exists to prevent.
+A fairness claim is worth what a third party can recompute. This skill ships the
+scheme, the offline verifier, the published vectors and the statistical gate; a
+paragraph of intent is not evidence and does not pass the gate.
 
-## Phase 1 — The randomness contract
+Paths under `scripts/` and `templates/` name this skill's files. Vendor
+`fairness_gate.py` and `stream_stats.py` into the game repository at `scripts/` so
+CI can run them, and copy the templates into place. Artifact paths (`rng/...`,
+`fairness/...`) resolve against the game repository.
 
-Write the contract before the code. Every game states:
+## Boundaries - what this skill owns
 
-1. **Source** — a CSPRNG (`crypto.randomBytes`, `openssl rand`, the platform's crypto module). **`Math.random`, `rand()`, `mt_rand()` are defects** — they are not cryptographic and cannot be certified.
-2. **Seeding** — where the entropy comes from, and how much (128 bits minimum for a server seed).
-3. **Mapping** — how random bytes become an outcome (rejection sampling, not `% range`, which biases).
-4. **Independence** — each outcome independent; no state carried between rounds unless it is part of the game rules and documented.
-5. **Logging** — the seed, the outcome and the nonce are recorded, so a dispute can be replayed.
+Owns: server-seed generation, commitment, the HMAC outcome derivation, nonce
+lifecycle, the player verifier, published test vectors, and the statistical report
+over the outcome stream.
 
-**EVIDENCE: `rng/contract.md` — the five points above, with the exact API call used.**
+Not this skill, read the owner instead:
 
-## Phase 2 — Provably fair: commit, play, reveal
-
-The standard chain, for any game that claims it:
-
-1. **Server seed** — 32 random bytes, generated with a CSPRNG.
-2. **Commit** — `SHA256(serverSeed)` published to the player **before** the first bet. The player can verify nothing was changed later.
-3. **Client seed** — supplied by the player (a string they choose), so the operator cannot precompute the result.
-4. **Nonce** — incremented per bet, so the same seeds never repeat an outcome.
-5. **Outcome** — `HMAC_SHA256(key = serverSeed, message = clientSeed + ":" + nonce)` → map to the game's range by rejection sampling.
-6. **Reveal** — when the seed is rotated, the plaintext `serverSeed` is published. The player checks `SHA256(serverSeed)` equals the commitment from step 2, and recomputes every outcome.
-
-```text
-commitment = sha256(server_seed)
-roll       = hmac_sha256(server_seed, client_seed + ":" + nonce) -> uint32 -> game range
-verify     = sha256(revealed_server_seed) == commitment
-```
-
-**EVIDENCE: the commit endpoint, the reveal endpoint, and one full reproduced round in the verifier.**
-
-## Phase 3 — The verifier the player can actually run
-
-- **Same algorithm, independent implementation** — a small script or web page that takes seeds + nonce and reproduces the outcome. If it imports the server's code, it proves nothing.
-- **Published before launch** — the verifier ships with the game, not after a dispute.
-- **Open source**, so a third party can read it.
-- **Test vectors** — a fixed table of (seeds, nonce, expected outcome) so anyone can check the verifier itself.
-
-**EVIDENCE: the verifier's test vectors pass, and a screenshot or transcript of a real round reproduced from the published seeds.**
-
-## Phase 4 — The statistical tests a lab runs
-
-Even a crypto RNG can be misused. Run these on the outcome stream, per game:
-
-| Test | What it catches |
+| Ground | Owner |
 |---|---|
-| Chi-square (uniformity) | a symbol or roll value that is not equally likely |
-| Runs test | streaks that are too long or too short |
-| Serial correlation | the next outcome depends on the previous |
-| Poker / multi-bit test | patterned bytes from the generator |
-| Gap test | the distribution of intervals between repeats |
-| Entropy estimate | a source that is not random at all |
+| bets, balance, transactions, the table that stores the bet row | `casino-wallet-ledger` |
+| RTP, paytable, house edge, crash formula constants | `casino-game-math` |
+| licence matrix, certification scope, KYC, retention | `casino-compliance` |
+| auth, PII, admin audit | `senior-app-security` |
+| schema and index design | `senior-database-design` |
 
-Run each over **at least 10 million outcomes** and report the statistic, the degrees of freedom and the p-value. A p-value below 0.01 on a repeated test means the stream is not random — investigate, do not retest until it passes.
+This skill states what the fairness chain must store and what it must never do; it
+does not restate the wallet schema, the paytable or the licence matrix. For crash
+games the crash formula itself belongs to the game math pack: this skill owns the
+HMAC derivation, the commitment ordering, the vectors and the verifier contract.
 
-**EVIDENCE: `rng/statistics.md` — the table above with n, statistic, df and p-value per test.**
+## The canonical derivation (v1)
 
-## Phase 5 — Where the RNG meets the money
+Two honest implementations of this text must produce the same bytes. The gate and
+the shipped verifier are the reference implementations, in different languages.
 
-- **Outcome generated server-side.** A client-generated outcome is not an outcome.
-- **Seed lifecycle** — a server seed is rotated on a schedule and on player request; the old seed is revealed and archived.
-- **Nonce uniqueness** — a repeated `(serverSeed, clientSeed, nonce)` triple must be impossible; enforce with a unique constraint (`casino-wallet-ledger` Phase 2).
-- **Crash games** — the crash point derived from the same HMAC chain, published with the round, verifiable after the fact.
-- **Retroactive change is the one unforgivable defect**: the commitment is published before the bet, so it cannot be edited afterwards. If the code can change a seed, the fairness claim is false.
+1. `server_seed`: 32 bytes from a CSPRNG, presented as **64 lowercase hex characters**.
+2. `commitment = SHA-256(ASCII bytes of the hex string)`; publish it to the player
+   before the first bet on that seed and archive it with the bet.
+3. `message = UTF-8(client_seed) || ":" || ASCII(decimal(nonce))`; `nonce` is an
+   integer >= 1, incremented per bet for that server seed and archived with the bet.
+4. `digest = HMAC-SHA-256(key = ASCII(server_seed hex), message)`.
+5. Split the 32-byte digest into eight **big-endian uint32** words, bytes 0-3 first.
+6. `limit = 2^32 - (2^32 % range)`; reject any word `>= limit`; the first accepted
+   word `% range` is the outcome in `[0, range)`. Rejection is not retried with a
+   different nonce. Eight rejected words is a protocol defect, not a round.
+7. On rotation, reveal `server_seed`; the player checks `SHA-256(hex seed)` equals the
+   archived commitment and recomputes every outcome from the archived client seed and nonce.
 
-**EVIDENCE: the rotation job, the archive of revealed seeds, and the constraint that prevents a nonce reuse.**
+`algorithm` in the contract is `hmac_sha256_uniform_mod_v1` for this scheme.
+A crash game may declare `"algorithm": "custom:<name>"` with an exact `custom_spec`
+and its own verifier; the gate then requires the verifier to consume
+`{vectors}` and runs it against the published vectors. A custom scheme without a
+runnable, offline verifier cannot make a fairness claim.
+
+## Artifacts and the gate
+
+Copy the templates, fill them, then run the gate. Every artifact is JSON so the gate
+can refuse it; prose files are not accepted as evidence.
+
+| Artifact | Template | Proof command (exit 0 required) |
+|---|---|---|
+| `rng/contract.json` | `templates/randomness-contract.json` | `python scripts/fairness_gate.py contract rng/contract.json --root .` |
+| `rng/round-witness.json` or `rng/witnesses/*.json` | `templates/round-witness.json` | `python scripts/fairness_gate.py witness rng/round-witness.json --contract rng/contract.json` |
+| `rng/test-vectors.json` (>= 3 vectors, published before launch) | `templates/test-vectors.json` | `python scripts/fairness_gate.py vectors rng/test-vectors.json --contract rng/contract.json --root .` |
+| `rng/statistics.json` | generated by `scripts/stream_stats.py` | `python scripts/fairness_gate.py statistics rng/statistics.json --contract rng/contract.json` |
+| player verifier at the path in the contract | `templates/player-verifier.mjs` | `node fairness/verify.mjs --vectors rng/test-vectors.json` |
+
+Whole set: `python scripts/fairness_gate.py all --root .` (exit 0). Exit 1 is a
+gate failure with the reason printed; exit 2 means the gate could not read or parse
+its input. There is no override flag, and none should be added.
+
+The gate refuses, by construction: any `TODO`/`TBD`/`unknown`/`<placeholder>` string,
+a non-CSPRNG source, a seed below 16 bytes, a non-SHA-256 commitment, a commitment
+over raw seed bytes instead of the ASCII hex string, a non-rejection mapping, a
+witness whose declared commitment timestamp is after the bet, a duplicated
+`(server_seed, client_seed, nonce)` triple, a vector that does not recompute, a
+fabricated p-value, a report with more than one analysis run, and any test below the
+declared alpha.
+
+## Phase 1 - The randomness contract
+
+Fill every field of `rng/contract.json`: game, exact CSPRNG call, seed length,
+encoding, commitment input, range, HMAC message, nonce start and uniqueness
+enforcement, reveal, rotation, logging, verifier path and command, and the analysis
+plan (`n_min`, `alpha`, `basis`). The `basis` records where the lab's acceptance
+criterion comes from; it is not a default this skill gets to invent.
+
+EVIDENCE: `rng/contract.json` - `python scripts/fairness_gate.py contract rng/contract.json --root .`
+exits 0; the gate refuses a placeholder, `Math.random`, a seed below 128 bits and a
+non-rejection map.
+
+## Phase 2 - Commit, play, reveal
+
+- Publish the commitment before the bet: the player must hold it before seeing the
+  outcome. The gate checks the declared order; the delivered timestamp, the log row
+  and the player's copy are the real evidence.
+- The client seed is the player's string, archived exactly as used (bytes, not a
+  normalised copy).
+- The nonce is archived with the bet; the unique constraint is owned by
+  `casino-wallet-ledger` and this skill only requires that it exists and covers the
+  triple above.
+- Keep one witness per real reproduced round (or a directory of them). A witness
+  must contain both the commitment and the revealed seed; the gate recomputes both.
+- Reuse of a `(server_seed, client_seed, nonce)` triple makes the outcome replayable;
+  the gate fails a directory containing one.
+
+EVIDENCE: `rng/round-witness.json` - `python scripts/fairness_gate.py witness
+rng/round-witness.json --contract rng/contract.json` exits 0 and prints the
+recomputed commitment and outcome; a tampered commitment or outcome exits 1.
+
+## Phase 3 - The verifier the player can actually run
+
+Copy `templates/player-verifier.mjs` to the path declared in the contract (for
+example `fairness/verify.mjs`) and change nothing. It is dependency-free, offline,
+does not import server code, and is a second implementation of the derivation.
+
+- Publish it with the game, before launch, plus at least three test vectors. Vectors
+  are published inputs and expected outcomes; a player can check the verifier itself.
+- A verifier that calls the server or imports the server's module proves only that
+  the server agrees with itself. Do not ship one.
+- For `custom:<name>` schemes, the verifier must accept the vectors path the gate
+  passes (`{vectors}` in `verification.command`) and exit non-zero on a mismatch.
+
+EVIDENCE: `node fairness/verify.mjs --vectors rng/test-vectors.json` exits 0 with
+`RESULT: PASS`; the same command against a tampered vector exits 1. The gate's
+`vectors` command recomputes the same tables in Python, so agreement is observed,
+not assumed.
+
+## Phase 4 - The statistical battery a lab reads
+
+`scripts/stream_stats.py` runs six tests over the raw uint32 words the game's
+mapping consumed (one decimal integer per line, pre-modulo):
+
+| Test | Family | Catches |
+|---|---|---|
+| chi-square uniformity | chi2, df = range-1 | an outcome value that is not equally likely |
+| runs (outcome above/below the midpoint) | normal | streaks too long or too short |
+| serial correlation (lag 1) | normal | the next word depends on the previous |
+| poker (4-bit blocks) | chi2, df = 15 | patterned nibbles |
+| gap (4-bit gap test, 16 cells) | chi2, df = 15 | intervals between a nibble value that do not fit the geometric law |
+| monobit | normal | a bit bias; Shannon bits/byte is reported beside it as a diagnostic |
+
+Command: `python scripts/stream_stats.py --stream rng/stream-<date>.txt
+--contract rng/contract.json --out rng/statistics.json`. Exit 0 means every test is
+at or above alpha; exit 1 means the stream failed and the report says which tests.
+The report records the stream digest, n, range, alpha, alpha basis, six
+statistic/df/p rows and a single pre-declared run. For a `custom:` scheme, run the
+battery over the raw words and record the range used to bucket them; the gate checks
+the report, not the game's mapping.
+
+Rules that the gate enforces:
+
+- `analysis.runs` must be 1 and `retests` 0. Running the battery again until it
+  passes is p-hacking; the gate fails a report that admits it and refuses a second
+  report for the same stream in CI.
+- The gate recomputes each p-value from the reported statistic and df (chi-square)
+  or z (normal); a typed-in or edited p-value fails.
+- Any test below alpha fails the gate; the work stops, it does not retune.
+- `n_min` and `alpha` come from the lab's acceptance criterion recorded in
+  `analysis_plan.basis`. This skill does not assert a universal outcome count; the
+  template's 10,000,000 and 0.01 are examples to replace, not a claim. A submission
+  sized to an invented number is a defect, and a placeholder basis is refused.
+
+EVIDENCE: `rng/statistics.json` - `python scripts/fairness_gate.py statistics
+rng/statistics.json --contract rng/contract.json` exits 0; the failing fixtures
+`scripts/fixtures/statistics-fail-p.json` (fabricated p) and
+`scripts/fixtures/statistics-biased.json` (failed stream) exit 1.
+
+## Phase 5 - Where the RNG meets the money
+
+- The outcome is generated server-side. A client-generated outcome is not an outcome.
+- Rotate the server seed on the declared schedule and on player request; reveal and
+  archive the old seed. A rotated seed that is not revealed breaks the claim.
+- Nonce uniqueness is a database constraint owned by `casino-wallet-ledger`; this
+  skill requires the constraint to exist and the gate requires the contract to name it.
+- Crash points derive from the same HMAC digest through the formula in the game math
+  pack; publish that formula and vectors, and the player verifier must reproduce them.
+- The commitment is published before the bet and is immutable afterwards. Code that
+  can edit a committed seed makes the fairness claim false; the gate cannot detect
+  that, so the log and deployment review must.
+
+EVIDENCE: `rng/round-witness.json` for the lifecycle fields, plus the rotation/reveal
+record named in `rng/contract.json`; `python scripts/fairness_gate.py all --root .`
+exits 0.
 
 ## Anti-default table
 
-| Default | The shipped answer |
-|---|---|
-| `Math.random()` / `rand()` | CSPRNG, 128-bit seed minimum |
-| `% range` mapping | rejection sampling (no modulo bias) |
-| "Trust us, it is random" | commit-reveal with a published verifier |
-| Server seed revealed after the bet only | commitment published before the first bet |
-| Verifier imports the server code | independent implementation + test vectors |
-| One chi-square test | the six-test battery at 10M outcomes |
-| Client-generated outcome | server-side generation, client only displays |
-| Seed rotated silently | rotation schedule, revealed seeds archived |
-| RTP tested but RNG not | both: the math and the stream |
+| Default | Shipped answer | Check |
+|---|---|---|
+| `Math.random()` / `rand()` | CSPRNG call named in the contract | contract gate refuses a non-crypto source |
+| `% range` mapping | rejection sampling at `2^32 % range` | contract requires `rejection_sampling` |
+| commit over raw seed bytes | commit over the ASCII hex seed | gate recomputes `sha256(hex_string)` |
+| vague `-> uint32` | eight big-endian words, first 4 bytes | gate and verifier agree on vectors |
+| "trust us, it is random" | offline verifier + published vectors | `vectors` exits 0; tampered vector exits 1 |
+| verifier calls the server | dependency-free local verifier | `templates/player-verifier.mjs`, no network imports |
+| one chi-square test | six-test battery + entropy diagnostic | `stream_stats.py` emits six rows |
+| p-values in a markdown table | statistic+df report, p recomputed | gate rejects a mismatch |
+| retest until p > alpha | one pre-declared run | gate rejects `runs != 1` |
+| 10M as a magic number | `n_min`/`alpha` with recorded basis | gate refuses a placeholder basis |
+| wallet/schema restated here | boundary table above, owner named | one rule, one owner |
+
+## Stop conditions
+
+Stop and report; do not guess, do not weaken the gate, do not retest.
+
+1. The outcome cannot be written as a pure function of `(server_seed, client_seed,
+   nonce)`, or the game needs randomness the player cannot recompute - the fairness
+   claim cannot be made.
+2. The commitment cannot be delivered to the player and archived before the bet - the
+   protocol is broken; do not ship the claim.
+3. The gate reports a commitment or outcome mismatch - treat it as an incident.
+   Never edit the verifier or the witness to make it match.
+4. Any statistical test falls below the pre-declared alpha - stop the submission and
+   escalate. Do not retune the range, the stream or the analysis until it passes.
+5. `analysis_plan.basis` is unknown, or the lab's acceptance criterion is not in hand -
+   stop; record what the lab actually said or leave the work open. Do not fill it in.
+6. A custom scheme (crash, mines variant) has no offline verifier that consumes
+   `{vectors}` - stop; the gate cannot certify it and neither can the player.
+7. A required artifact is missing, or the gate exits 2 because a file cannot be read
+   or parsed - fix the artifact; do not report partial evidence as the set.
+8. A dispute arrives with no archived witness for that seed - stop the fairness claim
+   for that seed and escalate. Do not reconstruct a witness from memory.
 
 ## Definition of done
 
-- The randomness contract exists, with the CSPRNG call named.
-- Commit-reveal is implemented, and a real round was reproduced from published seeds.
-- An independent verifier ships with test vectors.
-- The six statistical tests ran at 10M outcomes with statistics reported.
-- The seed lifecycle and nonce uniqueness are enforced in code.
+Run these from the game repository; every one must exit 0:
+
+```text
+python scripts/fairness_gate.py all --root .
+node fairness/verify.mjs --vectors rng/test-vectors.json
+node fairness/verify.mjs --witness rng/round-witness.json
+```
+
+Then state the evidence in the report: the gate command and exit code, the vector
+count, the stream digest and n, the alpha and its basis, and the path of the player
+verifier. A passing gate is necessary, not sufficient: the gate cannot prove the
+commitment was actually published before the bet, that the archived client seed is
+the one the player sent, or that the revealed stream was not selected after the
+fact. Those are log, deployment and audit evidence; say which ones you have.
 
 ## Failure modes
 
-1. **`Math.random`** in a game that claims fairness — the whole claim collapses on inspection.
-2. **Modulo bias** — a 2.4% skew on a dice roll at some ranges; small, systematic, and detectable.
-3. **Commitment published too late** — the operator could have chosen the outcome.
-4. **Verifier that calls the server** — proves the server agrees with itself.
-5. **Retesting until p > 0.01** — p-hacking the randomness test.
-6. **Nonce reuse** — the same seeds reproduce the same outcome, and a player can farm it.
-7. **Client-side outcome** — the protocol is broken regardless of how random the client is.
+1. `Math.random` in a game that claims fairness - the claim collapses on inspection.
+2. `% range` mapping - a systematic skew, small at 32 bits and large at 8 bits.
+3. Commitment published after the bet - the operator could have chosen the outcome.
+4. Verifier that calls the server - proves the server agrees with itself.
+5. Retesting until p > alpha - p-hacking with a paper trail.
+6. Nonce reuse - the same seeds replay the same outcome.
+7. Client-side outcome - the protocol is broken regardless of the client's entropy.
+8. A gate that passes because its fixture was never run - the proof is the recorded
+   exit code, not the file.
 
-## Sources — verified live 2026-10-27
+## Sources
 
-- [Commitment scheme](https://en.wikipedia.org/wiki/Commitment_scheme) — the cryptographic primitive behind commit-reveal.
-- [GLI standards](https://gaminglabs.com/gli-standards/) — GLI-19 RNG requirements and statistical test expectations.
-- [Gaming Associates](https://www.gamingassociates.com/) — published RNG test methodology.
-- [eCOGRA](https://www.ecogra.org/) and [iTech Labs](https://www.itechlabs.com/) — certification scope for RNG and game fairness.
-- [Wizard of Odds](https://wizardofodds.com/) — reference probabilities for standard game outcomes.
+Not re-fetched in this upgrade (2026-12-10); verify before citing in a submission.
+
+- [Commitment scheme](https://en.wikipedia.org/wiki/Commitment_scheme) - the primitive behind commit-reveal.
+- [GLI standards](https://gaminglabs.com/gli-standards/) - RNG certification scope.
+- [Gaming Associates](https://www.gamingassociates.com/) - published RNG test methodology.
+- [eCOGRA](https://www.ecogra.org/) and [iTech Labs](https://www.itechlabs.com/) - certification scope for RNG and game fairness.
+- [Wizard of Odds](https://wizardofodds.com/) - reference probabilities for standard game outcomes.

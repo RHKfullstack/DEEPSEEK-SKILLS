@@ -1,0 +1,34 @@
+{
+  "schema": "casino-rng-contract/1",
+  "game": "dice (gate proof fixture)",
+  "algorithm": "hmac_sha256_uniform_mod_v1",
+  "csprng": "crypto.randomBytes(32)",
+  "server_seed_bytes": 32,
+  "seed_encoding": "lowercase_hex",
+  "commitment": {
+    "algorithm": "sha256",
+    "input": "ascii_hex_seed"
+  },
+  "mapping": "rejection_sampling",
+  "range": 100,
+  "hmac": {
+    "algorithm": "sha256",
+    "message": "utf8(client_seed) + ':' + decimal(nonce)"
+  },
+  "nonce": {
+    "start": 1,
+    "unique": "UNIQUE(seed_id, client_seed, nonce) on the bet table; the table itself is owned by casino-wallet-ledger"
+  },
+  "reveal": "GET /fairness/reveal after rotation; the commitment is archived with the bet row",
+  "rotation": "every 100 bets or on player request; the revealed seed is archived",
+  "logging": "the bet row stores seed id, commitment, client seed, nonce and outcome",
+  "verification": {
+    "verifier_path": "templates/player-verifier.mjs",
+    "command": ["node", "templates/player-verifier.mjs", "--vectors", "{vectors}"]
+  },
+  "analysis_plan": {
+    "n_min": 30000,
+    "alpha": 0.01,
+    "basis": "gate proof fixture: alpha 0.01 and n 30000 chosen to exercise the pass and fail paths; this is not a lab instrument"
+  }
+}

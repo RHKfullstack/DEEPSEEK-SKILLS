@@ -1,0 +1,30 @@
+{
+  "name": "dsh-skill-senior-test-adequacy",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Prove whether tests actually verify a change: falsification by reverting, changed-line coverage, mutation survival, determinism, and the negative and boundary paths - with a runnable mutation probe and a gate that exits non-zero when the evidence does not support the claim.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates",
+    "fixtures"
+  ],
+  "dsh": {
+    "id": "dsh-skill-senior-test-adequacy",
+    "name": "dsh-skill-senior-test-adequacy",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

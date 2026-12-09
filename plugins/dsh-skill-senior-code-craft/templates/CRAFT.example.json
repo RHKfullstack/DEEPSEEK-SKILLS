@@ -1,0 +1,55 @@
+{
+  "_howToUse": [
+    "Copy this next to the run sink as .work/<run>/out/craft.json, then replace every path and sentence.",
+    "Run: python scripts/craft_gate.py --artifact .work/<run>/out/craft.json --diff HEAD",
+    "A field left as a placeholder fails the gate. That is the point.",
+    "Unknown keys are ignored, so keep _notes for the reviewer; every required field is below."
+  ],
+  "schema": "senior-code-craft/craft@1",
+  "change": "One sentence: what this change does, in the language of the domain.",
+  "new_layer": false,
+  "convention_source": [
+    {
+      "path": "src/billing/invoice_repository.py",
+      "copied": "module docstring first, then the dataclass, then its methods"
+    },
+    {
+      "path": "src/billing/refund_service.py",
+      "copied": "guard clauses first, ValueError for a caller mistake, one public function"
+    }
+  ],
+  "convention": "Only when new_layer is true: state the pattern this new layer follows, in one sentence.",
+  "files": [
+    {
+      "path": "src/billing/settle_invoice.py",
+      "owns": "settling one invoice against the ledger, exactly once",
+      "surface": "exports settle_invoice and to_cents; the ledger arrives as a parameter and is never imported here",
+      "justifications": [
+        {
+          "check": "G3",
+          "value": "86400",
+          "why": "the payment provider documents a 24 hour cooldown in PAY-512",
+          "_comment": "A waiver needs a reason of six words or more that names a ticket, spec or existing convention."
+        },
+        {
+          "check": "G6",
+          "value": "settle_invoice",
+          "why": "the ledger and the clock are collaborators the caller owns, kept explicit so tests can inject them"
+        }
+      ],
+      "renames": [
+        {
+          "from": "applyInvoice",
+          "to": "settleInvoice",
+          "_comment": "The gate proves from no longer appears and to does; drop the entry when there is no rename."
+        }
+      ]
+    }
+  ],
+  "reader": {
+    "owns": "What this file owns, in at least eight words, as the stranger would repeat it back.",
+    "starts": "Where execution starts, in at least eight words: the first function and what it protects.",
+    "error_path": "What happens on failure, in at least eight words: which error, thrown or handled, and where.",
+    "breaks": "What breaks if one thing changes, in at least eight words: the caller or the stored value that depends on it."
+  }
+}

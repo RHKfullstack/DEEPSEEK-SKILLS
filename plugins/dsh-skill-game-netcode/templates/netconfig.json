@@ -1,0 +1,26 @@
+{
+  "genre": "TODO",
+  "tick_rate_hz": "TODO",
+  "snapshot_hz": "TODO",
+  "interpolation_delay_ms": "TODO",
+  "rewind_bound_ms": "TODO",
+  "bandwidth_budget_kbps": "TODO",
+  "tick_rate_justification": "",
+  "transport": {
+    "state": "TODO",
+    "events": "TODO"
+  },
+  "correction": {
+    "blend_units": "TODO",
+    "snap_threshold_units": "TODO"
+  },
+  "drill": {
+    "latency_ms": "TODO",
+    "loss_pct": "TODO",
+    "max_desync_units": "TODO",
+    "log": "net/drill.log"
+  },
+  "prediction": {
+    "exempt_reason": ""
+  }
+}

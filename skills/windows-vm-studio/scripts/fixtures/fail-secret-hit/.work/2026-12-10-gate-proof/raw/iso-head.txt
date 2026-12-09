@@ -1,0 +1,7 @@
+﻿HTTP/1.1 302 Moved Temporarily
+Location: https://software-static.download.prss.microsoft.com/dbazure/26300.9457.260913-1737.26h2_ge_release_svc_refresh_CLIENTENTERPRISEEVAL_OEMRET_x64FRE_en-us.iso
+
+HTTP/1.1 200 OK
+Content-Length: 8225329152
+Content-Type: application/octet-stream
+Last-Modified: Thu, 17 Sep 2026 19:32:20 GMT

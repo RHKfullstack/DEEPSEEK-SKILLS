@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "ownerLanguage": "Cebuano (Bisaya)",
+  "include": ["src/**/*.js", "src/**/*.ts", "src/**/*.tsx"],
+  "locale": ["locales/**"],
+  "lexicon": {
+    "strong": ["ug", "nga", "dili", "kaayo", "unta", "nimo", "kung", "nako", "mahuman", "walay"],
+    "weak": ["para", "kay", "mao"]
+  },
+  "exclusions": []
+}

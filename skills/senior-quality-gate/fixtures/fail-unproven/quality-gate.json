@@ -1,0 +1,29 @@
+{
+  "$schema": "quality-gate/1",
+  "project": "fixture-fail-unproven",
+  "capturedAt": "2026-12-10",
+  "guarantees": "docs/quality/GATE-EVIDENCE.md",
+  "gates": [
+    {
+      "id": "phpstan",
+      "tool": "phpstan",
+      "command": "vendor/bin/phpstan analyse --no-progress",
+      "configPath": "phpstan.neon",
+      "paths": ["app"],
+      "threshold": "max",
+      "severityPolicy": { "mode": "error", "rules": [{ "rule": "no-swallowed-catch", "mode": "error" }] },
+      "runsIn": ["local", "ci", "precommit"],
+      "required": true,
+      "requiredEvidence": { "type": "required-status-check", "ref": "Quality Gate / phpstan" },
+      "passedToday": true,
+      "proof": {
+        "badInput": "tests/QualityGateProbe.php",
+        "exitCode": 0,
+        "ruleId": "",
+        "capturedOutput": "docs/quality/proof/missing.txt",
+        "observedAt": "2026-12-10"
+      }
+    }
+  ],
+  "exclusions": []
+}

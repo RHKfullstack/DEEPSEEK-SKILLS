@@ -1,0 +1,9 @@
+{
+  "name": "fail-03-client-damage",
+  "expectExit": 1,
+  "expectRule": "A5",
+  "why": "A client-trusted damage path must be refused, whatever the row declares.",
+  "mutate": [
+    { "file": "net/authority.csv", "find": "damage_hit,server,yes", "replace": "damage_hit,client,yes" }
+  ]
+}

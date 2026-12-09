@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dsh.local/casino-game-math/game-model.schema.json",
+  "title": "Casino game math model (math/model.json)",
+  "description": "The Phase-1 evidence. A model is symbols + ORDERED reel strips (or an enumerated distribution), an evaluation rule, a bet matrix and a win cap. Counts-per-symbol are not a model: order decides adjacency and every line win. Payouts are multiples of the total bet for one round, so RTP = sum(p * min(payout, cap)) / bet with bet = 1 unit.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "unit",
+    "game",
+    "accounting",
+    "symbols",
+    "evaluation",
+    "bets",
+    "default_bet_level",
+    "cap",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "unit": {
+      "const": "round",
+      "description": "The RTP accounting unit. Every spin/round is costed once at the model's total bet; free spins are recorded in accounting, never silently counted as wagered rounds."
+    },
+    "game": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "type"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,63}$" },
+        "name": { "type": "string", "minLength": 1 },
+        "type": { "enum": ["slot", "crash", "dice", "roulette", "card"] },
+        "rows": { "type": "integer", "minimum": 1, "maximum": 9 }
+      }
+    },
+    "accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["free_spins", "costed_rounds", "bet_basis"],
+      "properties": {
+        "free_spins": {
+          "type": "boolean",
+          "description": "true only when a feature awards spins that are staked at zero. Their wins are paid but they are not wagered rounds."
+        },
+        "costed_rounds": {
+          "type": "string",
+          "minLength": 10,
+          "description": "One sentence naming what counts as one wagered round. 'Every paid spin is one round; free spins are not wagered rounds' is a complete answer."
+        },
+        "bet_basis": {
+          "type": "string",
+          "minLength": 10,
+          "description": "What the bet covers: all lines, ways or a single line."
+        }
+      }
+    },
+    "symbols": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/symbol" }
+    },
+    "reels": {
+      "type": "array",
+      "minItems": 3,
+      "description": "Required for evaluation.mode=line. Each strip is the ORDERED symbol sequence the RNG steps through; it is not a count map. The same multiset in a different order is a different game.",
+      "items": { "$ref": "#/$defs/reel" }
+    },
+    "evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "enum": ["line", "distribution"],
+          "description": "line = fixed lines over ordered strips, left-to-right, best-paying wild-substituted match per line. distribution = an explicit enumerated outcome table (crash, dice, roulette, card), each row carrying p and payout."
+        },
+        "direction": { "enum": ["left-to-right", "right-to-left"] },
+        "wild": {
+          "type": "string",
+          "description": "symbol id that substitutes for every regular symbol. A wild in the paytable pays only for an all-wild match."
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Each line is one row index per reel; length must equal the reel count.",
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "items": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "paytable": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/paytableRow" }
+        },
+        "outcomes": {
+          "type": "array",
+          "minItems": 2,
+          "description": "Required for evaluation.mode=distribution. Probabilities must sum to 1.",
+          "items": { "$ref": "#/$defs/outcome" }
+        },
+        "strategy": {
+          "type": "string",
+          "minLength": 10,
+          "description": "For distribution mode: the player strategy the distribution describes (for crash: the cashout rule). RTP is a property of strategy + distribution, never of the game alone."
+        }
+      }
+    },
+    "bets": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/bet" }
+    },
+    "default_bet_level": { "type": "string", "minLength": 1 },
+    "cap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["amount_bet_units", "enforcement"],
+      "properties": {
+        "amount_bet_units": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Maximum payable per round, in multiples of the total bet. Applied ONCE per round to the sum of line wins: min(sum(line_wins), cap). Without this term RTP is unbounded."
+        },
+        "enforcement": {
+          "type": "string",
+          "minLength": 10,
+          "description": "Where the cap is applied in shipped code, not where it is wished for."
+        }
+      }
+    },
+    "feature": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["kind", "trigger_p", "spins", "retrigger_p", "ev_bet_units", "method"],
+      "properties": {
+        "kind": { "type": "string", "minLength": 3 },
+        "trigger_p": { "type": "number", "minimum": 0, "maximum": 1 },
+        "spins": { "type": "integer", "minimum": 1 },
+        "retrigger_p": { "type": "number", "minimum": 0, "maximum": 1 },
+        "ev_bet_units": { "type": "number", "minimum": 0 },
+        "method": { "enum": ["enumeration", "recursion", "simulation"] }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source"],
+      "properties": {
+        "source": { "type": "string", "minLength": 10 },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" }
+      }
+    }
+  },
+  "$defs": {
+    "symbol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,15}$" },
+        "kind": { "enum": ["regular", "wild", "scatter", "bonus"] },
+        "label": { "type": "string", "minLength": 1 }
+      }
+    },
+    "reel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "symbols"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^R[0-9]+$" },
+        "symbols": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" },
+          "description": "Ordered strip. Every entry is a symbol id declared in symbols[]."
+        }
+      }
+    },
+    "paytableRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["symbol", "count", "payout_bet_units"],
+      "properties": {
+        "symbol": { "type": "string" },
+        "count": { "type": "integer", "minimum": 2, "maximum": 5 },
+        "payout_bet_units": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Multiple of the total round bet. A payout typed in currency is not a bet multiple and cannot be compared across denominations."
+        }
+      }
+    },
+    "bet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "bet", "lines"],
+      "properties": {
+        "level": { "type": "string", "minLength": 1 },
+        "bet": { "type": "number", "exclusiveMinimum": 0 },
+        "lines": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["p", "payout_bet_units"],
+      "properties": {
+        "p": { "type": "number", "minimum": 0, "maximum": 1 },
+        "payout_bet_units": { "type": "number", "minimum": 0 }
+      }
+    }
+  }
+}

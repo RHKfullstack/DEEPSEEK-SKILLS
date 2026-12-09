@@ -1,0 +1,91 @@
+{
+  "stack": "laravel-php-mysql-redis",
+  "owner": "stack-php-mysql",
+  "note": "The twelve commands this skill is responsible for. check-command-evidence.ps1 refuses a COMMAND-EVIDENCE table that omits any of these ids, so 'the command set was checked' is countable rather than claimed. A row for an inapplicable command is still required; it is dismissed with NOT-APPLICABLE and a reason, never deleted.",
+  "commands": [
+    {
+      "id": "php-lint",
+      "command": "php -l <changed-file>",
+      "requires": "always",
+      "probe": "Get-Command php",
+      "note": "PHP syntax check. Exit 255 on a parse error, not 1 - measured on this host 2026-12-10."
+    },
+    {
+      "id": "composer-validate",
+      "command": "composer validate --strict",
+      "requires": "composer.json",
+      "probe": "Get-Command composer",
+      "note": "Manifest and lockfile consistency. composer is a .bat here and writes its version banner to stderr; capture $LASTEXITCODE before any pipeline."
+    },
+    {
+      "id": "composer-audit",
+      "command": "composer audit",
+      "requires": "composer.lock",
+      "probe": "Get-Command composer",
+      "note": "Known CVEs against the resolved lockfile. Unrunnable without composer.lock."
+    },
+    {
+      "id": "artisan-probe",
+      "command": "php artisan about",
+      "requires": "Laravel app root (./artisan)",
+      "probe": "Test-Path ./artisan",
+      "note": "Establishes that the target really is a bootable Laravel app before any other artisan row is trusted."
+    },
+    {
+      "id": "phpunit",
+      "command": "php vendor/bin/phpunit",
+      "requires": "vendor/bin/phpunit",
+      "probe": "Test-Path ./vendor/bin/phpunit",
+      "note": "Use when PHPUnit is the runner. Do not also demand pest."
+    },
+    {
+      "id": "pest",
+      "command": "php vendor/bin/pest",
+      "requires": "vendor/bin/pest",
+      "probe": "Test-Path ./vendor/bin/pest",
+      "note": "Use when Pest is the runner. Do not also demand phpunit; record the one that is absent as NOT-APPLICABLE."
+    },
+    {
+      "id": "pint",
+      "command": "php vendor/bin/pint --test",
+      "requires": "vendor/bin/pint",
+      "probe": "Test-Path ./vendor/bin/pint",
+      "note": "--test is what makes it a gate: without it Pint rewrites files and exits 0."
+    },
+    {
+      "id": "phpstan",
+      "command": "php vendor/bin/phpstan analyse --no-progress",
+      "requires": "vendor/bin/phpstan and a phpstan.neon",
+      "probe": "Test-Path ./vendor/bin/phpstan",
+      "note": "Record the level that passes today in the evidence cell, then ratchet. A level that fails on day one gets disabled on day two."
+    },
+    {
+      "id": "npm",
+      "command": "npm ci",
+      "requires": "package.json + package-lock.json",
+      "probe": "Get-Command npm",
+      "note": "ci, never install: install may rewrite the lockfile and hide a drift."
+    },
+    {
+      "id": "vite-build",
+      "command": "npm run build",
+      "requires": "a frontend with a build script",
+      "probe": "Get-Command npm; Test-Path ./vite.config.*",
+      "note": "vite is not a global binary here (Get-Command vite -> MISSING); it is reached through the project script."
+    },
+    {
+      "id": "mysql",
+      "command": "mysql -e \"SHOW CREATE TABLE <table>\"",
+      "requires": "a MySQL client on PATH",
+      "probe": "Get-Command mysql",
+      "note": "Measured 2026-12-10: mysql is NOT on PATH on this host; the client exists at C:\\xampp\\mysql\\bin\\mysql.exe. When it is not resolvable the row is UNAVAILABLE with that path named."
+    },
+    {
+      "id": "redis-cli",
+      "command": "redis-cli CONFIG GET maxmemory*",
+      "requires": "redis-cli on PATH",
+      "probe": "Get-Command redis-cli",
+      "note": "Measured 2026-12-10: MISSING on this host. The php redis extension being loaded does not give you a CLI."
+    }
+  ]
+}

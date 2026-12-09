@@ -1,0 +1,41 @@
+{
+  "schema": "icon-set/1",
+  "name": "fail-standard",
+  "grid": {
+    "size": 24,
+    "liveInset": 2,
+    "snap": 0.5
+  },
+  "stroke": {
+    "width": "TODO",
+    "tolerance": "TODO",
+    "linecap": "round",
+    "linejoin": "round"
+  },
+  "radius": {
+    "values": [
+      1
+    ]
+  },
+  "treatments": [
+    "outline",
+    "solid",
+    "duotone"
+  ],
+  "sizes": [
+    16
+  ],
+  "icons": [
+    {
+      "name": "delta",
+      "parts": [
+        "body"
+      ],
+      "animates": true,
+      "provenance": {
+        "kind": "unknown",
+        "note": "found on the internet"
+      }
+    }
+  ]
+}

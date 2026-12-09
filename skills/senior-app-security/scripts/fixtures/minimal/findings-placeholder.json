@@ -1,0 +1,205 @@
+{
+    "schema":  "appsec-findings/1",
+    "generated_at":  "2026-12-10T02:10:00Z",
+    "target":  {
+                   "name":  "health-probe (fixture)",
+                   "stack":  "laravel"
+               },
+    "scan":  {
+                 "tool":  "scan-app-security.ps1",
+                 "candidate_count":  2,
+                 "checks_run":  [
+                                    "AS-RTE-01",
+                                    "AS-RTE-02",
+                                    "AS-RTE-03",
+                                    "AS-MAS-01",
+                                    "AS-MAS-02",
+                                    "AS-VAL-01",
+                                    "AS-XSS-01",
+                                    "AS-XSS-02",
+                                    "AS-XSS-03",
+                                    "AS-CSP-01",
+                                    "AS-FRAME-01",
+                                    "AS-CSRF-01",
+                                    "AS-CORS-01",
+                                    "AS-ENV-01",
+                                    "AS-DBG-01",
+                                    "AS-SESS-01",
+                                    "AS-HASH-01",
+                                    "AS-REGN-01",
+                                    "AS-SQL-01",
+                                    "AS-UPL-01",
+                                    "AS-SSRF-01",
+                                    "AS-THROT-01",
+                                    "AS-AUDIT-01",
+                                    "AS-AUDIT-02",
+                                    "AS-GATE-01",
+                                    "AS-SECRET-01",
+                                    "AS-LOG-01"
+                                ],
+                 "skipped":  [
+                                 "AS-MAS-01",
+                                 "AS-MAS-02",
+                                 "AS-VAL-01",
+                                 "AS-UPL-01",
+                                 "AS-SSRF-01",
+                                 "AS-XSS-01",
+                                 "AS-XSS-02",
+                                 "AS-XSS-03",
+                                 "AS-CSRF-01",
+                                 "AS-CORS-01",
+                                 "AS-ENV-01",
+                                 "AS-DBG-01",
+                                 "AS-SECRET-01",
+                                 "AS-SESS-01"
+                             ]
+             },
+    "config":  {
+                   "hashing":  {
+                                   "waiver":  "no password authentication surface exists in this tree; the scan found no AS-HASH-01 candidate",
+                                   "command":  "grep -rn \"function login\" app/"
+                               },
+                   "session":  {
+                                   "waiver":  "no session configuration and no state-changing form in this tree; the scan found no AS-SESS-01 candidate",
+                                   "command":  "grep -rn \"SESSION_\" config/"
+                               },
+                   "app_debug":  {
+                                     "waiver":  "no .env file and no config/app.php in this tree; the scan skipped AS-DBG-01 because the surface is absent",
+                                     "command":  "scan-app-security.ps1 -Root . -Format text"
+                                 },
+                   "csp":  {
+                               "present":  false,
+                               "policy":  "",
+                               "source":  "scan: grep -r \"Content-Security-Policy\" . returned 0 matches"
+                           },
+                   "csrf":  {
+                                "waiver":  "no state-changing form and no VerifyCsrfToken override in this tree; the scan found no AS-CSRF-01 candidate",
+                                "command":  "grep -rn \"VerifyCsrfToken\" app/"
+                            },
+                   "cors":  {
+                                "waiver":  "no config/cors.php in this tree, so the framework default same-origin policy applies; no AS-CORS-01 candidate",
+                                "command":  "scan-app-security.ps1 -Root . -Format text"
+                            },
+                   "tokens":  {
+                                  "waiver":  "no token mechanism is present: no Sanctum, Passport or JWT import anywhere in this tree",
+                                  "command":  "grep -rn \"Sanctum\\|Passport\\|JWT\" app/ routes/"
+                              },
+                   "throttle":  {
+                                    "waiver":  "no authentication route exists in this tree; the scan found no AS-THROT-01 candidate to throttle",
+                                    "command":  "scan-app-security.ps1 -Root . -Format text"
+                                },
+                   "audit":  {
+                                 "waiver":  "no privileged mutation or admin surface exists in this tree; the scan found no AS-AUDIT-02 candidate",
+                                 "command":  "grep -rn \"assignRole\\|is_admin\" app/"
+                             }
+               },
+    "routes":  [
+                   {
+                       "method":  "GET",
+                       "uri":  "/health",
+                       "middleware":  "web",
+                       "public":  true,
+                       "public_reason":  "public liveness probe consumed by the load balancer; it reads no tenant data",
+                       "authz":  "n/a: public health probe",
+                       "scoping":  "n/a: no model parameter"
+                   }
+               ],
+    "findings":  [
+
+                 ],
+    "candidates":  [
+                       {
+                           "fingerprint":  "AS-CSP-01|\u003ctree\u003e|no Content-Security-Policy header found anywhere in the tree",
+                           "check":  "AS-CSP-01",
+                           "file":  "\u003ctree\u003e",
+                           "line":  1,
+                           "disposition":  "manual-verified",
+                           "reason":  "TODO ask platform team",
+                           "owner":  "platform-team",
+                           "expires_at":  "2027-06-30",
+                           "evidence":  "routes/web.php:5"
+                       },
+                       {
+                           "fingerprint":  "AS-FRAME-01|\u003ctree\u003e|no X-Frame-Options header and no frame-ancestors directive found in the tree",
+                           "check":  "AS-FRAME-01",
+                           "file":  "\u003ctree\u003e",
+                           "line":  1,
+                           "disposition":  "accepted-risk",
+                           "reason":  "the probe is a JSON endpoint with no framable document, so clickjacking has no surface here",
+                           "owner":  "platform-team",
+                           "expires_at":  "2027-06-30"
+                       }
+                   ],
+    "claims":  [
+                   {
+                       "check":  "AS-RTE-01",
+                       "assert":  "no-open",
+                       "evidence":  "scan-app-security.ps1 -Root .: 0 AS-RTE-01 candidates; the tree has one parameterless closure route"
+                   },
+                   {
+                       "check":  "AS-RTE-02",
+                       "assert":  "no-open",
+                       "evidence":  "scan-app-security.ps1 -Root .: 0 AS-RTE-02 candidates; no controller index or listing action exists"
+                   },
+                   {
+                       "check":  "AS-MAS-01",
+                       "assert":  "no-open",
+                       "evidence":  "scan-app-security.ps1 -Root .: AS-MAS-01 skipped, no app/ directory and no model in the tree"
+                   },
+                   {
+                       "check":  "AS-XSS-01",
+                       "assert":  "no-open",
+                       "evidence":  "scan-app-security.ps1 -Root .: AS-XSS-01 skipped, no Blade template in the tree"
+                   },
+                   {
+                       "check":  "AS-XSS-02",
+                       "assert":  "no-open",
+                       "evidence":  "scan-app-security.ps1 -Root .: AS-XSS-02 skipped, no JavaScript or React file in the tree"
+                   },
+                   {
+                       "check":  "AS-CSRF-01",
+                       "assert":  "no-open",
+                       "evidence":  "scan-app-security.ps1 -Root .: AS-CSRF-01 skipped, no VerifyCsrfToken override in the tree"
+                   },
+                   {
+                       "check":  "AS-CORS-01",
+                       "assert":  "no-open",
+                       "evidence":  "scan-app-security.ps1 -Root .: AS-CORS-01 skipped, no config/cors.php in the tree"
+                   },
+                   {
+                       "check":  "AS-ENV-01",
+                       "assert":  "no-open",
+                       "evidence":  "scan-app-security.ps1 -Root .: AS-ENV-01 skipped, no .env file exists in this tree"
+                   },
+                   {
+                       "check":  "AS-DBG-01",
+                       "assert":  "no-open",
+                       "evidence":  "scan-app-security.ps1 -Root .: AS-DBG-01 skipped, no .env file exists in this tree"
+                   },
+                   {
+                       "check":  "AS-SQL-01",
+                       "assert":  "no-open",
+                       "evidence":  "scan-app-security.ps1 -Root .: 0 AS-SQL-01 candidates; routes/web.php contains no query at all"
+                   },
+                   {
+                       "check":  "AS-THROT-01",
+                       "assert":  "no-open",
+                       "evidence":  "scan-app-security.ps1 -Root .: AS-THROT-01 skipped, no login or password route exists"
+                   },
+                   {
+                       "check":  "AS-AUDIT-02",
+                       "assert":  "no-open",
+                       "evidence":  "scan-app-security.ps1 -Root .: AS-AUDIT-02 found no admin signal and no audit table is needed"
+                   },
+                   {
+                       "check":  "AS-SECRET-01",
+                       "assert":  "no-open",
+                       "evidence":  "scan-app-security.ps1 -Root .: AS-SECRET-01 skipped, no config/ or app/ PHP file exists"
+                   },
+                   {
+                       "check":  "AS-HASH-01",
+                       "assert":  "no-open",
+                       "evidence":  "scan-app-security.ps1 -Root .: 0 AS-HASH-01 candidates; no password is hashed in this tree"
+                   }
+               ]
+}

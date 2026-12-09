@@ -1,0 +1,140 @@
+{
+  "_help": "Every null is a decision you have not made yet: scripts/check-design-record.mjs fails on null, on a placeholder, and on any value that contradicts another value. Run: node scripts/check-design-record.mjs <this-file>. A pass is not a verdict on taste - the eleven judgment items are yours to answer with evidence.",
+  "recordVersion": "1.0",
+  "status": "complete",
+  "blockedReason": null,
+  "stopConditionsHit": [],
+
+  "artifact": {
+    "title": null,
+    "medium": null,
+    "surfaceForm": null,
+    "owner": null,
+    "date": null
+  },
+
+  "brief": {
+    "audience": null,
+    "primaryJob": null,
+    "viewerMustNotice": null,
+    "primaryAction": null,
+    "successSignal": null,
+    "singlePrimaryJob": true
+  },
+
+  "references": [
+    {
+      "source": null,
+      "borrow": null,
+      "notBorrowing": null
+    }
+  ],
+
+  "system": {
+    "typeScale": [12, 14, 16, 20, 25, 31, 39, 49],
+    "spacingScale": [4, 8, 12, 16, 24, 32, 48, 64, 96],
+    "fonts": [
+      {
+        "role": "text",
+        "family": null,
+        "weights": [400, 600],
+        "licensed": true
+      }
+    ],
+    "colour": {
+      "bg": null,
+      "surface": null,
+      "surface2": null,
+      "border": null,
+      "text": null,
+      "textMuted": null,
+      "accent": null,
+      "accentContrast": null,
+      "success": null,
+      "warning": null,
+      "danger": null
+    },
+    "contrastPairs": [
+      { "fg": "text", "bg": "bg", "sizeClass": "body" },
+      { "fg": "textMuted", "bg": "bg", "sizeClass": "large" }
+    ],
+    "radiusFamily": [6, 10, 16],
+    "elevationLevels": 2,
+    "motionMs": { "micro": 120, "standard": 200, "enter": 320 },
+    "bgIsPaper": false
+  },
+
+  "concept": {
+    "statement": null,
+    "surfaceLanguage": {
+      "choice": null,
+      "howApplied": null
+    },
+    "outlineCardDefault": false,
+    "signatureDecision": {
+      "kind": null,
+      "statement": null,
+      "whereItShows": null
+    },
+    "rejectedAlternatives": [
+      { "option": null, "whyRejected": null }
+    ]
+  },
+
+  "constraints": {
+    "basis": null,
+    "physicalSize": null,
+    "viewingDistance": null,
+    "inputMethod": null,
+    "outputFidelity": null,
+    "applied": [],
+    "testedAt": []
+  },
+
+  "outputs": [
+    {
+      "id": null,
+      "medium": null,
+      "file": null,
+      "sourceFile": null,
+      "format": null,
+      "canvas": { "width": null, "height": null },
+      "physical": { "widthMm": null, "heightMm": null },
+      "dpi": null,
+      "printerSpecDpi": null,
+      "printIntent": false,
+      "colourSpace": null,
+      "platformSpec": null,
+      "typeSizesUsed": [],
+      "spacingUsed": [],
+      "radiiUsed": [],
+      "frame": { "primaryFocalPoint": null, "elements": null }
+    }
+  ],
+
+  "critique": {
+    "ranAgainst": null,
+    "items": [
+      { "id": "focal-point", "verdict": null, "evidence": [], "reason": null }
+    ]
+  },
+
+  "handoff": {
+    "exportSettings": null,
+    "colourProfile": null,
+    "bleedMm": null,
+    "fontsEmbedded": null,
+    "files": [],
+    "notes": null
+  },
+
+  "decisions": [
+    {
+      "decision": null,
+      "options": [],
+      "chosen": null,
+      "why": null,
+      "reversible": true
+    }
+  ]
+}

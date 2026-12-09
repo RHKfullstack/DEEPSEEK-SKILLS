@@ -1,0 +1,71 @@
+{
+  "schema": "render-profile/v1",
+  "slice": "courtyard-fight-4v4",
+  "captured": "2026-12-10",
+  "target": {
+    "platform": "desktop",
+    "hardware": "GTX 1650 4GB / Ryzen 5 3600 / 16GB",
+    "build": "packaged",
+    "resolution": { "width": 1920, "height": 1080 },
+    "counterSource": "RenderDoc 1.35 capture, draw-call list + mesh viewer triangle count"
+  },
+  "frameTimeMs": { "p50": 12.4, "p95": 15.1, "p99": 14.0 },
+  "budget": {
+    "drawCalls": { "limit": 1200, "measured": 940, "budgetBasis": "project target spec: 60 Hz on the GTX 1650 class" },
+    "triangles": { "limit": 2000000, "measured": 1450000, "budgetBasis": "project target spec at 1920x1080" },
+    "textureMemoryMB": { "limit": 1024, "measured": 610, "budgetBasis": "4GB card budget with BC7 import preset" },
+    "shadowCastingLights": { "limit": 2, "measured": 1, "budgetBasis": "art direction: one directional sun" }
+  },
+  "culling": {
+    "occlusion": {
+      "enabled": true,
+      "busiestPoint": "courtyard north arch, all four squads in frustum",
+      "drawCallsBefore": 1780,
+      "drawCallsAfter": 940
+    },
+    "instancing": [
+      { "mesh": "assets/imported/models/props/tree_a.glb", "instances": 200, "drawCalls": 1 }
+    ]
+  },
+  "lod": [
+    {
+      "asset": "assets/imported/models/characters/knight_hero.glb",
+      "levels": [
+        { "level": 0, "tris": 41000, "screenCoveragePct": 100 },
+        { "level": 1, "tris": 18000, "screenCoveragePct": 45 },
+        { "level": 2, "tris": 6000, "screenCoveragePct": 16 }
+      ]
+    }
+  ],
+  "renderPasses": [
+    { "name": "shadow_cascades", "costMs": 2.1 },
+    { "name": "opaque_forward", "costMs": 4.6 },
+    { "name": "transparent", "costMs": 1.2 },
+    { "name": "post_tonemap_bloom", "costMs": 1.9 }
+  ],
+  "physics": {
+    "fixedHz": 60,
+    "layers": [
+      { "name": "player", "collidesWith": ["world", "prop"] },
+      { "name": "world", "collidesWith": ["player", "prop", "projectile"] },
+      { "name": "prop", "collidesWith": ["player", "world"] },
+      { "name": "trigger", "collidesWith": ["player"] },
+      { "name": "projectile", "collidesWith": ["world"] }
+    ],
+    "raycastBudgetPerFrame": 8,
+    "maxRaycastDistance": 120
+  },
+  "lighting": {
+    "strategy": "hybrid",
+    "shadowCascades": 3,
+    "shadowCasters": ["sun_directional"]
+  },
+  "units": {
+    "metrePerUnit": 1,
+    "importScale": 1,
+    "originAtFeet": true,
+    "forwardAxis": "-Z",
+    "cameraNear": 0.1,
+    "cameraFar": 2000
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "schema": "senior-frontend-engineering/budget@1",
+  "measuredAt": "TODO: YYYY-MM-DD",
+  "measuredWith": "TODO: build and measure command",
+  "limits": {
+    "initialJsGzipKb": 200,
+    "lcpMs": 2500,
+    "inpMs": 200,
+    "cls": 0.1,
+    "tbtMs": 200
+  },
+  "measured": {
+    "initialJsGzipKb": "TODO",
+    "lcpMs": "TODO",
+    "tbtMs": "TODO",
+    "cls": "TODO"
+  },
+  "lighthouse": ".work/<run>/out/lighthouse.json",
+  "field": {
+    "status": "UNAVAILABLE",
+    "reason": "TODO: name the RUM instrumentation this app is missing, or switch status to PASSED with source and observed"
+  },
+  "chunks": [
+    { "file": "TODO: dist asset path", "gzipKb": "TODO", "initial": true }
+  ]
+}

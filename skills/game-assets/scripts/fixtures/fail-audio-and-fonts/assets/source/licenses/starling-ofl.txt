@@ -1,0 +1,4 @@
+Fixture licence text - SIL Open Font License 1.1 (model).
+
+Font: Starling Sans. Copyright 2026 Northwind Type.
+Fixture only; the binding text is at https://openfontlicense.org

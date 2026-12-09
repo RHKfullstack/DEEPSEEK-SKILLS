@@ -1,0 +1,25 @@
+{
+  "schema": "casino-rng-vectors/1",
+  "algorithm": "hmac_sha256_uniform_mod_v1",
+  "range": 100,
+  "vectors": [
+    {
+      "server_seed": "<replace: 64 lowercase hex characters>",
+      "client_seed": "<replace: client seed string>",
+      "nonce": 1,
+      "outcome": 0
+    },
+    {
+      "server_seed": "<replace: 64 lowercase hex characters>",
+      "client_seed": "<replace: client seed string>",
+      "nonce": 2,
+      "outcome": 0
+    },
+    {
+      "server_seed": "<replace: 64 lowercase hex characters>",
+      "client_seed": "<replace: client seed string>",
+      "nonce": 3,
+      "outcome": 0
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+./app/QualityGateProbe/SwallowedCatch.php:9:Catch clause only ever throws - it never handles the exception.
+ ------ -------------------------------------------------------------
+  Line   app/QualityGateProbe/SwallowedCatch.php
+ ------ -------------------------------------------------------------
+  9      Catch clause only ever throws - it never handles the exception.
+ ------ -------------------------------------------------------------
+
+ [ERROR] Found 1 error
+
+exitCode: 1

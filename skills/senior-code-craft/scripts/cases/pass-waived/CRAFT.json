@@ -1,0 +1,40 @@
+{
+  "schema": "senior-code-craft/craft@1",
+  "change": "Add retry scheduling to the queue module",
+  "new_layer": false,
+  "convention_source": [
+    {
+      "path": "scripts/cases/pass/src/invoice/ledger.py",
+      "copied": "module docstring first, then the dataclass, then its methods"
+    },
+    {
+      "path": "scripts/cases/pass/src/invoice/settle_invoice.py",
+      "copied": "calls the collaborator instead of owning its state, named constants above the function"
+    }
+  ],
+  "files": [
+    {
+      "path": "scripts/cases/pass-waived/src/queue/retry_policy.js",
+      "owns": "deciding when a queue worker retries a failed message",
+      "surface": "exports scheduleRetry only; the clock and the backoff policy stay caller owned",
+      "justifications": [
+        {
+          "check": "G3",
+          "value": "86400",
+          "why": "the provider documents a 24 hour cooldown in PAY-512"
+        },
+        {
+          "check": "G6",
+          "value": "scheduleRetry",
+          "why": "the clock and policy are collaborators the caller owns, kept explicit so tests can inject them"
+        }
+      ]
+    }
+  ],
+  "reader": {
+    "owns": "This file owns the decision to retry one failed queue message and the delay before it.",
+    "starts": "Execution starts at scheduleRetry, which compares the message cooldown against the provider ceiling.",
+    "error_path": "A policy that throws is not caught here, so the worker's own failure handler records the message.",
+    "breaks": "Changing the cooldown comparison breaks the worker loop, which relies on the returned clock mark."
+  }
+}

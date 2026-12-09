@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "waivers": [],
+  "_schema": {
+    "version": 1,
+    "waivers": [
+      {
+        "rule": "PD01",
+        "path": "app/Console/Commands/ShowConfig.php",
+        "line": 16,
+        "reason": "40 characters minimum, stating why the pattern is correct in this context, never why there was no time to fix it.",
+        "owner": "@someone-who-will-answer-for-it",
+        "created": "2026-12-10",
+        "expires": "2027-06-10"
+      }
+    ]
+  }
+}

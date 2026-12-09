@@ -1,0 +1,22 @@
+/* fail-default-output: the palette a model reaches for with no decision made. */
+
+:root {
+  --font-text: Inter, sans-serif;
+  --font-display: Poppins, sans-serif;
+  --radius-sm: 4px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+
+  --bg: #ffffff;
+  --surface: #f9fafb;
+  --surface-2: #f3f4f6;
+  --border: #e5e7eb;
+  --border-strong: #d1d5db;
+  --text: #000000;
+  --text-muted: #8a8a8a;
+  --accent: #7c3aed;
+  --accent-contrast: #ffffff;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+}

@@ -1,0 +1,186 @@
+{
+  "schema": "senior-frontend-engineering/evidence@1",
+  "claim": {
+    "statement": "The /orders route renders loading, empty, error-with-retry and success for each status filter, and the note form submits once with field-level error wiring.",
+    "revision": "4f2a9c1",
+    "browsers": ["chromium"],
+    "scope": ["src/OrdersPage.tsx", "src/useOrders.ts", "src/OrderNoteForm.tsx"]
+  },
+  "rendering": {
+    "strictMode": {
+      "command": "npx playwright test e2e/rendering.spec.ts -g strict-mode",
+      "observed": "one GET /api/orders after mount; StrictMode produced no duplicate request"
+    },
+    "errorBoundary": {
+      "command": "npx playwright test e2e/rendering.spec.ts -g boundary",
+      "observed": "the route fallback rendered when a child threw; the page was not blank"
+    },
+    "cleanup": {
+      "command": "npx playwright test e2e/rendering.spec.ts -g cleanup",
+      "observed": "no setState or console warning after unmount"
+    },
+    "pageErrors": 0
+  },
+  "surfaces": [
+    {
+      "id": "orders-route",
+      "kind": "route",
+      "route": "/orders",
+      "component": "src/OrdersPage.tsx",
+      "data": ["src/useOrders.ts"],
+      "fetch": true,
+      "states": {
+        "loading": {
+          "status": "PASSED",
+          "command": "npx playwright test e2e/orders.states.spec.ts -g loading",
+          "observed": "aria-busy skeleton visible while the orders list is absent",
+          "artifact": "out/orders-loading.png"
+        },
+        "empty": {
+          "status": "PASSED",
+          "command": "npx playwright test e2e/orders.states.spec.ts -g empty",
+          "observed": "empty copy rendered with a next action, list absent",
+          "artifact": "out/orders-empty.png"
+        },
+        "error": {
+          "status": "PASSED",
+          "command": "npx playwright test e2e/orders.states.spec.ts -g error",
+          "observed": "500 response rendered the alert and the Retry button",
+          "artifact": "out/orders-error.png",
+          "retry": "Retry button re-issues GET /api/orders with the current status and attempt"
+        },
+        "success": {
+          "status": "PASSED",
+          "command": "npx playwright test e2e/orders.states.spec.ts -g success",
+          "observed": "two order rows rendered and one GET /api/orders request fired",
+          "artifact": "out/orders-success.png"
+        }
+      },
+      "a11y": {
+        "runs": [
+          {
+            "tags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+            "command": "npx playwright test e2e/axe-orders.spec.ts",
+            "artifact": "out/axe-orders.json"
+          }
+        ],
+        "focus": {
+          "command": "npx playwright test e2e/orders.spec.ts -g route-focus",
+          "observed": "the route h1 received focus and document.title changed to Orders"
+        },
+        "keyboard": {
+          "command": "npx playwright test e2e/orders.spec.ts -g keyboard",
+          "observed": "Tab reached the filter buttons, order rows, note field and submit control with a visible focus ring"
+        },
+        "reviewedIncomplete": [],
+        "contrast": []
+      }
+    }
+  ],
+  "state": [
+    {
+      "value": "status",
+      "component": "src/OrdersPage.tsx",
+      "owner": "url",
+      "writers": ["filter buttons call setSearchParams on ?status"],
+      "derived": false
+    },
+    {
+      "value": "orders",
+      "component": "src/useOrders.ts",
+      "owner": "local",
+      "writers": ["useOrders fetch effect"],
+      "derived": false
+    },
+    {
+      "value": "loadError",
+      "component": "src/useOrders.ts",
+      "owner": "local",
+      "writers": ["useOrders fetch effect"],
+      "derived": false
+    },
+    {
+      "value": "attempt",
+      "component": "src/OrdersPage.tsx",
+      "owner": "local",
+      "writers": ["Retry button"],
+      "derived": false
+    },
+    {
+      "value": "note",
+      "component": "src/OrderNoteForm.tsx",
+      "owner": "local",
+      "writers": ["OrderNoteForm textarea change"],
+      "derived": false
+    },
+    {
+      "value": "pending",
+      "component": "src/OrderNoteForm.tsx",
+      "owner": "local",
+      "writers": ["OrderNoteForm submit"],
+      "derived": false
+    },
+    {
+      "value": "submitError",
+      "component": "src/OrderNoteForm.tsx",
+      "owner": "local",
+      "writers": ["OrderNoteForm submit"],
+      "derived": false
+    }
+  ],
+  "waivers": [],
+  "forms": [
+    {
+      "component": "src/OrderNoteForm.tsx",
+      "fields": [
+        {
+          "name": "note",
+          "label": "Note",
+          "autocomplete": "off",
+          "errorId": "order-note-error",
+          "ariaDescribedBy": true,
+          "ariaInvalid": true
+        }
+      ],
+      "serverError": {
+        "command": "npx playwright test e2e/order-note.spec.ts -g server-error",
+        "observed": "422 mapped to #order-note-error and focus moved to the textarea"
+      },
+      "pending": {
+        "command": "npx playwright test e2e/order-note.spec.ts -g pending",
+        "observed": "submit disabled while the request was in flight"
+      },
+      "doubleSubmit": {
+        "command": "npx playwright test e2e/order-note.spec.ts -g double-submit",
+        "requests": 1
+      },
+      "preservesValues": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "hooks-lint",
+      "status": "PASSED",
+      "command": "npx eslint src --rule \"react-hooks/exhaustive-deps: error\" --max-warnings=0",
+      "observed": "0 errors and 0 warnings across src"
+    },
+    {
+      "id": "axe",
+      "status": "PASSED",
+      "command": "npx playwright test e2e/axe-orders.spec.ts",
+      "observed": "1 route audited with 0 violations and 0 incomplete"
+    },
+    {
+      "id": "states",
+      "status": "PASSED",
+      "command": "npx playwright test e2e/orders.states.spec.ts",
+      "observed": "four states captured; one GET request per state transition"
+    },
+    {
+      "id": "budget",
+      "status": "PASSED",
+      "command": "npm run build && node scripts/measure-bundle.mjs --dist fixtures/pass/dist",
+      "observed": "initial JS 0.2 KB gzip; chunk sizes recorded in budget.json"
+    }
+  ]
+}

@@ -1,129 +1,188 @@
----
-name: casino-compliance
-description: Build an iGaming product that a regulator can license - jurisdiction gating, KYC and AML, responsible gambling controls, audit trail and bonus terms. Use when a client says "build a casino/sportsbook", when choosing a licence, when adding deposits or withdrawals, when a bonus has terms attached, or before an application to a licensing authority.
----
-
 # Casino Compliance
 
-The licence is not paperwork collected at the end. It is a **set of features that must exist in the build**: age verification before the first bet, a self-exclusion that actually blocks, a limit the player cannot lift instantly, and an audit trail that answers "who changed this and when".
+The licence is not paperwork collected at the end. It is a **set of features that must exist in the
+build**: age verification before the first bet, a self-exclusion that actually blocks, a limit the
+player cannot lift instantly, and an audit trail that answers "who changed this and when".
 
-Building the game and adding compliance later is the default that fails an application.
+Building the game and adding compliance later is the default that fails an application. So is the
+other default: answering "implement KYC, AML and responsible gambling" and calling it compliance.
 
-## Phase 1 — Jurisdiction first — it changes the feature list
+**Every claim in this skill is an artifact with a source.** The gate is `scripts/check-compliance.ps1`:
+it does not judge legal truth, it refuses an unsourced claim, an empty field and an unverified market.
 
-Before a line of UI, write the matrix:
+## Shipped here
 
-| Item | What the licence decides |
+| Path | What it is |
 |---|---|
-| Target markets | which countries you may accept players from — and which you must block |
-| Licence | Curacao, Malta (MGA), UK (UKGC), Isle of Man, Gibraltar, Philippines (PAGCOR), a local state licence |
-| Products allowed | slots vs table games vs live casino vs sportsbook vs crash |
-| Player funds | segregated, trusted, or unprotected — stated in the terms |
-| Age | 18 or 21, and the proof required |
-| Bonus rules | caps, wagering, and whether a bonus is allowed at all in that market |
-| Software provenance | the licence application declares who supplies the software, and the test lab requires the source chain: who wrote it, under what rights, and which version is certified. A rebranded third-party base fails both - a leaked or decompiled codebase is not a supplier you can declare |
-| Advertising | what claims are lawful, and where affiliates may promote |
-| Open-source base | allowed only when its licence permits commercial use, its notices are kept, and the lab can review the whole build - most casino frameworks are not licensed for this, so check before adopting one |
+| `templates/compliance/markets.template.json` | the machine-readable market matrix - copy to `compliance/markets.json` and fill from the instrument |
+| `templates/compliance/*.md` | the seven artifacts: licence classes, KYC tiers, RG controls, exclusions, retention, audit map, sign-off, jurisdiction tests |
+| `scripts/check-compliance.ps1` | the release gate: exits 1 on any missing field, unsourced market, unverified row, missing artifact |
 
-**A feature that is legal in one market and illegal in another must be gated by jurisdiction, server-side**, not by a UI toggle. Geolocation plus licence check on every session, and a market with no licence means no access — not a warning.
+`markets.json` is the single source of truth. The markdown artifacts are generated from it or
+validated against it, so they cannot disagree.
 
-**EVIDENCE: `compliance/jurisdictions.md` — the matrix, and a server-side gate that returns a refusal for an unlicensed country.**
+## Phase 0 - Stop conditions, before anything
 
-## Phase 2 — KYC and AML — before the money moves
+Do not write UI, schema or code until each of these is answered. If one cannot be answered, stop and
+report it - do not pick a default.
 
-| Gate | Rule |
+| Missing | The response |
 |---|---|
-| Age | verified before the first real-money bet; a self-declared date of birth is not verification |
-| Identity | document + liveness, or a government e-ID; stored with the verification result, not the document itself unless lawful |
-| PEP / sanctions | screening at sign-up and on a schedule |
-| Source of funds | triggered at a threshold set by the licence, not a fixed number invented by the team |
-| Monitoring | transaction pattern rules, with a case-management queue |
-| Record keeping | five years is the common floor — confirm for the licence in Phase 1 |
+| market unnamed | return the market question list; build nothing |
+| licence class unknown (B2C Type? B2B supply? operating? iGaming?) | stop - the class decides the feature set |
+| no licence yet | demo build only: no deposits, no real money, no cash-out |
+| product not permitted on the licence | the feature does not ship; not a flag |
+| licence expired or suspended | deny every session, not a warning |
+| geolocation unresolved | deny |
+| KYC / geo vendor down | hold in `pending_verification`, never release |
+| sanctions hit | block, open a case, do not auto-clear |
 
-**A player must not withdraw before identity is verified** in most licences. Build the withdrawal path so KYC is a blocking state, not a banner.
+## Phase 1 - The market matrix, from the instrument
 
-**EVIDENCE: the gate order in the deposit/withdrawal state machine, and one refusal path per gate.**
+Copy the template, fill one row per market, and record where each row was read:
 
-## Phase 3 — Responsible gambling — controls that work
+```powershell
+Copy-Item templates/compliance/* compliance/ -Recurse
+# fill compliance/markets.json from the licence instrument, then:
+powershell -File scripts/check-compliance.ps1 -ComplianceDir compliance
+```
 
-| Control | The requirement |
-|---|---|
-| Deposit limit | player-set, applied immediately, decrease immediate, increase after a cool-off |
-| Loss / wager limit | daily, weekly, monthly, with the same asymmetry |
-| Session reminder | a reality check at a stated interval, with a summary of time and net result |
-| Time-out | a player-initiated break, 24h to 6 weeks, that blocks play and marketing |
-| Self-exclusion | a long block (6 months to 5 years), irreversible during the term, **and it must block marketing too** |
-| National exclusion | check the jurisdiction's register where one exists (e.g. GAMSTOP in the UK) |
-| Age and vulnerability | flags for young players and known vulnerability, with a documented escalation |
-| Staff training | a named owner for the policy, and a record that staff were trained |
+Every field exists because it changes the build: `licence_class`, `b2b_b2c`, `products`, `min_age`,
+`age_proof`, `player_funds_regime`, `kyc_trigger`, `sof_threshold`, `retention_years`,
+`exclusion_scheme`, `advertising_ruleset`, `bonus_permitted`, `geo_check_points`,
+`licence_number`, `licence_expiry`, `source_url`, `accessed_at`, `verified`.
 
-**The default bug:** a limit that applies on the next session, or a self-exclusion that blocks login but not the affiliate emails. Both fail an audit.
+**A row with `verified: false` fails the gate.** A market you cannot source is a market you cannot
+claim - and an unlicensed market belongs in `blocked_markets`, not in `markets`.
 
-**EVIDENCE: a test per control, including that a self-exclusion blocks play *and* marketing, and that a limit decrease is immediate.**
+Two corrections that matter more than any other line in this file:
 
-## Phase 4 — The audit trail and the regulator's questions
+- **Curaçao** is no longer a sub-licence commodity. The LOK (P.B. 2024 no. 157) took effect
+  24 Dec 2024, the Orange Seal expired 15 Oct 2025, the **Curaçao Gaming Authority** licenses
+  directly, and under Art 1.5(1) a licensee may not buy critical services from an **unregistered
+  supplier**. A supplier you cannot register is a breach before launch.
+- **The Philippines**: POGOs are banned, and PAGCOR's own licensee list states that gaming-venue
+  licensees are not licensed for offshore gaming. International online play needs the separate
+  **PAGCOR iGaming licence**. "PAGCOR licence, take international players" is wrong.
 
-Every one of these must be answerable from the database, for any player, at any date:
+If a licence class is not named, `templates/compliance/licence-classes.md` is where you look first:
+MGA issues a B2C Gaming Service Licence (Types 1-4) **and** a separate B2B Critical Gaming Supply
+Licence, the UKGC splits operating / software / personal management, and Curaçao splits B2C and B2B.
+A B2B supplier builds certification evidence, not player KYC.
 
-1. Who registered, from where, with what verification.
-2. Every deposit and withdrawal, with the payment method and status.
-3. Every bet, outcome, settlement — with the RNG seed where fairness is claimed.
-4. Every limit, exclusion, and the actor who set it.
-5. Every bonus grant, the terms at that moment, and the wagering progress.
-6. Every admin action: who changed a balance, a limit, a bonus, a KYC status.
-7. Every complaint, and its resolution.
+## Phase 2 - KYC and AML, before the money moves
 
-**Log the terms version with the bonus grant** — a bonus judged by today's terms rather than the ones in force when it was granted is a regulatory finding.
+`templates/compliance/kyc-tiers.md` is the contract: T0 to T4, the documents, the **blocking
+surfaces**, a five-state enum (`unverified | pending | verified | rejected | expired`), the review
+SLA and the re-screen cadence.
 
-**EVIDENCE: `compliance/audit-map.md` — one row per question above, naming the table and the retention period.**
+- age and identity are verified **before the first real-money bet**; a self-declared date of birth is
+  not verification;
+- the withdrawal path reads the KYC state - `pending` older than the SLA holds the withdrawal in
+  `pending_verification`, and a provider error never counts as a pass;
+- thresholds come from `markets.json`, never invented by the team;
+- the withdrawal state machine itself belongs to `casino-wallet-ledger`; this skill supplies the
+  state it must read.
 
-## Phase 5 — Bonus terms and marketing
+## Phase 3 - Responsible gambling, controls that work
 
-- **Terms before the claim**, in plain language, with the five rules from `casino-wallet-ledger` Phase 3.
-- **The terms version is recorded on the grant** (Phase 4).
-- **Advertising claims** must be verifiable — "96% RTP" needs the certification, "biggest win" needs the data.
-- **Affiliates are the operator's responsibility** — a compliance page, a monitoring rule, and a takedown path.
-- **No marketing to a self-excluded player** — enforced at the send, not filtered by the list afterwards.
+`templates/compliance/rg-controls.md`: every control with the value, the source and the test name.
 
-**EVIDENCE: the terms text, the version recorded on a grant, and a marketing send that refuses an excluded recipient.**
+The two bugs that fail an audit: a limit that applies on the next session, and a self-exclusion that
+blocks play but not marketing. Both are tested explicitly.
 
-## Anti-default table
+National schemes are in `templates/compliance/exclusions.md` - GAMSTOP (UK, an industry scheme, not
+a state register), OASIS (DE), CRUKS (NL), Spelpaus (SE), ROFUS (DK), RGIAJ (ES), EPIS (BE),
+BetStop (AU). The marketing check runs **at the send**, not as a filter on a list afterwards.
+
+## Phase 4 - Accepting players: the jurisdiction gate
+
+`templates/compliance/jurisdiction-gate-tests.md` is the allow/deny table the gate must pass:
+licensed + permitted product -> allow; unpermitted product -> deny; unlicensed -> deny; null or
+unknown geo -> deny; VPN/Tor -> deny; expired licence -> deny; self-excluded -> deny; register hit ->
+deny; marketing to an excluded player -> suppress.
+
+Checked **per session and per transaction**, server-side, never by a client flag. A refusal is logged
+with the reason, the iso and the check point.
+
+## Phase 5 - The audit trail
+
+`templates/compliance/audit-map.md`: seven regulator questions, each with a **runnable query**, an
+as-of mechanism, a retention period and an owner. A table name is not an answer.
+
+The data models are owned elsewhere and must not be re-modelled: transactions and bonus grants ->
+`casino-wallet-ledger`; bet/fairness material -> `casino-rng-provably-fair`; the append-only admin
+log -> `senior-app-security`. This skill adds the regulatory delta: legal hold, report export,
+retention per record class, and the as-of query.
+
+`templates/compliance/record-retention.md`: per record class, the years, the legal basis, encryption
+at rest, the immutability mechanism and the legal-hold override. Identity documents and verification
+results are different classes with different limits.
+
+## Phase 6 - Bonus terms and marketing
+
+- terms before the claim, in plain language, with the five rules from `casino-wallet-ledger`;
+- the **terms version is recorded on the grant** - a bonus judged by today's terms is a finding;
+- advertising claims must be verifiable: an RTP claim needs the certification from
+  `casino-game-math`, a "biggest" claim needs the dataset;
+- affiliates are the operator's responsibility: compliance page, monitoring rule, takedown path;
+- no marketing to an excluded player, enforced at the send.
+
+## Phase 7 - Sign-off
+
+`templates/compliance/sign-off.md` is the release artifact: requirement, artifact path, verifier,
+date, status. Any `NOT MET` blocks real-money launch.
+
+```powershell
+powershell -File scripts/check-compliance.ps1 -ComplianceDir compliance
+```
+
+The gate checks: `markets.json` parses with at least one row; every required field present and not
+`unknown`/`TODO`; every `source_url` http(s); every row `verified: true`; `min_age` 18-21; iso codes
+unique; a non-empty `blocked_markets`; licence classes named; all eight artifacts present; seven
+audit questions each with a query line; the sign-off has no `NOT MET`; the jurisdiction table has at
+least nine allow/deny cases covering unlicensed, expired, unknown, self-excluded and product; at
+least five national exclusion schemes; retention rows with year values and an immutability
+mechanism.
+
+## Anti-default
 
 | Default | The shipped answer |
 |---|---|
-| "Add a casino UI" with no licence decision | jurisdiction matrix before the first screen |
-| Geolocation in the client | server-side gate per session |
-| Self-declared age | verified identity before the first bet |
+| "Add a casino UI" with no licence decision | Stop conditions, then `markets.json` |
+| A matrix of questions | a matrix of sourced values, `verified: true` |
+| A licence named by country | jurisdiction + instrument + **class** |
+| "Implement KYC" | tiers T0-T4 with blocking surfaces and a state enum |
 | KYC as a banner | a blocking state in the withdrawal path |
 | Limits that apply tomorrow | immediate on decrease, cool-off on increase |
-| Self-exclusion blocking login only | blocks play **and** marketing |
+| Self-exclusion blocking login only | blocks play **and** marketing, tested |
 | Bonus judged by current terms | terms version recorded at grant |
-| Audit trail from application logs | a queryable record per question in Phase 4 |
-| Affiliate marketing unmanaged | compliance page, monitoring, takedown path |
+| Audit trail from application logs | a runnable query per regulator question, as-of |
+| Compliance claimed in prose | `check-compliance.ps1` exits 1 |
 
 ## Definition of done
 
-- The jurisdiction matrix exists and the server refuses an unlicensed market.
-- Age and identity verification block the first bet and the first withdrawal.
-- Every responsible-gambling control has a test, including self-exclusion blocking marketing.
-- The seven audit questions are answerable from the database with a stated retention.
-- Bonus terms are versioned and recorded on the grant.
+`check-compliance.ps1` exits 0 with its output pasted; every market row sourced and verified; the
+jurisdiction gate passes all nine case kinds; the seven audit queries run; the sign-off has no
+`NOT MET`.
 
-## Failure modes
+## Siblings - do not duplicate
 
-1. **Client-side geolocation** — trivially bypassed; the regulator sees an unlicensed player.
-2. **KYC after withdrawal** — the money has left, and the identity is unknown.
-3. **Self-exclusion that misses email** — the player is excluded from play and still receives offers.
-4. **Limit increase without cool-off** — the control is decorative.
-5. **Bonus terms changed after the grant** — a complaint the operator loses.
-6. **Audit trail in application logs** — no query, no retention, no answer.
-7. **Affiliate claims unchecked** — the operator carries the fine.
+- transactions, bets, bonus wallet -> `casino-wallet-ledger`
+- fairness material and the verifier -> `casino-rng-provably-fair`
+- RTP certification and the math pack -> `casino-game-math`
+- append-only admin log, PII handling, encryption -> `senior-app-security`
+- identity columns and tenancy -> `senior-database-design`
 
-## Sources — verified live 2026-10-27
+## Sources
 
-- [Malta Gaming Authority](https://www.mga.org.mt/) — licence conditions, player funds, AML.
-- [UK Gambling Commission](https://www.gamblingcommission.gov.uk/) — LCCP, social responsibility, self-exclusion.
-- [PAGCOR](https://www.pagcor.ph/) — Philippine licensing framework.
-- [GAMSTOP](https://www.gamstop.co.uk/) — the national self-exclusion scheme to integrate against in the UK.
-- [BeGambleAware](https://www.begambleaware.org/) and [NCPG](https://www.ncpgambling.org/) — player-facing support resources to link, not to paraphrase.
-- [GLI standards](https://gaminglabs.com/gli-standards/) — GLI-19 audit-trail and reporting expectations.
+- [Malta Gaming Authority](https://www.mga.org.mt/) - licence classes, player funds, AML.
+- [UK Gambling Commission](https://www.gamblingcommission.gov.uk/) - LCCP, social responsibility, self-exclusion.
+- [Curaçao Gaming Authority](https://portal.cga.cw/) - LOK licensing and supplier registration (read 2026-12-10).
+- [PAGCOR](https://www.pagcor.ph/) - licensing framework; the gaming-venue licensee list states the offshore restriction (read 2026-12-10).
+- [GAMSTOP](https://www.gamstop.co.uk/) - industry multi-operator self-exclusion scheme.
+- [BeGambleAware](https://www.begambleaware.org/) and [NCPG](https://www.ncpgambling.org/) - player-facing support to link, not paraphrase.
+- [GLI standards](https://gaminglabs.com/gli-standards/) - GLI-19 interactive gaming audit-trail expectations.
+
+Thresholds, retention years and fee figures must be taken from the instrument per market. This file
+states the structure; it does not replace the licence text.

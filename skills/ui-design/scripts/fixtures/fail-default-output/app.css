@@ -1,0 +1,120 @@
+/*
+ * fail-default-output: the page this skill exists to stop.
+ * Raw hex everywhere, one radius per element, a shadow on every bordered card,
+ * three font families, no focus ring, and a 36px button.
+ */
+
+.page {
+  background: #ffffff;
+  color: #000000;
+  font-family: var(--font-text);
+  padding: 20px;
+}
+
+.page__title {
+  font-family: var(--font-display);
+  font-size: 56px;
+  color: #111827;
+}
+
+.page__sub {
+  font-size: 18px;
+  color: #6b7280;
+}
+
+.card {
+  border: 1px solid #e5e7eb;
+  border-radius: 20px;
+  background: #ffffff;
+  padding: 20px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.card--stat {
+  border: 1px solid #e5e7eb;
+  border-radius: 20px;
+  background: #ffffff;
+  padding: 18px;
+}
+
+.card--invoice {
+  border: 1px solid #e5e7eb;
+  border-radius: 20px;
+  background: #ffffff;
+  padding: 18px;
+}
+
+.card--client {
+  border: 1px solid #e5e7eb;
+  border-radius: 20px;
+  background: #ffffff;
+  padding: 18px;
+}
+
+.card--total {
+  border: 1px solid #e5e7eb;
+  border-radius: 20px;
+  background: #ffffff;
+  padding: 18px;
+}
+
+.card--note {
+  border: 1px solid #e5e7eb;
+  border-radius: 20px;
+  background: #ffffff;
+  padding: 18px;
+}
+
+.card--empty {
+  border: 1px solid #e5e7eb;
+  border-radius: 20px;
+  background: #ffffff;
+  padding: 18px;
+}
+
+.btn {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: #7c3aed;
+  color: #ffffff;
+  font-size: 15px;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+}
+
+.link {
+  outline: none;
+  color: #8a8a8a;
+  font-size: 13px;
+}
+
+.badge {
+  border-radius: 7px;
+  background: #f3f4f6;
+  font-size: 13px;
+}
+
+.fancy {
+  font-family: "Playfair Display", serif;
+  font-size: 22px;
+}
+
+.metric {
+  font-size: 28px;
+}
+
+.metric--sm {
+  font-size: 44px;
+}
+
+.row {
+  padding: 10px;
+  margin-bottom: 18px;
+}
+
+.section {
+  padding: 40px 20px;
+}

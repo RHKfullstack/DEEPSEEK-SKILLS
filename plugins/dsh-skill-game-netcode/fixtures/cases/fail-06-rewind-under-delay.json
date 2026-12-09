@@ -1,0 +1,13 @@
+{
+  "name": "fail-06-rewind-under-delay",
+  "expectExit": 1,
+  "expectRule": "N7",
+  "why": "A rewind bound shorter than the interpolation delay must be refused: it cannot cover its own view delay.",
+  "mutate": [
+    {
+      "file": "net/netconfig.json",
+      "find": "\"rewind_bound_ms\": 200",
+      "replace": "\"rewind_bound_ms\": 50"
+    }
+  ]
+}

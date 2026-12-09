@@ -1,0 +1,14 @@
+{
+  "schema": "game-client-2d/atlas@1",
+  "pixel_art": "TODO (true | false, decided from the art, not from taste)",
+  "internal": { "width": "TODO", "height": "TODO" },
+  "target": { "width": "TODO", "height": "TODO", "name": "TODO (e.g. 1080p desktop)" },
+  "scale": { "mode": "integer", "factor": "TODO (computed: target / internal, must be a whole number)" },
+  "material_breaks": "TODO (integer: distinct materials the frame submits)",
+  "pages": [
+    { "id": "TODO", "size": ["TODO", "TODO"], "material": "TODO (material id, e.g. sprites/opaque)" }
+  ],
+  "regions": [
+    { "name": "TODO (atlas region name, unique, descriptive of the frame)", "page": "TODO (page id)", "x": "TODO", "y": "TODO", "w": "TODO", "h": "TODO" }
+  ]
+}

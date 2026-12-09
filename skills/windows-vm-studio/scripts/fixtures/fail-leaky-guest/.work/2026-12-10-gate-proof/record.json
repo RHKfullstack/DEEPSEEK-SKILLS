@@ -1,0 +1,114 @@
+﻿{
+    "record_version":  "1.0",
+    "take":  {
+                 "id":  "take-001",
+                 "scene":  "gate-proof",
+                 "kind":  "stills",
+                 "captured_at":  "2026-12-10T02:14:00+08:00",
+                 "output":  "raw\\take-001.png",
+                 "output_sha256":  "D447DE5223F31FFE1348DCE69CEF8906F85A11EC1405D62C8F5D1FB4A1199DCB",
+                 "width":  640,
+                 "height":  360,
+                 "cursor_in_pixels":  false,
+                 "frames_verified":  3,
+                 "frames_dir":  "raw\\frames",
+                 "actions":  [
+                                 {
+                                     "at":  1,
+                                     "label":  "open-run-dialog"
+                                 },
+                                 {
+                                     "at":  3,
+                                     "label":  "type-app-name"
+                                 },
+                                 {
+                                     "at":  5,
+                                     "label":  "press-enter"
+                                 }
+                             ]
+             },
+    "guest":  {
+                  "engine":  "virtualbox",
+                  "vm_name":  "winstudio-01",
+                  "vbox_version":  "7.2.20r175154",
+                  "ostype":  "Windows11_64",
+                  "snapshot":  "equipped",
+                  "state_after":  "poweroff",
+                  "resolution":  "640x360",
+                  "credential_ref":  "secrets\\credential.txt",
+                  "showvminfo_capture":  "raw\\showvminfo.txt",
+                  "laws":  {
+                               "clipboard":  {
+                                                 "value":  "bidirectional",
+                                                 "cmd":  "VBoxManage showvminfo winstudio-01 --machinereadable | Select-String clipboard"
+                                             },
+                               "drag_and_drop":  {
+                                                     "value":  "disabled",
+                                                     "cmd":  "VBoxManage showvminfo winstudio-01 --machinereadable | Select-String draganddrop"
+                                                 },
+                               "nic1":  {
+                                            "value":  "nat",
+                                            "cmd":  "VBoxManage showvminfo winstudio-01 --machinereadable | Select-String nic1"
+                                        },
+                               "shared_hostpaths":  {
+                                                        "value":  [
+                                                                      "raw\\exchange"
+                                                                  ],
+                                                        "cmd":  "VBoxManage showvminfo winstudio-01 --machinereadable | Select-String sharedfolder"
+                                                    },
+                               "snapshot":  {
+                                                "value":  "equipped",
+                                                "cmd":  "VBoxManage snapshot winstudio-01 list"
+                                            }
+                           }
+              },
+    "image":  {
+                  "source_url":  "https://go.microsoft.com/fwlink/?linkid=2382600",
+                  "verified_at":  "2026-12-09T18:00:36Z",
+                  "content_length":  8225329152,
+                  "head_capture":  "raw\\iso-head.txt"
+              },
+    "input_timeline":  {
+                           "path":  "raw\\timeline.jsonl",
+                           "event_count":  12,
+                           "first_t":  0,
+                           "last_t":  9.5
+                       },
+    "secret_scan":  {
+                        "method":  "per-frame read plus literal credential grep over the exchange folder",
+                        "frames_scanned":  3,
+                        "hits":  0,
+                        "hits_detail":  [
+
+                                        ],
+                        "paths_scanned":  [
+                                              "raw\\frames",
+                                              "raw\\exchange"
+                                          ]
+                    },
+    "host":  {
+                 "sink_root":  ".",
+                 "vm_home":  "C:\\VMs\\winstudio-01",
+                 "interaction":  "none",
+                 "windows_restored":  [
+
+                                      ],
+                 "files_written_outside_sink":  0,
+                 "idle_probe":  {
+                                    "cmd":  "Add-Type -TypeDefinition $IdleProbeSource; [IdleProbe]::IdleMs()",
+                                    "output":  "idle_seconds: 43.9",
+                                    "exit_code":  0
+                                }
+             },
+    "commands":  [
+                     "VBoxManage createvm --name winstudio-01 --ostype Windows11_64 --register",
+                     "VBoxManage storagectl winstudio-01 --name SATA --add=sata --controller=IntelAhci",
+                     "VBoxManage unattended install winstudio-01 --iso=C:\\VMs\\iso\\win11.iso --user=studio --user-password-file=C:\\VMs\\iso\\pw.txt --start-vm=headless"
+                 ],
+    "unverified":  [
+                       {
+                           "settle_cmd":  "Get-DisplayResolution (in guest)",
+                           "claim":  "the guest resolution after Guest Additions"
+                       }
+                   ]
+}

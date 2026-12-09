@@ -1,0 +1,14 @@
+{
+  "schema": "casino-rng-round/1",
+  "game": "dice",
+  "algorithm": "hmac_sha256_uniform_mod_v1",
+  "server_seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "server_seed_commitment": "6c86c6aac5fb24bcf5d9939cb7d7d5645ce39418f449e03b262dd4fa14b4b92c",
+  "client_seed": "alice",
+  "nonce": 7,
+  "range": 100,
+  "outcome": 61,
+  "commitment_published_at": "2026-12-09T10:00:00Z",
+  "bet_placed_at": "2026-12-09T10:00:05Z",
+  "revealed_at": "2026-12-10T00:00:00Z"
+}

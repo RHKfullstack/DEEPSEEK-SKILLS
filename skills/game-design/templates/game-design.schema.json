@@ -1,0 +1,330 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://dsh.local/skills/dsh-skill-game-design/game-design.schema.json",
+  "title": "Game design pack",
+  "description": "Shape of design/game-design.json. This schema is documentation for editors and reviewers. The authoritative check is scripts/check-design.ps1, which also enforces the cross-field rules a schema cannot express: loop closure across resources and steps, loot weights summing to weightTotal, net gold per hour against its tolerance, delta_pct computed from target and measured, stage and content-minute totals, one authority row per declared system, and refusal of placeholder values.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "game",
+    "defaults",
+    "resources",
+    "loop",
+    "pillars",
+    "systems",
+    "progression",
+    "economy",
+    "balance",
+    "authority",
+    "contentPipeline",
+    "slice"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$",
+      "description": "Pack schema version read by the gate. The gate accepts 1.x."
+    },
+    "game": {
+      "type": "object",
+      "required": ["title", "genre", "engine", "engineTemplate", "platforms", "sessionMinutes"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "genre": { "type": "string", "minLength": 1 },
+        "engine": { "type": "string", "minLength": 1, "description": "Engine and major version, e.g. godot-4.3." },
+        "engineTemplate": {
+          "type": "boolean",
+          "description": "Must be false. True means the build is still the engine's default project, which the gate refuses."
+        },
+        "platforms": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "sessionMinutes": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "defaults": {
+      "type": "array",
+      "minItems": 1,
+      "description": "One decision per inherited engine surface. A pack with none is a template that was never examined.",
+      "items": {
+        "type": "object",
+        "required": ["surface", "decision"],
+        "properties": {
+          "surface": { "type": "string", "minLength": 1 },
+          "decision": { "type": "string", "enum": ["replaced", "kept", "absent"] },
+          "replacement": { "type": "string", "minLength": 1 },
+          "why": { "type": "string", "minLength": 1 }
+        },
+        "allOf": [
+          {
+            "if": { "required": ["decision"], "properties": { "decision": { "const": "replaced" } } },
+            "then": { "required": ["replacement"] }
+          },
+          {
+            "if": { "required": ["decision"], "properties": { "decision": { "const": "kept" } } },
+            "then": { "required": ["why"] }
+          }
+        ]
+      }
+    },
+    "resources": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Everything the loop produces or spends. The gate refuses a resource with no producer or no consumer.",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "kind": { "type": "string", "minLength": 1, "description": "xp, currency, item, stamina, unlock, or a project-specific kind." }
+        }
+      }
+    },
+    "loop": {
+      "type": "object",
+      "required": ["verb", "steps", "sessionGain", "failureCost", "recovery", "fantasy"],
+      "properties": {
+        "verb": { "type": "string", "minLength": 1 },
+        "steps": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["action", "reward", "spend", "stronger"],
+            "properties": {
+              "action": { "type": "string", "minLength": 1 },
+              "reward": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+              "spend": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+              "stronger": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "sessionGain": { "type": "string", "minLength": 1 },
+        "failureCost": { "type": "string", "minLength": 1 },
+        "recovery": { "type": "string", "minLength": 1 },
+        "fantasy": { "type": "string", "minLength": 1 }
+      }
+    },
+    "pillars": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["name", "referenceGame", "whatIsMatched", "probe"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "referenceGame": { "type": "string", "minLength": 1 },
+          "referenceUrl": { "type": "string", "pattern": "^https?://" },
+          "whatIsMatched": { "type": "string", "minLength": 1 },
+          "probe": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "systems": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "rules"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "kind": { "type": "string", "minLength": 1 },
+          "rules": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+        }
+      }
+    },
+    "progression": {
+      "type": "object",
+      "required": ["curve", "stages", "timeToMaxMinutes", "cap", "atCap"],
+      "properties": {
+        "curve": { "type": "string", "enum": ["linear", "quadratic", "exponential", "stepped", "table", "custom"] },
+        "curveNote": { "type": "string", "minLength": 1, "description": "Required when curve is custom." },
+        "stages": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["id", "order", "unlockCost", "minutesToNext", "powerMetric", "powerValue"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "order": { "type": "integer", "minimum": 1 },
+              "unlockCost": { "type": "number", "exclusiveMinimum": 0 },
+              "minutesToNext": { "type": "number", "exclusiveMinimum": 0 },
+              "powerMetric": { "type": "string", "minLength": 1, "description": "The same metric in every stage; the gate refuses a metric that changes between stages." },
+              "powerValue": { "type": "number", "description": "Must rise from stage to stage; the gate refuses a flat or falling power curve." }
+            }
+          }
+        },
+        "timeToMaxMinutes": { "type": "number", "description": "Must equal the sum of stages[].minutesToNext." },
+        "cap": { "type": "string", "minLength": 1, "description": "The last stage id." },
+        "atCap": { "type": "string", "minLength": 1 }
+      }
+    },
+    "economy": {
+      "type": "object",
+      "required": ["applies", "currencies", "loot"],
+      "properties": {
+        "applies": { "type": "boolean" },
+        "notApplicableReason": { "type": "string", "minLength": 1, "description": "Required when applies is false." },
+        "currencies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "sources", "sinks", "netTolerancePerHour"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "description": "Must also be a resource listed in resources[]." },
+              "sources": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["id", "amountPerHour"],
+                  "properties": {
+                    "id": { "type": "string", "minLength": 1 },
+                    "amountPerHour": { "type": "number", "exclusiveMinimum": 0 }
+                  }
+                }
+              },
+              "sinks": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["id", "amountPerHour"],
+                  "properties": {
+                    "id": { "type": "string", "minLength": 1 },
+                    "amountPerHour": { "type": "number", "exclusiveMinimum": 0 }
+                  }
+                }
+              },
+              "netTolerancePerHour": { "type": "number", "exclusiveMinimum": 0 }
+            }
+          }
+        },
+        "loot": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "weightTotal", "entries", "farmedItem", "pity"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "weightTotal": { "type": "number", "exclusiveMinimum": 0, "description": "Must equal the sum of entry weights." },
+              "entries": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["item", "weight"],
+                  "properties": {
+                    "item": { "type": "string", "minLength": 1 },
+                    "weight": { "type": "number", "exclusiveMinimum": 0 }
+                  }
+                }
+              },
+              "farmedItem": { "type": "string", "minLength": 1, "description": "Must name one of the entries." },
+              "pity": {
+                "type": "object",
+                "required": ["afterAttempts", "guarantee"],
+                "properties": {
+                  "afterAttempts": { "type": "integer", "minimum": 1 },
+                  "guarantee": { "type": "string", "minLength": 1, "description": "Must name one of the entries." }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "balance": {
+      "type": "object",
+      "required": ["csv", "rows"],
+      "properties": {
+        "csv": { "type": "string", "minLength": 1 },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["metric", "unit", "formula", "source", "tolerancePct"],
+            "properties": {
+              "metric": { "type": "string", "minLength": 1, "description": "Key matching a line in the CSV table." },
+              "unit": { "type": "string", "minLength": 1, "description": "Must match the unit in the CSV line." },
+              "formula": { "type": "string", "minLength": 3, "description": "left = right, where left is the metric id with dots as underscores." },
+              "source": { "type": "string", "minLength": 1, "description": "Repository path holding the measured value; the pack and the CSV itself are refused." },
+              "tolerancePct": { "type": "number", "exclusiveMinimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "authority": {
+      "type": "object",
+      "required": ["mode", "systems"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["offline", "online"] },
+        "systems": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Exactly one row per systems[].id; the gate refuses a system with no row.",
+          "items": {
+            "type": "object",
+            "required": ["system", "owner", "onDesync", "onDisconnect"],
+            "properties": {
+              "system": { "type": "string", "minLength": 1 },
+              "owner": { "type": "string", "enum": ["server", "client", "host", "peer"] },
+              "onDesync": { "type": "string", "minLength": 1 },
+              "onDisconnect": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "channels": {
+          "type": "array",
+          "description": "Value-bearing channels. In online mode every channel listed must be server-owned, and the gate requires a channel for each value the pack declares (currency when the economy applies, loot when tables exist, damage when combat exists, position when a movement system exists).",
+          "items": {
+            "type": "object",
+            "required": ["id", "owner"],
+            "properties": {
+              "id": { "type": "string", "enum": ["position", "damage", "loot", "currency"] },
+              "owner": { "type": "string", "enum": ["server", "client", "host", "peer"] }
+            }
+          }
+        }
+      }
+    },
+    "contentPipeline": {
+      "type": "object",
+      "required": ["types", "totalContentMinutes"],
+      "properties": {
+        "types": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "authoringTool", "unitBudget", "minutesPerUnit", "validation"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "authoringTool": { "type": "string", "minLength": 1 },
+              "unitBudget": { "type": "number", "exclusiveMinimum": 0 },
+              "minutesPerUnit": { "type": "number", "exclusiveMinimum": 0 },
+              "validation": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "totalContentMinutes": { "type": "number", "description": "Must equal the sum of unitBudget times minutesPerUnit." }
+      }
+    },
+    "slice": {
+      "type": "object",
+      "required": ["scope", "buildCommand", "capturePath", "playedBy", "playedOn", "sessionMinutes", "proved"],
+      "properties": {
+        "scope": { "type": "string", "minLength": 1 },
+        "buildCommand": { "type": "string", "minLength": 1 },
+        "capturePath": { "type": "string", "minLength": 1, "description": "Must exist on disk; the gate refuses an unevidenced playtest." },
+        "playedBy": { "type": "string", "minLength": 1 },
+        "playedOn": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "sessionMinutes": { "type": "number", "exclusiveMinimum": 0 },
+        "proved": { "type": "array", "minItems": 3, "items": { "type": "string", "minLength": 1 } }
+      }
+    }
+  }
+}

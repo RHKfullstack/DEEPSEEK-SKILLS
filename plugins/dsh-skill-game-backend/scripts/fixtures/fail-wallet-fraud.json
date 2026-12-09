@@ -1,0 +1,1127 @@
+{
+  "package_version": 1,
+  "source": {
+    "game": "Ashfall Online",
+    "stack": "PostgreSQL 16 + Redis 7 + Go game server",
+    "commit": "9f2c1ab4e7d3",
+    "captured_at": "2026-12-10T00:30:00Z",
+    "export_command": "game-admin export-state --out backend/state-package.json --since 2026-12-09T00:00:00Z",
+    "exported_by": "builder-013"
+  },
+  "currencies": [
+    {
+      "code": "gold",
+      "kind": "soft",
+      "exponent": 0,
+      "notes": "earned in play; spent in the shop and on repairs"
+    },
+    {
+      "code": "gem",
+      "kind": "hard",
+      "exponent": 0,
+      "notes": "bought with money; never granted by a client packet"
+    }
+  ],
+  "identity": {
+    "model": "account holds wallet, entitlements and ban state; character holds inventory and save; a character belongs to exactly one account",
+    "accounts": [
+      {
+        "account_id": "acc-1",
+        "created_at": "2026-11-01T09:00:00Z",
+        "ban_state": "active",
+        "wallet_owner": true,
+        "balances": {
+          "gold": 400,
+          "gem": 50
+        },
+        "characters": [
+          {
+            "character_id": "c-1a",
+            "save_version": 4,
+            "created_at": "2026-11-01T09:05:00Z"
+          },
+          {
+            "character_id": "c-1b",
+            "save_version": 1,
+            "created_at": "2026-11-20T18:40:00Z"
+          }
+        ]
+      },
+      {
+        "account_id": "acc-2",
+        "created_at": "2026-11-02T12:30:00Z",
+        "ban_state": "active",
+        "wallet_owner": true,
+        "balances": {
+          "gold": 400,
+          "gem": 0
+        },
+        "characters": [
+          {
+            "character_id": "c-2a",
+            "save_version": 4,
+            "created_at": "2026-11-02T12:35:00Z"
+          }
+        ]
+      }
+    ],
+    "platform_links": [
+      {
+        "link_id": "link-1",
+        "account_id": "acc-1",
+        "provider": "steam",
+        "external_id": "76561198000000001",
+        "unique_constraint": "uq_platform_link (provider, external_id)",
+        "unlink": {
+          "allowed": true,
+          "effect": "link_removed_account_kept",
+          "code_path": "internal/identity/unlink.go:41 RemoveLink"
+        }
+      }
+    ],
+    "sessions": [
+      {
+        "kind": "game_session",
+        "ttl_seconds": 900,
+        "refresh": true,
+        "rotation": "refresh token rotated on every use; the old token is invalidated",
+        "client_storage": "memory",
+        "revoked_on": [
+          "logout",
+          "ban",
+          "password_change",
+          "second_login"
+        ],
+        "code_path": "internal/session/issue.go:88 Issue"
+      },
+      {
+        "kind": "support_session",
+        "ttl_seconds": 300,
+        "refresh": false,
+        "rotation": "none",
+        "client_storage": "http_only_cookie",
+        "revoked_on": [
+          "logout",
+          "admin_revoke"
+        ],
+        "code_path": "internal/session/support.go:22 Issue"
+      }
+    ],
+    "recovery": {
+      "method": "email_plus_support",
+      "security_questions": false,
+      "code_path": "internal/identity/recover.go:15 StartRecovery"
+    }
+  },
+  "operations": [
+    {
+      "operation_id": "op-grant-item",
+      "kind": "grant_item",
+      "client_sends": [
+        "item_id",
+        "request_id"
+      ],
+      "decided_by": "server",
+      "transaction": {
+        "boundary": "single_db_transaction",
+        "isolation": "read_committed",
+        "statements": [
+          "INSERT INTO inventory_events (event_id, character_id, item_id, delta, idempotency_key, transaction_id) VALUES (...)",
+          "INSERT INTO audit_log (audit_id, action, subject_type, subject_id, before, after, request_id) VALUES (...)"
+        ],
+        "lock_order": null
+      },
+      "guard": {
+        "kind": "unique_insert",
+        "statement": "INSERT INTO inventory_events ... ON CONFLICT (character_id, item_id, idempotency_key) DO NOTHING"
+      },
+      "idempotency": {
+        "key_source": "server_request_id",
+        "scope": "grant_item per character",
+        "unique_constraint": "uq_inventory_event (character_id, item_id, idempotency_key)",
+        "replay_response": "stored_response",
+        "payload_mismatch": "409 conflict, the first response is not replayed",
+        "code_path": "internal/inventory/grant.go:57 Grant"
+      },
+      "audit": {
+        "table": "audit_log",
+        "fields": [
+          "at",
+          "actor",
+          "action",
+          "subject",
+          "before",
+          "after",
+          "request_id"
+        ]
+      },
+      "code_path": "internal/inventory/grant.go:57 Grant"
+    },
+    {
+      "operation_id": "op-grant-currency",
+      "kind": "grant_currency",
+      "client_sends": [
+        "currency_code",
+        "request_id"
+      ],
+      "decided_by": "server",
+      "transaction": {
+        "boundary": "single_db_transaction",
+        "isolation": "read_committed",
+        "statements": [
+          "INSERT INTO currency_mutations (mutation_id, account_id, currency, sequence, delta_minor, idempotency_key) SELECT ..., max(sequence)+1 FROM currency_mutations WHERE account_id = :a AND currency = :c",
+          "UPDATE account_balance SET balance_minor = balance_minor + :d WHERE account_id = :a AND currency = :c",
+          "INSERT INTO audit_log ..."
+        ],
+        "lock_order": null
+      },
+      "guard": {
+        "kind": "unique_insert",
+        "statement": "INSERT INTO currency_mutations ... ON CONFLICT (account_id, currency, idempotency_key) DO NOTHING"
+      },
+      "idempotency": {
+        "key_source": "server_generated",
+        "scope": "grant_currency per account and currency",
+        "unique_constraint": "uq_currency_mutation (account_id, currency, idempotency_key)",
+        "replay_response": "stored_response",
+        "payload_mismatch": "409 conflict on a different delta",
+        "code_path": "internal/wallet/grant.go:63 GrantCurrency"
+      },
+      "audit": {
+        "table": "audit_log",
+        "fields": [
+          "at",
+          "actor",
+          "action",
+          "subject",
+          "before",
+          "after",
+          "request_id"
+        ]
+      },
+      "code_path": "internal/wallet/grant.go:63 GrantCurrency"
+    },
+    {
+      "operation_id": "op-shop-purchase",
+      "kind": "shop_purchase",
+      "payment": "real_money",
+      "client_sends": [
+        "sku",
+        "store_reference"
+      ],
+      "decided_by": "server",
+      "transaction": {
+        "boundary": "single_db_transaction",
+        "isolation": "read_committed",
+        "statements": [
+          "INSERT INTO currency_mutations (mutation_id, account_id, currency, sequence, delta_minor, idempotency_key) SELECT ... FROM store_receipts WHERE store_reference = :r",
+          "UPDATE account_balance SET balance_minor = balance_minor + :d WHERE account_id = :a AND currency = :c",
+          "INSERT INTO audit_log ..."
+        ],
+        "lock_order": null
+      },
+      "guard": {
+        "kind": "unique_insert",
+        "statement": "INSERT INTO store_receipts (store_reference) VALUES (:r) ON CONFLICT (store_reference) DO NOTHING"
+      },
+      "idempotency": {
+        "key_source": "payment_provider_ref",
+        "scope": "shop_purchase per store receipt",
+        "unique_constraint": "uq_store_receipt (provider, store_reference)",
+        "replay_response": "stored_response",
+        "payload_mismatch": "409 conflict; a different sku on the same receipt is refused",
+        "code_path": "internal/shop/purchase.go:91 Purchase"
+      },
+      "audit": {
+        "table": "audit_log",
+        "fields": [
+          "at",
+          "actor",
+          "action",
+          "subject",
+          "before",
+          "after",
+          "request_id"
+        ]
+      },
+      "code_path": "internal/shop/purchase.go:91 Purchase"
+    },
+    {
+      "operation_id": "op-craft",
+      "kind": "craft_or_consume",
+      "client_sends": [
+        "recipe_id",
+        "request_id"
+      ],
+      "decided_by": "server",
+      "transaction": {
+        "boundary": "single_db_transaction",
+        "isolation": "read_committed",
+        "statements": [
+          "UPDATE inventory SET qty = qty - 3 WHERE character_id = :c AND item_id = 'ore' AND qty >= 3",
+          "UPDATE inventory SET qty = qty + 1 WHERE character_id = :c AND item_id = 'sword'",
+          "INSERT INTO inventory_events ... (both legs, one transaction_id)",
+          "INSERT INTO audit_log ... (both legs)"
+        ],
+        "lock_order": null
+      },
+      "guard": {
+        "kind": "conditional_update",
+        "statement": "UPDATE inventory SET qty = qty - 3 WHERE character_id = :c AND item_id = 'ore' AND qty >= 3"
+      },
+      "idempotency": {
+        "key_source": "server_request_id",
+        "scope": "craft per character",
+        "unique_constraint": "uq_inventory_event (character_id, item_id, idempotency_key)",
+        "replay_response": "stored_response",
+        "payload_mismatch": "409 conflict, the recipe is part of the stored response",
+        "code_path": "internal/craft/apply.go:44 Apply"
+      },
+      "audit": {
+        "table": "audit_log",
+        "fields": [
+          "at",
+          "actor",
+          "action",
+          "subject",
+          "before",
+          "after",
+          "request_id"
+        ]
+      },
+      "code_path": "internal/craft/apply.go:44 Apply"
+    },
+    {
+      "operation_id": "op-mail-claim",
+      "kind": "mail_claim",
+      "client_sends": [
+        "mail_id",
+        "request_id"
+      ],
+      "decided_by": "server",
+      "transaction": {
+        "boundary": "single_db_transaction",
+        "isolation": "read_committed",
+        "statements": [
+          "UPDATE mail SET claimed_at = now(), claimed_by = :c WHERE mail_id = :m AND claimed_at IS NULL",
+          "INSERT INTO inventory_events ...",
+          "INSERT INTO audit_log ..."
+        ],
+        "lock_order": null
+      },
+      "guard": {
+        "kind": "conditional_update",
+        "statement": "UPDATE mail SET claimed_at = now(), claimed_by = :c WHERE mail_id = :m AND claimed_at IS NULL"
+      },
+      "idempotency": {
+        "key_source": "server_request_id",
+        "scope": "mail claim per mail row",
+        "unique_constraint": "uq_inventory_event (character_id, item_id, idempotency_key)",
+        "replay_response": "stored_response",
+        "payload_mismatch": "409 conflict; the mail row is never deleted",
+        "code_path": "internal/mail/claim.go:38 Claim"
+      },
+      "audit": {
+        "table": "audit_log",
+        "fields": [
+          "at",
+          "actor",
+          "action",
+          "subject",
+          "before",
+          "after",
+          "request_id"
+        ]
+      },
+      "code_path": "internal/mail/claim.go:38 Claim"
+    },
+    {
+      "operation_id": "op-trade",
+      "kind": "trade",
+      "client_sends": [
+        "offer_id",
+        "accept_reference"
+      ],
+      "decided_by": "server",
+      "transaction": {
+        "boundary": "two_phase",
+        "isolation": "read_committed",
+        "statements": [
+          "phase reserve: SELECT ... FROM inventory WHERE character_id IN (:a, :b) ORDER BY character_id, item_id FOR UPDATE",
+          "phase reserve: INSERT INTO trade_reservations (offer_id, character_id, item_id, qty) VALUES (...)",
+          "phase commit: UPDATE trade_offers SET state = 'committed' WHERE offer_id = :o AND state = 'reserved'",
+          "phase commit: UPDATE inventory SET qty = qty - :n WHERE character_id = :a AND item_id = :i AND qty >= :n",
+          "phase commit: INSERT INTO inventory_events (both legs) + audit_log"
+        ],
+        "lock_order": "character_id ascending, then item_id ascending"
+      },
+      "guard": {
+        "kind": "row_lock",
+        "statement": "SELECT qty FROM inventory WHERE character_id = :c AND item_id = :i FOR UPDATE"
+      },
+      "idempotency": {
+        "key_source": "server_request_id",
+        "scope": "trade per offer",
+        "unique_constraint": "uq_trade_commit (offer_id, idempotency_key)",
+        "replay_response": "stored_response",
+        "payload_mismatch": "409 conflict; a committed trade is never re-run",
+        "code_path": "internal/trade/commit.go:71 Commit"
+      },
+      "audit": {
+        "table": "audit_log",
+        "fields": [
+          "at",
+          "actor",
+          "action",
+          "subject",
+          "before",
+          "after",
+          "request_id"
+        ]
+      },
+      "code_path": "internal/trade/commit.go:71 Commit"
+    }
+  ],
+  "currency_mutations": [
+    {
+      "mutation_id": "cm-1",
+      "account_id": "acc-1",
+      "currency": "gold",
+      "sequence": 1,
+      "delta_minor": 500,
+      "balance_before_minor": 0,
+      "balance_after_minor": 500,
+      "operation_id": "op-grant-currency",
+      "transaction_id": "tx-1",
+      "idempotency_key": "req-100",
+      "audit_id": "a-1",
+      "at": "2026-12-09T10:00:00Z"
+    },
+    {
+      "mutation_id": "cm-2",
+      "account_id": "acc-1",
+      "currency": "gold",
+      "sequence": 2,
+      "delta_minor": -200,
+      "balance_before_minor": 500,
+      "balance_after_minor": 300,
+      "operation_id": "op-shop-purchase",
+      "transaction_id": "tx-2",
+      "idempotency_key": "psp-ch-9001",
+      "audit_id": "a-2",
+      "at": "2026-12-09T10:05:00Z"
+    },
+    {
+      "mutation_id": "cm-3",
+      "account_id": "acc-1",
+      "currency": "gem",
+      "sequence": 1,
+      "delta_minor": 50,
+      "balance_before_minor": 0,
+      "balance_after_minor": 50,
+      "operation_id": "op-grant-currency",
+      "transaction_id": "tx-3",
+      "idempotency_key": "req-101",
+      "audit_id": "a-3",
+      "at": "2026-12-09T10:06:00Z"
+    },
+    {
+      "mutation_id": "cm-4",
+      "account_id": "acc-2",
+      "currency": "gold",
+      "sequence": 1,
+      "delta_minor": 500,
+      "balance_before_minor": 0,
+      "balance_after_minor": 500,
+      "operation_id": "op-grant-currency",
+      "transaction_id": "tx-4",
+      "idempotency_key": "req-102",
+      "audit_id": "a-4",
+      "at": "2026-12-09T10:07:00Z"
+    },
+    {
+      "mutation_id": "cm-5",
+      "account_id": "acc-1",
+      "currency": "gold",
+      "sequence": 3,
+      "delta_minor": 100,
+      "balance_before_minor": 300,
+      "balance_after_minor": 400,
+      "operation_id": "op-trade",
+      "transaction_id": "tx-5",
+      "idempotency_key": "trade-7",
+      "audit_id": "a-5",
+      "at": "2026-12-09T10:20:00Z"
+    },
+    {
+      "mutation_id": "cm-6",
+      "account_id": "acc-2",
+      "currency": "gold",
+      "sequence": 2,
+      "delta_minor": -100,
+      "balance_before_minor": 500,
+      "balance_after_minor": 400,
+      "operation_id": "op-trade",
+      "transaction_id": "tx-5",
+      "idempotency_key": "trade-7",
+      "audit_id": "a-6",
+      "at": "2026-12-09T10:20:00Z"
+    }
+  ],
+  "inventory_events": [
+    {
+      "event_id": "ie-1",
+      "character_id": "c-1a",
+      "item_id": "ore",
+      "sequence": 1,
+      "delta": 10,
+      "qty_before": 0,
+      "qty_after": 10,
+      "operation_id": "op-grant-item",
+      "transaction_id": "tx-6",
+      "idempotency_key": "req-200",
+      "audit_id": "a-7",
+      "at": "2026-12-09T10:10:00Z"
+    },
+    {
+      "event_id": "ie-2",
+      "character_id": "c-2a",
+      "item_id": "ore",
+      "sequence": 1,
+      "delta": 10,
+      "qty_before": 0,
+      "qty_after": 10,
+      "operation_id": "op-grant-item",
+      "transaction_id": "tx-7",
+      "idempotency_key": "req-203",
+      "audit_id": "a-8",
+      "at": "2026-12-09T10:11:00Z"
+    },
+    {
+      "event_id": "ie-3",
+      "character_id": "c-1a",
+      "item_id": "ore",
+      "sequence": 2,
+      "delta": -3,
+      "qty_before": 10,
+      "qty_after": 7,
+      "operation_id": "op-craft",
+      "transaction_id": "tx-8",
+      "idempotency_key": "req-201",
+      "audit_id": "a-9",
+      "at": "2026-12-09T10:12:00Z"
+    },
+    {
+      "event_id": "ie-4",
+      "character_id": "c-1a",
+      "item_id": "sword",
+      "sequence": 1,
+      "delta": 1,
+      "qty_before": 0,
+      "qty_after": 1,
+      "operation_id": "op-craft",
+      "transaction_id": "tx-8",
+      "idempotency_key": "req-201",
+      "audit_id": "a-10",
+      "at": "2026-12-09T10:12:00Z"
+    },
+    {
+      "event_id": "ie-5",
+      "character_id": "c-1a",
+      "item_id": "potion",
+      "sequence": 1,
+      "delta": 5,
+      "qty_before": 0,
+      "qty_after": 5,
+      "operation_id": "op-mail-claim",
+      "transaction_id": "tx-9",
+      "idempotency_key": "req-202",
+      "audit_id": "a-11",
+      "at": "2026-12-09T10:15:00Z"
+    },
+    {
+      "event_id": "ie-6",
+      "character_id": "c-1a",
+      "item_id": "ore",
+      "sequence": 3,
+      "delta": -2,
+      "qty_before": 7,
+      "qty_after": 5,
+      "operation_id": "op-trade",
+      "transaction_id": "tx-5",
+      "idempotency_key": "trade-7",
+      "audit_id": "a-12",
+      "at": "2026-12-09T10:20:00Z"
+    },
+    {
+      "event_id": "ie-7",
+      "character_id": "c-2a",
+      "item_id": "ore",
+      "sequence": 2,
+      "delta": 2,
+      "qty_before": 10,
+      "qty_after": 12,
+      "operation_id": "op-trade",
+      "transaction_id": "tx-5",
+      "idempotency_key": "trade-7",
+      "audit_id": "a-13",
+      "at": "2026-12-09T10:20:00Z"
+    }
+  ],
+  "save_schema": {
+    "record_field": "save_version",
+    "current_version": 4,
+    "min_supported_version": 1,
+    "future_version_policy": "reject",
+    "migrations": [
+      {
+        "from": 1,
+        "to": 2,
+        "description": "split stats into base and derived; add per-character reputation",
+        "reversible": true,
+        "code_path": "internal/save/migrate_1_2.go:12"
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "description": "quest log moved from a JSON column to rows; old key dropped after backfill",
+        "reversible": false,
+        "code_path": "internal/save/migrate_2_3.go:30"
+      },
+      {
+        "from": 3,
+        "to": 4,
+        "description": "currency moved from the character save to the account wallet",
+        "reversible": true,
+        "code_path": "internal/save/migrate_3_4.go:18"
+      }
+    ]
+  },
+  "save_records": [
+    {
+      "character_id": "c-1a",
+      "save_version": 4,
+      "upgraded_from": 1,
+      "at": "2026-12-09T10:30:00Z"
+    },
+    {
+      "character_id": "c-1b",
+      "save_version": 1,
+      "upgraded_from": null,
+      "at": "2026-12-09T10:31:00Z"
+    },
+    {
+      "character_id": "c-2a",
+      "save_version": 4,
+      "upgraded_from": 3,
+      "at": "2026-12-09T10:32:00Z"
+    }
+  ],
+  "audit_log": {
+    "table": "audit_log",
+    "insert_only": true,
+    "no_update_path": true,
+    "sequence": {
+      "from": 1,
+      "to": 13,
+      "gapless": true
+    },
+    "rows": [
+      {
+        "audit_id": "a-1",
+        "seq": 1,
+        "at": "2026-12-09T10:00:00Z",
+        "actor": {
+          "type": "system",
+          "id": "svc-grant"
+        },
+        "action": "grant_currency",
+        "subject": {
+          "type": "currency",
+          "id": "acc-1:gold"
+        },
+        "before": {
+          "balance_minor": 0
+        },
+        "after": {
+          "balance_minor": 500
+        },
+        "request_id": "req-100",
+        "code_path": "internal/wallet/grant.go:63"
+      },
+      {
+        "audit_id": "a-2",
+        "seq": 2,
+        "at": "2026-12-09T10:05:00Z",
+        "actor": {
+          "type": "player",
+          "id": "acc-1"
+        },
+        "action": "shop_purchase",
+        "subject": {
+          "type": "currency",
+          "id": "acc-1:gold"
+        },
+        "before": {
+          "balance_minor": 500
+        },
+        "after": {
+          "balance_minor": 300
+        },
+        "request_id": "psp-ch-9001",
+        "code_path": "internal/shop/purchase.go:91"
+      },
+      {
+        "audit_id": "a-3",
+        "seq": 3,
+        "at": "2026-12-09T10:06:00Z",
+        "actor": {
+          "type": "system",
+          "id": "svc-grant"
+        },
+        "action": "grant_currency",
+        "subject": {
+          "type": "currency",
+          "id": "acc-1:gem"
+        },
+        "before": {
+          "balance_minor": 0
+        },
+        "after": {
+          "balance_minor": 50
+        },
+        "request_id": "req-101",
+        "code_path": "internal/wallet/grant.go:63"
+      },
+      {
+        "audit_id": "a-4",
+        "seq": 4,
+        "at": "2026-12-09T10:07:00Z",
+        "actor": {
+          "type": "system",
+          "id": "svc-grant"
+        },
+        "action": "grant_currency",
+        "subject": {
+          "type": "currency",
+          "id": "acc-2:gold"
+        },
+        "before": {
+          "balance_minor": 0
+        },
+        "after": {
+          "balance_minor": 500
+        },
+        "request_id": "req-102",
+        "code_path": "internal/wallet/grant.go:63"
+      },
+      {
+        "audit_id": "a-5",
+        "seq": 10,
+        "at": "2026-12-09T10:20:00Z",
+        "actor": {
+          "type": "player",
+          "id": "acc-1"
+        },
+        "action": "trade",
+        "subject": {
+          "type": "currency",
+          "id": "acc-1:gold"
+        },
+        "before": {
+          "balance_minor": 300
+        },
+        "after": {
+          "balance_minor": 400
+        },
+        "request_id": "trade-7",
+        "code_path": "internal/trade/commit.go:71"
+      },
+      {
+        "audit_id": "a-6",
+        "seq": 11,
+        "at": "2026-12-09T10:20:00Z",
+        "actor": {
+          "type": "player",
+          "id": "acc-2"
+        },
+        "action": "trade",
+        "subject": {
+          "type": "currency",
+          "id": "acc-2:gold"
+        },
+        "before": {
+          "balance_minor": 500
+        },
+        "after": {
+          "balance_minor": 400
+        },
+        "request_id": "trade-7",
+        "code_path": "internal/trade/commit.go:71"
+      },
+      {
+        "audit_id": "a-7",
+        "seq": 5,
+        "at": "2026-12-09T10:10:00Z",
+        "actor": {
+          "type": "system",
+          "id": "svc-grant"
+        },
+        "action": "grant_item",
+        "subject": {
+          "type": "inventory",
+          "id": "c-1a:ore"
+        },
+        "before": {
+          "qty": 0
+        },
+        "after": {
+          "qty": 10
+        },
+        "request_id": "req-200",
+        "code_path": "internal/inventory/grant.go:57"
+      },
+      {
+        "audit_id": "a-8",
+        "seq": 6,
+        "at": "2026-12-09T10:11:00Z",
+        "actor": {
+          "type": "system",
+          "id": "svc-grant"
+        },
+        "action": "grant_item",
+        "subject": {
+          "type": "inventory",
+          "id": "c-2a:ore"
+        },
+        "before": {
+          "qty": 0
+        },
+        "after": {
+          "qty": 10
+        },
+        "request_id": "req-203",
+        "code_path": "internal/inventory/grant.go:57"
+      },
+      {
+        "audit_id": "a-9",
+        "seq": 7,
+        "at": "2026-12-09T10:12:00Z",
+        "actor": {
+          "type": "player",
+          "id": "acc-1"
+        },
+        "action": "craft_or_consume",
+        "subject": {
+          "type": "inventory",
+          "id": "c-1a:ore"
+        },
+        "before": {
+          "qty": 10
+        },
+        "after": {
+          "qty": 7
+        },
+        "request_id": "req-201",
+        "code_path": "internal/craft/apply.go:44"
+      },
+      {
+        "audit_id": "a-10",
+        "seq": 8,
+        "at": "2026-12-09T10:12:00Z",
+        "actor": {
+          "type": "player",
+          "id": "acc-1"
+        },
+        "action": "craft_or_consume",
+        "subject": {
+          "type": "inventory",
+          "id": "c-1a:sword"
+        },
+        "before": {
+          "qty": 0
+        },
+        "after": {
+          "qty": 1
+        },
+        "request_id": "req-201",
+        "code_path": "internal/craft/apply.go:44"
+      },
+      {
+        "audit_id": "a-11",
+        "seq": 9,
+        "at": "2026-12-09T10:15:00Z",
+        "actor": {
+          "type": "player",
+          "id": "acc-1"
+        },
+        "action": "mail_claim",
+        "subject": {
+          "type": "inventory",
+          "id": "c-1a:potion"
+        },
+        "before": {
+          "qty": 0
+        },
+        "after": {
+          "qty": 5
+        },
+        "request_id": "req-202",
+        "code_path": "internal/mail/claim.go:38"
+      },
+      {
+        "audit_id": "a-12",
+        "seq": 12,
+        "at": "2026-12-09T10:20:00Z",
+        "actor": {
+          "type": "player",
+          "id": "acc-1"
+        },
+        "action": "trade",
+        "subject": {
+          "type": "inventory",
+          "id": "c-1a:ore"
+        },
+        "before": {
+          "qty": 7
+        },
+        "after": {
+          "qty": 5
+        },
+        "request_id": "trade-7",
+        "code_path": "internal/trade/commit.go:71"
+      },
+      {
+        "audit_id": "a-13",
+        "seq": 13,
+        "at": "2026-12-09T10:20:00Z",
+        "actor": {
+          "type": "player",
+          "id": "acc-2"
+        },
+        "action": "trade",
+        "subject": {
+          "type": "inventory",
+          "id": "c-2a:ore"
+        },
+        "before": {
+          "qty": 10
+        },
+        "after": {
+          "qty": 12
+        },
+        "request_id": "trade-7",
+        "code_path": "internal/trade/commit.go:71"
+      }
+    ]
+  },
+  "rate_limits": [
+    {
+      "action": "op-grant-item",
+      "dimension": "character",
+      "window_seconds": 60,
+      "max_per_window": 30,
+      "enforced_at": "server",
+      "on_limit": "reject_429",
+      "code_path": "internal/limit/rules.go:18"
+    },
+    {
+      "action": "op-grant-currency",
+      "dimension": "account",
+      "window_seconds": 60,
+      "max_per_window": 10,
+      "enforced_at": "server",
+      "on_limit": "reject_429",
+      "code_path": "internal/limit/rules.go:24"
+    },
+    {
+      "action": "op-shop-purchase",
+      "dimension": "account",
+      "window_seconds": 60,
+      "max_per_window": 6,
+      "enforced_at": "server",
+      "on_limit": "reject_429",
+      "code_path": "internal/limit/rules.go:30"
+    },
+    {
+      "action": "op-craft",
+      "dimension": "character",
+      "window_seconds": 10,
+      "max_per_window": 5,
+      "enforced_at": "server",
+      "on_limit": "reject_429",
+      "code_path": "internal/limit/rules.go:36"
+    },
+    {
+      "action": "op-mail-claim",
+      "dimension": "character",
+      "window_seconds": 60,
+      "max_per_window": 20,
+      "enforced_at": "server",
+      "on_limit": "reject_429",
+      "code_path": "internal/limit/rules.go:42"
+    },
+    {
+      "action": "op-trade",
+      "dimension": "account",
+      "window_seconds": 300,
+      "max_per_window": 10,
+      "enforced_at": "server",
+      "on_limit": "reject_429",
+      "code_path": "internal/limit/rules.go:48"
+    },
+    {
+      "action": "login_attempt",
+      "dimension": "ip",
+      "window_seconds": 300,
+      "max_per_window": 10,
+      "enforced_at": "server",
+      "on_limit": "reject_429",
+      "code_path": "internal/limit/rules.go:6"
+    },
+    {
+      "action": "chat",
+      "dimension": "character",
+      "window_seconds": 10,
+      "max_per_window": 5,
+      "enforced_at": "server",
+      "on_limit": "drop_with_notice",
+      "code_path": "internal/limit/rules.go:54"
+    }
+  ],
+  "anomaly_rules": [
+    {
+      "rule_id": "ar-1",
+      "metric": "value_created_minor_per_hour",
+      "unit": "currency minor units created per account per hour, summed over currency_mutations with a positive delta",
+      "threshold": 100000,
+      "window_seconds": 3600,
+      "action": "review",
+      "owner": "economy-team"
+    },
+    {
+      "rule_id": "ar-2",
+      "metric": "trade_velocity_per_hour",
+      "unit": "committed trades per account per hour",
+      "threshold": 20,
+      "window_seconds": 3600,
+      "action": "log",
+      "owner": "economy-team"
+    }
+  ],
+  "fraud": {
+    "owner": "game-backend",
+    "signals": [
+      {
+        "signal": "dupe_grant",
+        "query": "currency_mutations or inventory_events with the same (account_id or character_id, item/currency, idempotency_key) in more than one row",
+        "threshold": "2 rows on one key",
+        "action": "review"
+      },
+      {
+        "signal": "trade_ring",
+        "query": "closed trade graph of 3 or more accounts within 24h where value returns to the origin account above 30 percent",
+        "threshold": "3 accounts, 30 percent return",
+        "action": "review"
+      },
+      {
+        "signal": "economy_anomaly",
+        "query": "anomaly_rules ar-1 fired and the top account is more than 5x the 99th percentile",
+        "threshold": "5x p99",
+        "action": "review"
+      },
+      {
+        "signal": "bonus_abuse",
+        "query": "deposits at or below the bonus threshold followed by a withdrawal",
+        "threshold": "one occurrence",
+        "action": "review"
+      }
+    ],
+    "review_policy": {
+      "reviewer_required": true,
+      "auto_ban": false,
+      "sla_hours": 24
+    },
+    "reviews": [
+      {
+        "review_id": "fr-1",
+        "signal": "dupe_grant",
+        "player_ids": [
+          "acc-1"
+        ],
+        "evidence_refs": [
+          "cm-2",
+          "ie-3",
+          "a-2",
+          "a-7"
+        ],
+        "reviewed_at": "2026-12-09T12:00:00Z",
+        "reviewer": "r.reyes",
+        "decision": "rollback_grant",
+        "note": "two grants landed inside one retried packet window; the second was rolled back by a correction mutation and no player value was lost"
+      }
+    ]
+  },
+  "matchmaking": {
+    "applicable": true,
+    "buckets": [
+      {
+        "mode": "ranked_1v1",
+        "skill_band": 100,
+        "latency_band_ms": 120,
+        "max_wait_s": 45,
+        "widen_every_s": 5,
+        "code_path": "internal/match/queue.go:60"
+      },
+      {
+        "mode": "cooperative_4",
+        "skill_band": 250,
+        "latency_band_ms": 180,
+        "max_wait_s": 120,
+        "widen_every_s": 10,
+        "code_path": "internal/match/queue.go:74"
+      }
+    ],
+    "lobby": {
+      "owner": "server",
+      "owner_migration": {
+        "trigger": "host_left",
+        "path": "promote the longest-present member; if none, the lobby is closed and refunded",
+        "code_path": "internal/lobby/owner.go:33 Migrate"
+      }
+    }
+  },
+  "shards": [
+    {
+      "shard_id": "eu-1",
+      "region": "eu",
+      "player_capacity": 2000
+    },
+    {
+      "shard_id": "na-1",
+      "region": "na",
+      "player_capacity": 2000
+    }
+  ],
+  "handoff": {
+    "applicable": true,
+    "transaction_scope": "player character row, inventory rows and the shard_id column, committed before the new session token is issued",
+    "session_token_rotated": true,
+    "resumable": true,
+    "timeout_s": 30,
+    "failure_path": "a handoff that does not commit within the timeout leaves shard_id unchanged; the client reconnects to the origin shard and the transfer is retried by request id",
+    "code_path": "internal/shard/handoff.go:52 Move"
+  },
+  "live_ops": {
+    "restart_strategy": "rolling per shard; the shard drains first and the world resumes after the swap",
+    "drain_seconds": 120,
+    "rollback_build": "game-server:1.4.2 (the previous deployable, kept for one release)",
+    "economy_correction": {
+      "mechanism": "scripted_audited",
+      "artifact": "tools/economy_fix.py --request <ticket> --dry-run then --apply; writes currency_mutations and audit_log rows",
+      "approver": "economy-lead"
+    },
+    "incident_status": "status.ashfall.example, updated by the on-call within 15 minutes",
+    "compensation_policy": "downtime over 30 minutes in one shard grants 200 gold to every account with a character on that shard, scripted through the same audited path"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "senior-code-craft/craft@1",
+  "change": "Add idempotent invoice settlement to the invoice module",
+  "new_layer": false,
+  "convention_source": [
+    {
+      "path": "scripts/cases/pass/src/invoice/ledger.py",
+      "copied": "module docstring first, then the dataclass, then its methods"
+    },
+    {
+      "path": "scripts/cases/pass/src/invoice/refund.py",
+      "copied": "guard clauses first, ValueError for a caller mistake, one public function"
+    }
+  ],
+  "files": [
+    {
+      "path": "scripts/cases/pass/src/invoice/settle_invoice.py",
+      "owns": "settling one invoice against the ledger, exactly once",
+      "surface": "exports settle_invoice and to_cents; the ledger arrives as a parameter and is never imported here",
+      "justifications": [],
+      "renames": []
+    }
+  ],
+  "reader": {
+    "owns": "This file owns applying exactly one invoice to the ledger and returning the entry it wrote.",
+    "starts": "Execution starts at settle_invoice, whose first two guards reject a missing or already settled invoice.",
+    "error_path": "A missing invoice, or an amount that is zero or negative, raises ValueError before the ledger is touched.",
+    "breaks": "Changing to_cents breaks every caller that stores cents, and the ledger key is the invoice id."
+  }
+}

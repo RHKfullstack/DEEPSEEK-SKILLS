@@ -1,0 +1,51 @@
+groups:
+  - name: checkout-slo
+    rules:
+      - alert: CheckoutAvailabilityFastBurn
+        expr: checkout:availability:burn_rate5m > 14.4 and checkout:availability:burn_rate1h > 14.4
+        for: 2m
+        labels:
+          severity: page
+          owner: reliability-lead
+        annotations:
+          runbook_url: runbooks/checkout-availability.md
+      - alert: CheckoutAvailabilitySlowBurn
+        expr: checkout:availability:burn_rate6h > 1.5 and checkout:availability:burn_rate3d > 1.5
+        for: 30m
+        labels:
+          severity: ticket
+          owner: reliability-lead
+        annotations:
+          runbook_url: runbooks/checkout-availability.md
+      - alert: CheckoutLatencyFastBurn
+        expr: checkout:latency:burn_rate5m > 14.4 and checkout:latency:burn_rate1h > 14.4
+        for: 2m
+        labels:
+          severity: page
+          owner: reliability-lead
+        annotations:
+          runbook_url: runbooks/checkout-latency.md
+      - alert: CheckoutLatencySlowBurn
+        expr: checkout:latency:burn_rate6h > 1.5 and checkout:latency:burn_rate3d > 1.5
+        for: 30m
+        labels:
+          severity: ticket
+          owner: reliability-lead
+        annotations:
+          runbook_url: runbooks/checkout-latency.md
+      - alert: FulfilmentFreshnessFastBurn
+        expr: fulfilment:freshness:burn_rate5m > 14.4 and fulfilment:freshness:burn_rate1h > 14.4
+        for: 2m
+        labels:
+          severity: page
+          owner: fulfilment-oncall
+        annotations:
+          runbook_url: runbooks/fulfilment-consumer.md
+      - alert: CheckoutCpuSaturation
+        expr: avg(rate(container_cpu_usage_seconds_total{service="checkout"}[5m])) > 0.8
+        for: 10m
+        labels:
+          severity: ticket
+          owner: platform-oncall
+        annotations:
+          runbook_url: runbooks/cpu-saturation.md

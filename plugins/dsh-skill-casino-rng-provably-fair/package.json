@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-casino-rng-provably-fair",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Implement and verify casino randomness - crypto-seeded RNG, byte-exact commit-reveal provable fairness, an offline player verifier and the six-test statistical gate a lab reads.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-casino-rng-provably-fair",
+    "name": "dsh-skill-casino-rng-provably-fair",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

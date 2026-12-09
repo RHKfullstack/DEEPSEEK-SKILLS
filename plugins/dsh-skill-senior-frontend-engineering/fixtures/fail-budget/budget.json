@@ -1,0 +1,30 @@
+{
+  "schema": "senior-frontend-engineering/budget@1",
+  "measuredAt": "2026-12-10",
+  "measuredWith": "npm run build && node scripts/measure-bundle.mjs --dist dist --entry dist/index.html",
+  "limits": {
+    "initialJsGzipKb": 200,
+    "lcpMs": 2500,
+    "inpMs": 200,
+    "cls": 0.1,
+    "tbtMs": 200
+  },
+  "measured": {
+    "initialJsGzipKb": 231.4,
+    "lcpMs": 2100,
+    "tbtMs": 120,
+    "cls": 0.04
+  },
+  "lighthouse": "out/lighthouse.json",
+  "field": {
+    "status": "UNAVAILABLE",
+    "reason": "This failing fixture has no web-vitals beacon; field INP is not measurable here."
+  },
+  "chunks": [
+    { "file": "dist/assets/index-9f1.js", "gzipKb": 150.2, "initial": true },
+    { "file": "dist/assets/vendor-9f2.js", "gzipKb": 45.0, "initial": true },
+    { "file": "dist/assets/orders-9f3.js", "gzipKb": 36.2, "initial": true },
+    { "file": "dist/assets/analytics-9f4.js", "gzipKb": 18.7, "initial": false },
+    { "file": "dist/assets/index-9f5.css", "gzipKb": 12.3, "initial": true }
+  ]
+}

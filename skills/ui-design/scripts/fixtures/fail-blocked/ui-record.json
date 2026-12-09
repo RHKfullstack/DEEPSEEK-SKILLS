@@ -1,0 +1,22 @@
+{
+  "_help": "Failing fixture: stop condition S1 (two primary jobs). The gate must exit 2 and say blocked, never exit 0.",
+  "recordVersion": "1.0",
+  "status": "blocked",
+  "blockedReason": "the page has two primary jobs - sign up and book a demo - and the owner has not said which one ships",
+  "stopConditionsHit": ["S1"],
+  "page": {
+    "name": "Landing page",
+    "route": "/",
+    "platform": "web",
+    "owner": "fixture",
+    "date": "2026-12-10"
+  },
+  "brief": {
+    "audience": "agencies",
+    "primaryJob": "sign up and book a demo",
+    "viewerMustNotice": "the offer",
+    "primaryAction": "sign up or book",
+    "successSignal": "they click one of them",
+    "singlePrimaryJob": false
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schema": "game-client-2d/buffer-proof@1",
+  "action": "jump",
+  "replay": "input/replays/jump-one-frame-early.json",
+  "press_frame": 640,
+  "land_frame": 641,
+  "activate_frame": 641,
+  "frame_ms": 16.667,
+  "log_slice": [
+    [640, "jump_down"],
+    [640, "airborne"],
+    [641, "grounded"],
+    [641, "jump_fired"]
+  ]
+}

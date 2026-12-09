@@ -1,0 +1,29 @@
+{
+  "schema": "dsh-source-verification/citation-record@1",
+  "record": {
+    "id": "fixture-fail-rung1-observed-missing",
+    "title": "FAILURE FIXTURE: a rung-1 claim with no command and a hedge instead of output",
+    "generatedAt": "2026-12-10T02:20:00+08:00",
+    "environment": {
+      "os": "Microsoft Windows 11 [10.0.26100.9818]",
+      "shell": "powershell.exe",
+      "shellVersion": "5.1.26100.9818",
+      "pwsh": false,
+      "probedAt": "2026-12-10"
+    }
+  },
+  "claims": [
+    {
+      "id": "C1",
+      "claim": "the freshener CLI supports a --dry-run flag",
+      "kind": "fact",
+      "rung": 1,
+      "source": "local:freshener",
+      "fetched": "2026-12-10",
+      "observed": "it should work",
+      "proves": "that the flag exists",
+      "doesNotProve": "that it does anything on a real tree",
+      "verdict": "confirmed"
+    }
+  ]
+}

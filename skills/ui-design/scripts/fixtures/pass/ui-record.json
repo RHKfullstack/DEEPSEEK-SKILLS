@@ -1,0 +1,208 @@
+{
+  "_help": "Passing fixture for check-ui-record.mjs. It is a record about a real stylesheet and two real PNG files; it is not a design template and it is not a claim of taste.",
+  "recordVersion": "1.0",
+  "status": "complete",
+  "blockedReason": null,
+  "stopConditionsHit": [],
+
+  "page": {
+    "name": "Invoice overview",
+    "route": "/invoices",
+    "platform": "web",
+    "owner": "fixture",
+    "date": "2026-12-10"
+  },
+
+  "brief": {
+    "audience": "a finance clerk working a queue of unpaid invoices",
+    "primaryJob": "find the one invoice that needs action today",
+    "viewerMustNotice": "the overdue amount and the single next action beside it",
+    "primaryAction": "open the overdue invoice",
+    "successSignal": "the clerk reaches the overdue invoice without scrolling past the table",
+    "singlePrimaryJob": true
+  },
+
+  "references": [
+    {
+      "source": "Linear inbox",
+      "url": "https://linear.app",
+      "borrow": ["measure", "weight", "restraint"],
+      "notBorrowing": "its brand hue and its command palette"
+    },
+    {
+      "source": "Stripe dashboard invoices table",
+      "url": "https://stripe.com",
+      "borrow": ["bands", "first-visual"],
+      "notBorrowing": "its colour system"
+    }
+  ],
+
+  "system": {
+    "tokensFile": "tokens.css",
+    "surfaceLanguage": {
+      "choice": "tinted",
+      "howApplied": "content containers use --surface and --surface-2 steps with no border; only inputs keep a --border-strong hairline because the boundary identifies the control"
+    },
+    "outlineCardDefault": false,
+    "outlineCardBudget": 4,
+    "signatureDecision": {
+      "kind": "type-pairing",
+      "statement": "Source Serif 4 sets only the money, Inter Tight sets every control label, so the amount reads as data and not as chrome",
+      "whereItShows": "screen overview, the amount cell in each table row and the total above the table"
+    },
+    "rejectedAlternatives": [
+      { "option": "elevated cards with a soft shadow on every row group", "whyRejected": "the table already draws one boundary; a shadow per row group would make six competing surfaces" },
+      { "option": "full-width rows with no container", "whyRejected": "the totals band needs to separate from the rows or the eye loses the sum" }
+    ],
+
+    "typeScale": [12, 14, 16, 20, 25, 31, 39, 49],
+    "spacingScale": [4, 8, 12, 16, 24, 32, 48, 64, 96],
+    "radii": [6, 10, 16, 999],
+
+    "fonts": [
+      { "role": "text", "family": "Source Serif 4", "weights": [400, 600], "licensed": true },
+      { "role": "display", "family": "Inter Tight", "weights": [500], "licensed": true }
+    ],
+
+    "colour": {
+      "bg": "#f6f5f2",
+      "surface": "#fdfcfa",
+      "surface2": "#eeede8",
+      "border": "#ddd9d1",
+      "borderStrong": "#6f6a5f",
+      "text": "#1d1c1a",
+      "textMuted": "#5f5b53",
+      "accent": "#9c3d1f",
+      "accentContrast": "#fdfcfa",
+      "success": "#2f6b3f",
+      "warning": "#8a5a00",
+      "danger": "#a12a2a"
+    },
+
+    "contrastPairs": [
+      { "fg": "text", "bg": "bg", "sizeClass": "body" },
+      { "fg": "textMuted", "bg": "bg", "sizeClass": "body" },
+      { "fg": "accentContrast", "bg": "accent", "sizeClass": "body" },
+      { "fg": "borderStrong", "bg": "surface", "sizeClass": "ui" }
+    ],
+
+    "darkMode": "derived",
+    "tapTargetMinPx": 44,
+    "bgIsPaper": false
+  },
+
+  "screens": [
+    {
+      "id": "overview",
+      "name": "Invoice overview",
+      "dataSurface": true,
+      "sourceFiles": ["app.css", "tokens.css"],
+      "shots": [
+        { "viewport": { "width": 1440, "height": 900 }, "dpr": 1, "file": "../shots/home-1440.png" },
+        { "viewport": { "width": 390, "height": 844 }, "dpr": 1, "file": "../shots/home-390.png" }
+      ],
+      "typeSizesUsed": [14, 16, 25, 49],
+      "spacingUsed": [4, 8, 12, 16, 24, 32, 48],
+      "radiiUsed": [10, 16],
+      "sectionGapPx": 48,
+      "components": [
+        {
+          "name": "Primary action",
+          "kind": "action",
+          "probe": ".primary-btn",
+          "states": [
+            { "id": "default", "probe": ".primary-btn" },
+            { "id": "hover", "probe": ".primary-btn:hover" },
+            { "id": "active", "probe": ".primary-btn:active" },
+            { "id": "focus-visible", "probe": ".primary-btn:focus-visible" },
+            { "id": "disabled", "probe": ".primary-btn:disabled" },
+            { "id": "loading", "probe": ".primary-btn[data-loading=\"true\"]" }
+          ]
+        },
+        {
+          "name": "Search field",
+          "kind": "field",
+          "probe": ".field__input",
+          "states": [
+            { "id": "default", "probe": ".field__input" },
+            { "id": "hover", "probe": ".field__input:hover" },
+            { "id": "focus-visible", "probe": ".field__input:focus-visible" },
+            { "id": "disabled", "probe": ".field__input:disabled" },
+            { "id": "error", "probe": ".field__input[aria-invalid=\"true\"]" }
+          ]
+        },
+        {
+          "name": "Invoice table",
+          "kind": "surface",
+          "probe": ".table",
+          "states": [
+            { "id": "default", "probe": ".table" },
+            { "id": "loading", "probe": ".table[data-state=\"loading\"]" },
+            { "id": "empty", "probe": ".table[data-state=\"empty\"]" },
+            { "id": "error", "probe": ".table[data-state=\"error\"]" }
+          ]
+        }
+      ],
+      "tapTargets": [
+        { "element": "Primary action", "selector": ".primary-btn" },
+        { "element": "Search field", "selector": ".field__input" }
+      ]
+    }
+  ],
+
+  "sourceScan": {
+    "roots": ["."],
+    "tokenFiles": ["tokens.css"],
+    "allow": [],
+    "skip": []
+  },
+
+  "critique": {
+    "ranAgainst": "../shots/home-1440.png",
+    "items": [
+      { "id": "tokens-only", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "raw-colour-literals-outside-tokens", "value": 0, "observation": "0 hex or rgb() literals found in app.css" }] },
+      { "id": "one-surface-language", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "bordered-and-rounded-containers", "value": 2, "observation": "2: the search input and the table, both of which identify a control boundary" }, { "kind": "file", "path": "../shots/home-1440.png" }] },
+      { "id": "signature-decision", "verdict": "pass", "evidence": [{ "kind": "file", "path": "../shots/home-1440.png" }, { "kind": "count", "metric": "elements-set-in-the-serif-face", "value": 1, "observation": "1 role: the money column" }] },
+      { "id": "cover-test", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "elements-a-competitor-would-copy-by-accident", "value": 0, "observation": "amounts in serif at 25px against sans labels at 14px is the only surface choice here" }] },
+      { "id": "type-hierarchy", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "distinct-type-sizes", "value": 4, "observation": "14, 16, 25, 49 - ratio 3.5" }] },
+      { "id": "contrast", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "declared-contrast-pairs", "value": 4, "observation": "4 pairs, all computed above their floor by the gate" }] },
+      { "id": "state-coverage", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "declared-state-probes", "value": 15, "observation": "6 action states, 5 field states, 4 surface states" }] },
+      { "id": "keyboard-order", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "focusables-with-a-visible-ring", "value": 9, "observation": "9 of 9 focusables have a :focus-visible ring in app.css" }] },
+      { "id": "rhythm", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "section-gap-px", "value": 48, "observation": "48px between the header band and the table" }] },
+      { "id": "mobile-390", "verdict": "pass", "evidence": [{ "kind": "file", "path": "../shots/home-390.png" }, { "kind": "count", "metric": "horizontal-scroll-px", "value": 0, "observation": "document scrollWidth equals 390 at 390" }] },
+      { "id": "one-primary-action", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "primary-buttons-per-view", "value": 1, "observation": "1 filled button; the row action is a text link" }] },
+      { "id": "real-content", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "placeholder-strings", "value": 0, "observation": "no lorem ipsum and no John Doe in the source" }] },
+      { "id": "platform-controls", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "native-dialog-calls", "value": 0, "observation": "no confirm, alert or prompt in the source" }] },
+      { "id": "dark-mode", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "re-derived-dark-role-values", "value": 12, "observation": "12 roles re-derived inside prefers-color-scheme: dark" }] }
+    ]
+  },
+
+  "handoff": {
+    "files": ["ui-record.json", "tokens.css", "app.css", "../shots/home-1440.png", "../shots/home-390.png"],
+    "notes": "the token sheet is the hand-off: the next screen in this product reads system.* and never re-picks a scale"
+  },
+
+  "decisions": [
+    {
+      "decision": "surface language for content containers",
+      "options": ["tinted steps", "elevation only", "hairline on tint"],
+      "chosen": "tinted steps",
+      "why": "the table already owns the one boundary the screen needs; a second bordered box around it would compete with it",
+      "reversible": true
+    },
+    {
+      "decision": "type pairing",
+      "options": ["one sans at three weights", "serif for money plus sans for labels", "two sans families"],
+      "chosen": "serif for money plus sans for labels",
+      "why": "the amount is the decision the clerk makes, so it gets a different texture from the chrome around it",
+      "reversible": true
+    },
+    {
+      "decision": "where the primary action lives",
+      "options": ["in the table row", "in a toolbar above the table", "in the totals band"],
+      "chosen": "in the totals band",
+      "why": "the overdue total and its action read as one sentence instead of two competing zones",
+      "reversible": false
+    }
+  ]
+}

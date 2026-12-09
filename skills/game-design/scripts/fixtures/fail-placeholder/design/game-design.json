@@ -1,0 +1,351 @@
+{
+    "schemaVersion":  "1.0",
+    "game":  {
+                 "title":  "Ashfall",
+                 "genre":  "TODO: pick a genre by Friday",
+                 "engine":  "godot-4.3",
+                 "engineTemplate":  false,
+                 "platforms":  [
+                                   "windows",
+                                   "linux"
+                               ],
+                 "sessionMinutes":  35
+             },
+    "defaults":  [
+                     {
+                         "surface":  "main menu and scene flow",
+                         "decision":  "replaced",
+                         "replacement":  "diegetic camp hub; the build opens in the slice with no title screen"
+                     },
+                     {
+                         "surface":  "save system",
+                         "decision":  "replaced",
+                         "replacement":  "single-slot checkpoint save with a versioned header and a migration hook"
+                     },
+                     {
+                         "surface":  "settings menu",
+                         "decision":  "replaced",
+                         "replacement":  "in-world board at the camp with four toggles and no audio sliders"
+                     },
+                     {
+                         "surface":  "pause menu",
+                         "decision":  "kept",
+                         "why":  "the platform requires a system pause path reachable from the gamepad; the engine\u0027s pause handler is the correct one and is restyled"
+                     }
+                 ],
+    "resources":  [
+                      {
+                          "id":  "xp",
+                          "kind":  "xp"
+                      },
+                      {
+                          "id":  "gold",
+                          "kind":  "currency"
+                      },
+                      {
+                          "id":  "iron",
+                          "kind":  "item"
+                      },
+                      {
+                          "id":  "stamina",
+                          "kind":  "stamina"
+                      }
+                  ],
+    "loop":  {
+                 "verb":  "fight",
+                 "steps":  [
+                               {
+                                   "action":  "fight a tier-1 enemy",
+                                   "reward":  [
+                                                  "xp",
+                                                  "gold",
+                                                  "iron"
+                                              ],
+                                   "spend":  [
+                                                 "stamina"
+                                             ],
+                                   "stronger":  "stamina spent in the fight is what makes the next pull a decision, not a formality"
+                               },
+                               {
+                                   "action":  "level up at the camp",
+                                   "reward":  [
+                                                  "stamina"
+                                              ],
+                                   "spend":  [
+                                                 "xp",
+                                                 "gold"
+                                             ],
+                                   "stronger":  "each stage raises player_dps from 10 to 25, which is what opens tier-2 enemies"
+                               },
+                               {
+                                   "action":  "craft gear at the camp forge",
+                                   "reward":  [
+                                                  "stamina"
+                                              ],
+                                   "spend":  [
+                                                 "iron",
+                                                 "gold"
+                                             ],
+                                   "stronger":  "crafted gear shortens time-to-kill, so the same tier is cleared with fewer resources"
+                               }
+                           ],
+                 "sessionGain":  "one stage of progression and at least one crafted item per 35-minute session",
+                 "failureCost":  "the encounter restarts at the camp with the gold spent on repairs already gone",
+                 "recovery":  "banked iron and the camp stash are never lost; the player re-enters the tier with the same gear",
+                 "fantasy":  "a scavenger who turns a dead valley\u0027s scrap into a weapon worth carrying"
+             },
+    "pillars":  [
+                    {
+                        "name":  "combat reads in one frame",
+                        "referenceGame":  "Hades",
+                        "referenceUrl":  "https://www.supergiantgames.com/games/hades/",
+                        "whatIsMatched":  "telegraph colour and wind-up timing, so a hit is legible before it lands",
+                        "probe":  "a new player calls the next attack correctly three times in a row on first contact"
+                    },
+                    {
+                        "name":  "progression is legible without a spreadsheet",
+                        "referenceGame":  "Vampire Survivors",
+                        "referenceUrl":  "https://poncle.itch.io/vampire-survivors",
+                        "whatIsMatched":  "the reward screen states what changed and what the next unlock costs",
+                        "probe":  "a player can say what their next upgrade is without opening a menu"
+                    },
+                    {
+                        "name":  "crafting changes the fight, not the number",
+                        "referenceGame":  "Monster Hunter: World",
+                        "whatIsMatched":  "a crafted item adds a verb the player did not have before the hunt",
+                        "probe":  "every tier-2 weapon unlocks at least one new attack or movement option"
+                    }
+                ],
+    "systems":  [
+                    {
+                        "id":  "combat",
+                        "kind":  "combat",
+                        "rules":  [
+                                      "a hit resolves after its wind-up frame; there is no instant damage",
+                                      "player_dps is weapon_damage times attacks_per_second, never a hidden multiplier",
+                                      "stamina gates the dodge; at zero stamina the player can still walk and cannot dodge"
+                                  ]
+                    },
+                    {
+                        "id":  "progression",
+                        "kind":  "progression",
+                        "rules":  [
+                                      "xp is earned only from enemies killed and is spent only at the camp",
+                                      "a stage grants a flat weapon_damage step and one new combat verb",
+                                      "at the cap the player keeps earning iron, which still buys crafted gear"
+                                  ]
+                    },
+                    {
+                        "id":  "economy",
+                        "kind":  "economy",
+                        "rules":  [
+                                      "gold enters from enemy drops and quest rewards and leaves through repairs and crafting",
+                                      "no item is sold to an npc for more than it costs to craft",
+                                      "prices are set in config/tuning/economy.json, never in a scene"
+                                  ]
+                    },
+                    {
+                        "id":  "position",
+                        "kind":  "movement",
+                        "rules":  [
+                                      "the player moves on a 2D plane with 8-directional input and no acceleration curve",
+                                      "dodge distance is fixed at 96 pixels and ignores the analog magnitude"
+                                  ]
+                    },
+                    {
+                        "id":  "loot",
+                        "kind":  "drops",
+                        "rules":  [
+                                      "every enemy rolls one table; no enemy rolls two",
+                                      "a table\u0027s pity counter is per-player and resets when the guarantee drops",
+                                      "weights live in the table files, not in enemy scripts"
+                                  ]
+                    }
+                ],
+    "progression":  {
+                        "curve":  "quadratic",
+                        "stages":  [
+                                       {
+                                           "id":  "stage-1",
+                                           "order":  1,
+                                           "unlockCost":  100,
+                                           "minutesToNext":  20,
+                                           "powerMetric":  "player_dps",
+                                           "powerValue":  10
+                                       },
+                                       {
+                                           "id":  "stage-2",
+                                           "order":  2,
+                                           "unlockCost":  250,
+                                           "minutesToNext":  35,
+                                           "powerMetric":  "player_dps",
+                                           "powerValue":  16
+                                       },
+                                       {
+                                           "id":  "stage-3",
+                                           "order":  3,
+                                           "unlockCost":  600,
+                                           "minutesToNext":  50,
+                                           "powerMetric":  "player_dps",
+                                           "powerValue":  25
+                                       }
+                                   ],
+                        "timeToMaxMinutes":  105,
+                        "cap":  "stage-3",
+                        "atCap":  "xp stops accruing; gold and iron continue, and the cap stage unlocks the tier-2 loot table"
+                    },
+    "economy":  {
+                    "applies":  true,
+                    "currencies":  [
+                                       {
+                                           "id":  "gold",
+                                           "sources":  [
+                                                           {
+                                                               "id":  "enemy-drops",
+                                                               "amountPerHour":  120
+                                                           },
+                                                           {
+                                                               "id":  "quest-rewards",
+                                                               "amountPerHour":  40
+                                                           }
+                                                       ],
+                                           "sinks":  [
+                                                         {
+                                                             "id":  "repairs-and-potions",
+                                                             "amountPerHour":  90
+                                                         },
+                                                         {
+                                                             "id":  "crafting",
+                                                             "amountPerHour":  55
+                                                         }
+                                                     ],
+                                           "netTolerancePerHour":  30
+                                       }
+                                   ],
+                    "loot":  [
+                                 {
+                                     "id":  "tier-1-weapon",
+                                     "weightTotal":  100,
+                                     "entries":  [
+                                                     {
+                                                         "item":  "iron-sword",
+                                                         "weight":  70
+                                                     },
+                                                     {
+                                                         "item":  "steel-sword",
+                                                         "weight":  30
+                                                     }
+                                                 ],
+                                     "farmedItem":  "steel-sword",
+                                     "pity":  {
+                                                  "afterAttempts":  10,
+                                                  "guarantee":  "steel-sword"
+                                              }
+                                 }
+                             ]
+                },
+    "balance":  {
+                    "csv":  "design/balance.csv",
+                    "rows":  [
+                                 {
+                                     "metric":  "ttk.basic",
+                                     "unit":  "s",
+                                     "formula":  "ttk_basic = enemy_hp / player_dps",
+                                     "source":  "config/tuning/enemies.json",
+                                     "tolerancePct":  10
+                                 },
+                                 {
+                                     "metric":  "gold.net_per_hour",
+                                     "unit":  "gold/h",
+                                     "formula":  "gold_net_per_hour = income_per_hour - sink_per_hour",
+                                     "source":  "config/tuning/economy.json",
+                                     "tolerancePct":  50
+                                 }
+                             ]
+                },
+    "authority":  {
+                      "mode":  "online",
+                      "systems":  [
+                                      {
+                                          "system":  "combat",
+                                          "owner":  "server",
+                                          "onDesync":  "client replays the last acknowledged input and snaps to the server position",
+                                          "onDisconnect":  "session held for 60 s, then the character is removed and the player returns to the camp"
+                                      },
+                                      {
+                                          "system":  "progression",
+                                          "owner":  "server",
+                                          "onDesync":  "stage and xp are re-read from the server; the client never sends a level",
+                                          "onDisconnect":  "progress is already persisted on the server"
+                                      },
+                                      {
+                                          "system":  "economy",
+                                          "owner":  "server",
+                                          "onDesync":  "gold balance is replaced by the server value; the client reconciles without a popup",
+                                          "onDisconnect":  "the pending trade is cancelled and the gold stays put"
+                                      },
+                                      {
+                                          "system":  "position",
+                                          "owner":  "server",
+                                          "onDesync":  "client snaps to the last acknowledged position",
+                                          "onDisconnect":  "the character stops; no input is queued"
+                                      },
+                                      {
+                                          "system":  "loot",
+                                          "owner":  "server",
+                                          "onDesync":  "the roll is committed server-side before the item is shown",
+                                          "onDisconnect":  "an unclaimed roll is mailed to the player stash"
+                                      }
+                                  ],
+                      "channels":  [
+                                       {
+                                           "id":  "position",
+                                           "owner":  "server"
+                                       },
+                                       {
+                                           "id":  "damage",
+                                           "owner":  "server"
+                                       },
+                                       {
+                                           "id":  "loot",
+                                           "owner":  "server"
+                                       },
+                                       {
+                                           "id":  "currency",
+                                           "owner":  "server"
+                                       }
+                                   ]
+                  },
+    "contentPipeline":  {
+                            "types":  [
+                                          {
+                                              "id":  "enemy",
+                                              "authoringTool":  "godot resource editor",
+                                              "unitBudget":  12,
+                                              "minutesPerUnit":  45,
+                                              "validation":  "scripts/validate-enemies.ps1"
+                                          },
+                                          {
+                                              "id":  "level",
+                                              "authoringTool":  "tiled",
+                                              "unitBudget":  2,
+                                              "minutesPerUnit":  120,
+                                              "validation":  "scripts/validate-levels.ps1"
+                                          }
+                                      ],
+                            "totalContentMinutes":  780
+                        },
+    "slice":  {
+                  "scope":  "one tier-1 room, two enemy types, the camp forge, one save slot",
+                  "buildCommand":  "godot --headless --export-debug windows build/ashfall-slice.exe",
+                  "capturePath":  "design/captures/slice-playtest.png",
+                  "playedBy":  "qa-2",
+                  "playedOn":  "2026-12-09",
+                  "sessionMinutes":  12,
+                  "proved":  [
+                                 "a new player clears the room without being told which attack to dodge",
+                                 "one full loop closes in 4 minutes: fight, level, craft, fight",
+                                 "the save survives a quit and relaunch at the camp checkpoint"
+                             ]
+              }
+}

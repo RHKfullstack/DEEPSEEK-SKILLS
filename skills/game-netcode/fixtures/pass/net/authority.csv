@@ -1,0 +1,10 @@
+system,owner,reward,reconcile,tolerance_ms,reject_rule,evidence,notes
+movement,predicted,no,rollback,120,clamp,src/net/prediction.ts:9,local player predicted and reconciled
+enemy_position,server,no,interpolate,0,clamp,src/net/snapshots.ts:11,remote entities interpolated between snapshots
+damage_hit,server,yes,none,0,reject,src/net/combat.ts:10,server validates every hit against the bounded rewind
+loot_drop,server,yes,none,0,reject,src/net/loot.ts:6,server rolls the drop and tells the client
+currency_spend,server,yes,none,0,reject,src/economy/spend.ts:4,spend request validated server side
+ability_cooldown,server,yes,none,0,reject,src/net/abilities.ts:5,cooldown is enforced on the server
+chat_message,relayed,no,none,0,ignore,src/net/chat.ts:3,relayed only; moderation lives in game-backend
+cosmetic_emote,relayed,no,none,0,ignore,src/net/emote.ts:3,cosmetic only
+hud_layout,client,no,none,0,ignore,src/ui/hud.ts:2,local preference only

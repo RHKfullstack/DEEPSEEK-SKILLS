@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <g id="ring--tint" data-pass="tint" fill="currentColor" fill-opacity="0.2" stroke="none">
+    <circle cx="10.5" cy="10.5" r="7" fill="currentColor" stroke="none"/>
+  </g>
+  <g id="ring">
+    <circle cx="10.5" cy="10.5" r="7"/>
+  </g>
+  <g id="handle">
+    <line x1="15.5" y1="15.5" x2="20" y2="20"/>
+  </g>
+</svg>

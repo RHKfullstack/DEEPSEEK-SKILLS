@@ -1,0 +1,3 @@
+heap_diff before=412.6MiB after=418.1MiB delta=+5.5MiB over 240min steady load
+top growth: OrderRepo line-item buffer  +4.1MiB held (was: released per call after change)
+cpprof summary: p95 inflation from buffer copy = 0.4% of request wall time

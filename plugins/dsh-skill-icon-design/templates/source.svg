@@ -1,0 +1,19 @@
+<!--
+  source.svg - the single drawing an icon's four treatments are derived from.
+
+  Copy to icons/<name>/source.svg and replace the two parts. Rules the checker proves:
+    - every drawing element sits inside <g id="part-name">; 2-8 parts when the icon animates
+    - coordinates are multiples of grid.snap (0.5 here) and stay inside the live area (2..22)
+    - stroke, cap and join come from the root; paint is always currentColor / none / var(--token)
+    - open geometry is stroked in every treatment; closed geometry is also filled in solid
+  Then run: node scripts/build-treatments.mjs <set-dir>
+  Never edit the four derived files - fix this one and rebuild.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <g id="frame">
+    <rect x="3.5" y="3.5" width="17" height="17" rx="2"/>
+  </g>
+  <g id="mark">
+    <path d="M7.5 12 L10.5 15 L16.5 8" data-shape="polyline"/>
+  </g>
+</svg>

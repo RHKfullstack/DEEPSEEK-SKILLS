@@ -1,0 +1,52 @@
+{
+  "_note": "Choreography authored per icon from what the object does. Durations 240-420ms, stagger 30-60ms.",
+  "icons": {
+    "gift": {
+      "motion": "pop",
+      "parts": [
+        "lid"
+      ],
+      "pivot": "2.5,10.5",
+      "trigger": "hover",
+      "durationMs": 320,
+      "staggerMs": 0,
+      "reducedMotion": "final-pose",
+      "because": "the lid lifts off the box and drops back onto it"
+    },
+    "search": {
+      "motion": "draw",
+      "parts": [
+        "ring",
+        "handle"
+      ],
+      "trigger": "press",
+      "durationMs": 380,
+      "staggerMs": 40,
+      "reducedMotion": "final-pose",
+      "because": "the lens draws itself and the handle follows a beat later"
+    },
+    "heart": {
+      "motion": "thump",
+      "parts": [
+        "heart"
+      ],
+      "trigger": "press",
+      "durationMs": 360,
+      "staggerMs": 0,
+      "reducedMotion": "final-pose",
+      "because": "the muscle contracts twice, as a heart actually beats"
+    },
+    "rocket": {
+      "motion": "rise",
+      "parts": [
+        "body",
+        "flame"
+      ],
+      "trigger": "mount",
+      "durationMs": 400,
+      "staggerMs": 50,
+      "reducedMotion": "final-pose",
+      "because": "the body lifts while the flame shortens and fades behind it"
+    }
+  }
+}

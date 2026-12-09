@@ -1,0 +1,144 @@
+{
+  "schemaVersion": "game-assets/1",
+  "project": "Fixture Pass - Starling Drift",
+  "layers": {
+    "sourceRoot": "assets/source/",
+    "importRoot": "assets/imported/",
+    "buildRoot": "assets/build/",
+    "buildCommitted": false
+  },
+  "importPresets": {
+    "sprite-desktop": { "kinds": ["sprite"], "platform": "desktop", "format": "png", "compression": "lossless" },
+    "texture-desktop": { "kinds": ["texture"], "platform": "desktop", "format": "png", "compression": "bc7" },
+    "model-desktop": { "kinds": ["model"], "platform": "desktop", "format": "glb", "compression": "meshopt" },
+    "audio-sfx": { "kinds": ["audio"], "platform": "all", "format": "ogg", "compression": "vorbis-q4" },
+    "audio-stream": { "kinds": ["audio"], "platform": "all", "format": "ogg", "compression": "vorbis-q6" },
+    "font-runtime": { "kinds": ["font"], "platform": "all", "format": "ttf", "compression": "none" }
+  },
+  "credits": {
+    "recordFile": "assets/CREDITS.md",
+    "inGameScreen": "src/ui/credits_screen.gd"
+  },
+  "localization": {
+    "locales": ["en", "ja"],
+    "stringTable": "src/l10n/strings.csv",
+    "pseudoLocalization": {
+      "ran": true,
+      "capture": "assets/source/captures/pseudo-loc-10pct.png",
+      "expansion": "40pct"
+    }
+  },
+  "audio": {
+    "sampleRate": 48000,
+    "buses": [
+      { "name": "master", "role": "master", "parent": null, "volumeDb": 0 },
+      { "name": "music", "role": "music", "parent": "master", "volumeDb": -3,
+        "ducking": { "under": "voice", "duckDb": -9, "attackMs": 80, "releaseMs": 400 } },
+      { "name": "sfx", "role": "sfx", "parent": "master", "volumeDb": -6 },
+      { "name": "ui", "role": "ui", "parent": "master", "volumeDb": -8 },
+      { "name": "voice", "role": "voice", "parent": "master", "volumeDb": -4 }
+    ],
+    "loudness": {
+      "integratedLufs": -16,
+      "truePeakDbfs": -1.5,
+      "measured": [
+        { "assetPath": "assets/imported/audio/music/level_one_theme.ogg", "integratedLufs": -15.6, "truePeakDbfs": -1.9, "analyser": "ffmpeg ebur128 (fixture run)" },
+        { "assetPath": "assets/imported/audio/sfx/weapons/blaster_fire.ogg", "integratedLufs": -17.1, "truePeakDbfs": -2.4, "analyser": "ffmpeg ebur128 (fixture run)" }
+      ]
+    },
+    "voiceLimit": 32
+  },
+  "assets": [
+    {
+      "path": "assets/imported/sprites/characters/hero_run_00.png",
+      "kind": "sprite",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://kenney.nl/assets/platformer-pack-redux",
+      "author": "Kenney",
+      "sha256": "c4619b13ae5589499a0f87823fbf63ae109f1dce4ad40a4fc0c8ba05611fc362",
+      "modified": true,
+      "modifications": "Recoloured to the project palette and cropped to 96x96.",
+      "importPreset": "sprite-desktop",
+      "sourcePath": "assets/source/sprites/characters/hero_run.aseprite"
+    },
+    {
+      "path": "assets/imported/sprites/ui/coin_idle_00.png",
+      "kind": "sprite",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://kenney.nl/assets/ui-pack",
+      "author": "Kenney",
+      "sha256": "f7722714840e98074fbf0f22d44a34f4ee203914771bd3490e271b7cc3b434fe",
+      "modified": false,
+      "importPreset": "sprite-desktop"
+    },
+    {
+      "path": "assets/imported/models/props/crate.glb",
+      "kind": "model",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://quaternius.com/packs/ultimateprops",
+      "author": "Quaternius",
+      "sha256": "a366062fbb20a29b787691cf8630a139cabc53883e915a8beaeb133aee39ca0d",
+      "modified": false,
+      "importPreset": "model-desktop"
+    },
+    {
+      "path": "assets/imported/audio/sfx/weapons/blaster_fire.ogg",
+      "kind": "audio",
+      "license": "in-house",
+      "sourceUrl": "in-house",
+      "author": "Starling Audio Team",
+      "sha256": "8edc2d4ceddf95075dfec9f0038dd1b0a3aa0154d2db8094c83624ff89515721",
+      "modified": false,
+      "importPreset": "audio-sfx",
+      "bus": "sfx",
+      "loop": false
+    },
+    {
+      "path": "assets/imported/audio/music/level_one_theme.ogg",
+      "kind": "audio",
+      "license": "commissioned",
+      "sourceUrl": "https://starlingsound.example/commission-2026-03",
+      "author": "Mara Villanueva",
+      "licenseHolder": "Mara Villanueva (Nightjar Sound)",
+      "licenseFile": "assets/source/licenses/music-commission.txt",
+      "sha256": "15560962b892fcae88f61902e7f6efb2fcfe5321e05097055d6569df7863db3b",
+      "modified": false,
+      "importPreset": "audio-stream",
+      "bus": "music",
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSample": 2116800
+    },
+    {
+      "path": "assets/imported/fonts/starling_sans.ttf",
+      "kind": "font",
+      "license": "OFL-1.1",
+      "sourceUrl": "https://northwindtype.example/starling-sans",
+      "author": "Northwind Type",
+      "attribution": "Starling Sans by Northwind Type, SIL Open Font License 1.1 (https://openfontlicense.org)",
+      "licenseFile": "assets/source/licenses/starling-ofl.txt",
+      "sha256": "f2396a24178ff7a7ebf967b1346e118e61516c0787ff437637ef66db39c7f2bd",
+      "modified": false,
+      "importPreset": "font-runtime",
+      "covers": ["en", "ja"]
+    },
+    {
+      "path": "assets/imported/textures/props/crate_wood_basecolor.png",
+      "kind": "texture",
+      "license": "CC-BY-SA-4.0",
+      "sourceUrl": "https://opengameart.org/content/wooden-crate",
+      "author": "Ana Ruiz",
+      "attribution": "Wooden crate base colour by Ana Ruiz, CC BY-SA 4.0 (https://opengameart.org/content/wooden-crate)",
+      "licenseFile": "assets/source/licenses/cc-by-sa-4.0.txt",
+      "legalReview": {
+        "reviewed": true,
+        "reference": "assets/source/legal/cc-by-sa-review.md",
+        "date": "2026-11-02"
+      },
+      "sha256": "f76db22136a4d5314cae6e38a9f11de2d9b06e2e206797bd113ff909edc24df6",
+      "modified": true,
+      "modifications": "Desaturated and downscaled to 512x512.",
+      "importPreset": "texture-desktop"
+    }
+  ]
+}

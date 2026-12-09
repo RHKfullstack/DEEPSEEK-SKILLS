@@ -1,0 +1,181 @@
+{
+  "_help": "Failing fixture: a complete-looking record for the default page. It parses, every field is filled, the rubric is all 'pass' - and the source, the palette and the screenshots say otherwise. The gate must refuse it and name each thing to change.",
+  "recordVersion": "1.0",
+  "status": "complete",
+  "blockedReason": null,
+  "stopConditionsHit": [],
+
+  "page": {
+    "name": "Dashboard",
+    "route": "/dashboard",
+    "platform": "web",
+    "owner": "fixture",
+    "date": "2026-12-10"
+  },
+
+  "brief": {
+    "audience": "everyone who opens the app",
+    "primaryJob": "show the dashboard",
+    "viewerMustNotice": "the cards",
+    "primaryAction": "delete an invoice",
+    "successSignal": "the page loads",
+    "singlePrimaryJob": true
+  },
+
+  "references": [
+    {
+      "source": "Dribbble dashboard shots",
+      "url": "https://dribbble.com",
+      "borrow": ["premium feel"],
+      "notBorrowing": "the brand colours"
+    }
+  ],
+
+  "system": {
+    "tokensFile": "tokens.css",
+    "surfaceLanguage": {
+      "choice": "gradient wash",
+      "howApplied": "a purple to blue gradient behind every card"
+    },
+    "outlineCardDefault": false,
+    "outlineCardBudget": 4,
+    "signatureDecision": {
+      "kind": "aesthetic",
+      "statement": "a modern premium feel",
+      "whereItShows": "everywhere"
+    },
+    "rejectedAlternatives": [
+      { "option": "light theme only", "whyRejected": "the finance team reads it at night" }
+    ],
+
+    "typeScale": [12, 14, 16, 20, 25, 31, 39, 49],
+    "spacingScale": [4, 8, 12, 16, 24, 32, 48, 64, 96],
+    "radii": [4, 7, 12, 20, 999],
+
+    "fonts": [
+      { "role": "text", "family": "Inter", "weights": [400, 500], "licensed": true },
+      { "role": "display", "family": "Poppins", "weights": [600], "licensed": true }
+    ],
+
+    "colour": {
+      "bg": "#ffffff",
+      "surface": "#f9fafb",
+      "surface2": "#f3f4f6",
+      "border": "#e5e7eb",
+      "borderStrong": "#d1d5db",
+      "text": "#000000",
+      "textMuted": "#8a8a8a",
+      "accent": "#7c3aed",
+      "accentContrast": "#ffffff",
+      "success": "#22c55e",
+      "warning": "#f59e0b",
+      "danger": "#ef4444"
+    },
+
+    "contrastPairs": [
+      { "fg": "text", "bg": "bg", "sizeClass": "body" },
+      { "fg": "textMuted", "bg": "bg", "sizeClass": "body" },
+      { "fg": "accentContrast", "bg": "accent", "sizeClass": "body" },
+      { "fg": "borderStrong", "bg": "surface", "sizeClass": "ui" }
+    ],
+
+    "darkMode": "not-supported",
+    "tapTargetMinPx": 44,
+    "bgIsPaper": false
+  },
+
+  "screens": [
+    {
+      "id": "dashboard",
+      "name": "Dashboard",
+      "dataSurface": true,
+      "sourceFiles": ["app.css", "page.jsx"],
+      "shots": [
+        { "viewport": { "width": 1440, "height": 900 }, "dpr": 1, "file": "../shots/home-1440.png" },
+        { "viewport": { "width": 1440, "height": 900 }, "dpr": 1, "file": "../shots/blank-1440.png" }
+      ],
+      "typeSizesUsed": [13, 15, 18, 22, 28, 32, 44, 56],
+      "spacingUsed": [10, 18, 20, 40],
+      "radiiUsed": [4, 7, 12, 20],
+      "sectionGapPx": 12,
+      "components": [
+        {
+          "name": "Delete button",
+          "kind": "action",
+          "probe": ".btn",
+          "states": [
+            { "id": "default", "probe": ".btn" },
+            { "id": "disabled", "probe": ".btn:disabled" }
+          ]
+        },
+        {
+          "name": "Invoice card",
+          "kind": "surface",
+          "probe": ".card",
+          "states": [
+            { "id": "default", "probe": ".card" }
+          ]
+        }
+      ],
+      "tapTargets": [
+        { "element": "Delete button", "selector": ".btn" }
+      ]
+    }
+  ],
+
+  "sourceScan": {
+    "roots": ["."],
+    "tokenFiles": ["tokens.css"],
+    "allow": [],
+    "skip": []
+  },
+
+  "critique": {
+    "ranAgainst": "../shots/home-1440.png",
+    "items": [
+      { "id": "tokens-only", "verdict": "pass", "evidence": [{ "kind": "file", "path": "../shots/home-1440.png" }] },
+      { "id": "one-surface-language", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "cards", "value": 7, "observation": "looks clean and modern" }] },
+      { "id": "signature-decision", "verdict": "pass", "evidence": [{ "kind": "file", "path": "../shots/home-1440.png" }] },
+      { "id": "cover-test", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "competitor-overlap", "value": 0, "observation": "no other product looks like this" }] },
+      { "id": "type-hierarchy", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "distinct-type-sizes", "value": 8, "observation": "8 sizes" }] },
+      { "id": "contrast", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "contrast-pairs", "value": 4, "observation": "4 pairs checked" }] },
+      { "id": "state-coverage", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "states", "value": 2, "observation": "2 states" }] },
+      { "id": "keyboard-order", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "focusables", "value": 3, "observation": "3 focusables" }] },
+      { "id": "rhythm", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "section-gap-px", "value": 12, "observation": "12px gap" }] },
+      { "id": "mobile-390", "verdict": "accepted-fail", "reason": "the client only tests on desktop", "evidence": [{ "kind": "file", "path": "../shots/home-1440.png" }] },
+      { "id": "one-primary-action", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "primary-buttons", "value": 1, "observation": "one filled button" }] },
+      { "id": "real-content", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "placeholder-strings", "value": 0, "observation": "none found" }] },
+      { "id": "platform-controls", "verdict": "pass", "evidence": [{ "kind": "count", "metric": "native-dialogs", "value": 0, "observation": "none found" }] },
+      { "id": "dark-mode", "verdict": "n/a", "evidence": [], "reason": "the product ships one theme" }
+    ]
+  },
+
+  "handoff": {
+    "files": ["ui-record.json", "tokens.css", "app.css", "page.jsx"],
+    "notes": "the cards are reused everywhere"
+  },
+
+  "decisions": [
+    {
+      "decision": "surface treatment",
+      "options": ["gradient wash", "tinted steps", "elevation"],
+      "chosen": "gradient wash",
+      "why": "it makes the dashboard feel alive",
+      "reversible": true
+    },
+    {
+      "decision": "type scale",
+      "options": ["one scale", "one per component"],
+      "chosen": "one per component",
+      "why": "each card reads better at its own size",
+      "reversible": true
+    },
+    {
+      "decision": "button height",
+      "options": ["36px", "44px"],
+      "chosen": "36px",
+      "why": "it fits more rows above the fold",
+      "reversible": false
+    }
+  ]
+}

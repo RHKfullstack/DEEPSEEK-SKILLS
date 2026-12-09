@@ -1,0 +1,10 @@
+system,owner,reward,reconcile,tolerance_ms,reject_rule,evidence,notes
+movement,TODO,TODO,TODO,TODO,TODO,TODO,local player predicted and reconciled; remote entities interpolated
+enemy_position,TODO,TODO,TODO,TODO,TODO,TODO,remote entities only
+damage_hit,TODO,TODO,TODO,TODO,TODO,TODO,every hit the client claims
+loot_drop,TODO,TODO,TODO,TODO,TODO,TODO,anything the player receives
+currency_spend,TODO,TODO,TODO,TODO,TODO,TODO,money in and out
+ability_cooldown,TODO,TODO,TODO,TODO,TODO,TODO,fire rate and ability casts
+chat_message,TODO,TODO,TODO,TODO,TODO,TODO,relayed only; moderation and persistence belong to game-backend
+cosmetic_emote,TODO,TODO,TODO,TODO,TODO,TODO,cosmetic only
+hud_layout,TODO,TODO,TODO,TODO,TODO,TODO,local preference only

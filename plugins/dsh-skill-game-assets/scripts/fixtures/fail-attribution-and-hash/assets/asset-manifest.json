@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "game-assets/1",
+  "project": "Fixture Fail - Attribution And Hash",
+  "layers": {
+    "sourceRoot": "assets/source/",
+    "importRoot": "assets/imported/",
+    "buildRoot": "assets/build/",
+    "buildCommitted": false
+  },
+  "importPresets": {
+    "texture-desktop": { "kinds": ["texture"], "platform": "desktop", "format": "png", "compression": "bc7" }
+  },
+  "credits": {
+    "recordFile": "assets/CREDITS.md",
+    "inGameScreen": "src/ui/credits_screen.gd"
+  },
+  "assets": [
+    {
+      "path": "assets/imported/textures/props/crate_wood_basecolor.png",
+      "kind": "texture",
+      "license": "CC-BY-SA-4.0",
+      "sourceUrl": "https://opengameart.org/content/wooden-crate",
+      "author": "Ana Ruiz",
+      "attribution": "Wooden crate base colour by Ana Ruiz, CC BY-SA 4.0 (https://opengameart.org/content/wooden-crate)",
+      "licenseFile": "assets/source/licenses/cc-by-sa-4.0.txt",
+      "legalReview": {
+        "reviewed": true,
+        "reference": "assets/source/legal/cc-by-sa-review.md",
+        "date": "2026-11-02"
+      },
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "modified": true,
+      "modifications": "Desaturated and downscaled to 512x512.",
+      "importPreset": "texture-desktop"
+    }
+  ]
+}

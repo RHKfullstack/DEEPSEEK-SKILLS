@@ -1,0 +1,30 @@
+{
+  "name": "dsh-skill-game-client-3d",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Build a 3D game client around a checked render profile - draw-call, triangle, texture-memory and shadow-caster budgets, unit and import scale, lighting strategy, LOD chains switched by screen coverage, occlusion and instancing proven before-and-after, a collision-layer matrix and per-pass frame attribution. Use when implementing 3D rendering, importing models, setting up lighting or shadows, debugging frame drops in 3D, or taking a 3D prototype toward a shippable build.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "templates",
+    "scripts",
+    "fixtures"
+  ],
+  "dsh": {
+    "id": "dsh-skill-game-client-3d",
+    "name": "dsh-skill-game-client-3d",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

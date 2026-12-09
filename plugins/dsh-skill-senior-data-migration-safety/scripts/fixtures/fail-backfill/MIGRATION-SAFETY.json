@@ -1,0 +1,75 @@
+{
+  "schema_version": "1",
+  "migration": {
+    "engine": "postgres",
+    "engine_version": "16.2",
+    "runner": "laravel-migrations",
+    "runner_wraps_ddl_in_transaction": false,
+    "owner": "dana-ops",
+    "ticket": "CHG-4415",
+    "target_release": "R-2026-12-11"
+  },
+  "target_table": {
+    "name": "orders",
+    "production_row_count": 200000000,
+    "clone_row_count": 200000000,
+    "method": "pg_class.reltuples after ANALYZE on the prod-standby, 2026-12-09",
+    "clone_environment": "staging-rds-clone-2026-12-09"
+  },
+  "budget": {
+    "max_lock_seconds": 2.0,
+    "source": "orders-deploy-runbook.md section 4, approved by the on-call lead 2026-12-01"
+  },
+  "statements": [
+    {
+      "id": "S1",
+      "sql": "UPDATE orders SET total = total * 100",
+      "class": "data",
+      "release": "R-2026-12-11",
+      "lock_level": "ROW EXCLUSIVE held until the single statement commits",
+      "rewrites_table": true,
+      "source": "https://www.postgresql.org/docs/current/explicit-locking.html",
+      "measured_duration_ms": 184000,
+      "measured_peak_blocked_seconds": 0.5,
+      "lock_timeout_present": false
+    }
+  ],
+  "expand_contract": {
+    "applicable": false,
+    "add_release": "",
+    "dual_write_release": "",
+    "backfill_release": "",
+    "read_switch_release": "",
+    "stop_old_write_release": "",
+    "drop_release": "",
+    "read_switch_flag": ""
+  },
+  "compatibility": {
+    "old_code_new_schema": { "status": "pass", "evidence": "the column already exists; only the values change" },
+    "new_code_old_schema": { "status": "pass", "evidence": "a hundredfold total is still a valid total" },
+    "mitigation": ""
+  },
+  "backfill": {
+    "present": false,
+    "batch_key": "",
+    "batch_size": 0,
+    "sleep_ms": 0,
+    "throttle_basis": "",
+    "second_run_changed_rows": null,
+    "restart_continuity": { "status": "not_tested", "evidence": "" }
+  },
+  "reversibility": {
+    "class": "forward-only-restore",
+    "down_result": "",
+    "forward_only_reason": "",
+    "old_values_retrievable": { "status": "pass", "evidence": "the pre-change backup holds the original totals" },
+    "owner_decision": { "decided_by": "dana-ops", "decided_at": "2026-12-09", "text": "accepted: the transform is not invertible once applied, so a rerun would double it" }
+  },
+  "restore_drill": {
+    "command": "pg_restore --clean --if-exists -d scratch_orders latest.dump",
+    "ran_at": "2026-12-09T14:20:00Z",
+    "duration_seconds": 1860,
+    "verification_query": "SELECT count(*), sum(total) FROM orders",
+    "observed": "200000000 rows, sum matches the source within 0"
+  }
+}

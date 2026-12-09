@@ -1,0 +1,8 @@
+failure,response,code_path,notes
+packet_loss,TODO,TODO,state is unreliable; interpolation covers the gap
+high_latency,TODO,TODO,inside the rewind bound versus outside it
+desync,TODO,TODO,server wins; both snapshots are logged
+disconnect_mid_trade,TODO,TODO,rollback; no partial state is left
+reconnect,TODO,TODO,session token plus state resync
+tick_overrun,TODO,TODO,drop cosmetics first; never gameplay state
+clock_skew,TODO,TODO,server timestamp is the only truth

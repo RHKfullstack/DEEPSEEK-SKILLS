@@ -1,0 +1,4 @@
+Fixture licence text - Creative Commons Attribution-ShareAlike 4.0 (model).
+
+This file models the licence text shipped with a CC BY-SA asset. Fixture only; the
+binding text is at https://creativecommons.org/licenses/by-sa/4.0/legalcode

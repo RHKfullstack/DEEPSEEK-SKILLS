@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-motion-and-video",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Use when a page needs a transition, when an icon or a card must animate, when someone asks for a video, a GIF, a screen recording or a demo clip, and when a model does not know which tool to reach for - add motion and produce the file, then prove it with the gate that checks properties, durations, reduced motion, codec, duration, counted frames, A/V sync, loudness and faststart.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-motion-and-video",
+    "name": "dsh-skill-motion-and-video",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

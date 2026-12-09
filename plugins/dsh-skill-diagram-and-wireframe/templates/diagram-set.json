@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "project": "TODO the project this set belongs to",
+  "diagrams": [
+    {
+      "id": "TODO-slug",
+      "kind": "TODO one of: wireframe | flowchart | sequence | erd | state | c4-context | c4-container | c4-deployment | class",
+      "format": "TODO one of: mermaid | d2 | dot | plantuml | ascii",
+      "question": "TODO the one question this diagram answers, ending in a single ?",
+      "settles": "TODO what decision or disagreement changes once it is answered",
+      "source": "TODO path to the text source, relative to this file",
+      "render": "TODO the exact command that renders this source to out/<name>.svg",
+      "presented": "TODO rendered-svg | rendered-png | source-inline | ascii-block",
+      "render_note": "TODO required when presented is source-inline: say which tool is missing or paste the renderer error",
+      "legend": "TODO what each shape/colour/border means, or the literal string none",
+      "owner": "TODO who owns this diagram",
+      "updated": "TODO YYYY-MM-DD",
+      "status": "draft"
+    }
+  ]
+}

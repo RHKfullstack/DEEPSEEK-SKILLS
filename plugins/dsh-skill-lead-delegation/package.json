@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-lead-delegation",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Use on any large or heavy task, when work spans several files or subsystems, when a teammate is available, or when the Lead's own context is the bottleneck. Produces a delegation contract, a write-scope map and an audit record by a non-author, and stops when no independent audit can be commissioned.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "CHECKLIST.md",
+    "templates/"
+  ],
+  "dsh": {
+    "id": "dsh-skill-lead-delegation",
+    "name": "dsh-skill-lead-delegation",
+    "version": "1.1.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

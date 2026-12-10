@@ -4,6 +4,20 @@
   "artBible": {
     "stylePrefix": "REPLACE: one sentence every prompt starts with - medium, rendering, proportions, line weight, lighting and mood, e.g. the look of a hand-painted 2D mobile RPG with soft cel shading",
     "palette": ["REPLACE", "REPLACE", "REPLACE", "REPLACE", "REPLACE"],
+    "fonts": {
+      "body": "REPLACE: body font family stack the HUD renders with, e.g. Nunito, Segoe UI, sans-serif",
+      "display": "REPLACE: display font family stack for titles and toasts, e.g. Cinzel, Georgia, serif"
+    },
+    "ink": "REPLACE: HUD text colour #RRGGBB, readable against paper",
+    "paper": "REPLACE: HUD text stroke and backing colour #RRGGBB",
+    "typeScale": {
+      "caption": "REPLACE: caption size in px, e.g. 18",
+      "body": "REPLACE: body size in px, e.g. 24",
+      "button": "REPLACE: button label size in px, e.g. 24",
+      "toast": "REPLACE: toast and floating number size in px, e.g. 30",
+      "title": "REPLACE: screen title size in px, e.g. 36",
+      "display": "REPLACE: display headline size in px, e.g. 48"
+    },
     "proportions": "REPLACE: e.g. chibi, head 40% of total height, 2.5 heads tall, short limbs",
     "outline": "REPLACE: e.g. clean dark-brown 3 px outline on every silhouette",
     "lighting": "REPLACE: e.g. warm key light from upper left, soft rim light",

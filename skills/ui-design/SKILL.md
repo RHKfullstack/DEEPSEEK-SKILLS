@@ -165,6 +165,10 @@ Default section padding 24–32; card padding 20–24; never below 16 inside a c
 sizes on one screen**, and the largest is at least `1.5×` the smallest — four sizes within two
 pixels of each other is not a hierarchy.
 
+**Display and body never resolve to the same family:** `--font-display` carries its own real stack
+(a display face visibly unlike the body face) and is only a starting point the project's design
+direction replaces - a heading set in the body face is a default, not a decision.
+
 **Line height:** body `1.5`, UI `1.25`, headings `1.15`. Never `1` on wrapped text.
 
 **Weight:** `400` body, `500` labels and buttons, `600` headings. Avoid `700+` except one hero line;
@@ -248,8 +252,8 @@ default is a defect.
 |---|---|
 | `window.confirm()` before a destructive action | the project's modal, naming the object, destructive-styled primary, cancel focused by default |
 | `window.alert()` / `window.prompt()` | an inline message or a toast; a form for input |
-| `<select>` with browser chrome | the project's listbox/combobox, or the styled select it already has |
-| unstyled `<input type="date">` / `type="file"` | the project's date picker / drop zone, with the chosen filename shown |
+| `<select>` with browser chrome | the project's own listbox: a `role="combobox"` button that opens a `role="listbox"` styled from tokens. A native select is never shipped, styled or not - `appearance: none` changes the closed box and nothing else, the open menu is the operating system's |
+| unstyled `<input type="date">` / `type="file"` | the project's styled trigger and drop zone; a native date/time/colour picker is a platform affordance and may stay, but the field around it is ours |
 | native validation bubbles as the only error UI | inline error text tied by `aria-describedby`; the bubble is a fallback |
 | `title=""` as a tooltip | the project's tooltip |
 | a library toast with its default theme | the project's toast: same radius, shadow, type, placement |
@@ -282,7 +286,7 @@ Items marked **(gate)** are detected by a source scan or a computation; the rest
 - Icon-only buttons with no `aria-label` and no tooltip.
 - Fake data in a demo meant to look finished — `Lorem ipsum`, `John Doe`, `$1,234.56`. **(gate)**
 - A `confirm()`, `alert()` or `prompt()` anywhere in the diff. **(gate)**
-- An unstyled native select, date picker or file input inside a designed form.
+- A native `<select>` anywhere in a shipped screen, styled or not: it opens the browser/OS menu, and no stylesheet reaches that menu. Date, time, colour and file inputs are a platform affordance and are allowed, provided the field around them is styled.
 - Two different modals, or two toast styles, in one project.
 
 ## 6. The gate
@@ -325,13 +329,15 @@ genuinely wrong for this product, change the declared value and say why in `deci
 is a floor the gate owns (contrast, tap target, type floor), it is not negotiable.
 
 The gate ships with its own proof: `node scripts/selftest.mjs` runs every fixture and prints the
-exit code it produced.
+exit code it produced - 11 cases as of 2026-12-11.
 
 | Fixture | Exit | What it proves |
 |---|---|---|
 | `scripts/fixtures/pass` | 0 | a decided page passes |
+| `scripts/fixtures/pass-choicefield` | 0 | a designed `role="combobox"` listbox is accepted |
 | `templates/ui-record.json` | 1 | the shipped template is not a passing artifact |
 | `scripts/fixtures/fail-default-output` | 1 | the generic page fails on 20+ named findings |
+| `scripts/fixtures/fail-native-select` | 1 | a bare `<select>` fails `platform-controls`, naming the line |
 | `scripts/fixtures/fail-contrast` | 1 | grey-on-grey is caught by computation, not by eye |
 | `scripts/fixtures/fail-asserted-only` | 1 | a record that claims taste it does not have is refused |
 | `scripts/fixtures/fail-blocked` | 2 | a stop condition reports blocked, never done |

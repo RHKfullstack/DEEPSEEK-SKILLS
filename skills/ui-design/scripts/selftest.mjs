@@ -30,6 +30,11 @@ const CASES = [
   { record: join(FIX, "fail-default-output", "ui-record.json"), expect: 1, marker: "RESULT: FAIL", name: "fail-default", why: "raw hex, 8 sizes, outline cards, confirm(), lorem, blank shot, 36px button" },
   { record: join(FIX, "fail-contrast", "ui-record.json"), expect: 1, marker: "RESULT: FAIL", name: "fail-contrast", why: "4 computed ratios below the floor; the record says they pass" },
   { record: join(FIX, "fail-asserted-only", "ui-record.json"), expect: 1, marker: "RESULT: FAIL", name: "fail-asserted", why: "outlineCardDefault says false while the CSS has 8 bordered cards" },
+  { record: join(FIX, "pass-choicefield", "ui-record.json"), expect: 0, marker: "RESULT: PASS", name: "pass-choice", why: "the combobox markup passes and the one native date input sits in a styled field" },
+  { record: join(FIX, "fail-native-select", "ui-record.json"), expect: 1, marker: "RESULT: FAIL", name: "fail-native", why: "a bare <select> and two unstyled pickers make a record that claims platform-controls fail" },
+  { record: join(FIX, "fail-hinted-picker", "ui-record.json"), expect: 1, marker: "RESULT: FAIL", name: "fail-hint-picker", why: "a date input whose only class sets colour and type - a typography class does not draw the field" },
+  { record: join(FIX, "fail-created-select", "ui-record.json"), expect: 1, marker: "RESULT: FAIL", name: "fail-created", why: "document.createElement(\"select\") is the platform's dropdown even though the tag never appears" },
+  { record: join(FIX, "fail-skipped-select", "ui-record.json"), expect: 1, marker: "RESULT: FAIL", name: "fail-skipped", why: "a <select> inside the folder sourceScan.skip names - the controls scan reads it anyway" },
   { record: join(FIX, "fail-blocked", "ui-record.json"), expect: 2, marker: "RESULT: BLOCKED", name: "fail-blocked", why: "two primary jobs - reports blocked, never done" },
 ];
 

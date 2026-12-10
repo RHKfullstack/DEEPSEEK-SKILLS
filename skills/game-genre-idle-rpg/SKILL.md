@@ -71,7 +71,7 @@ A thinner game is a demo, not an idle RPG.
 | screens | hub, battle, heroes, bag, shop, settings |
 | sound | an sfx for each of hit, crit, death, coin, levelup, click, skill and heal; music in the hub and in every fight scene |
 
-## Step 1 — the files
+## Step 1 - the files
 
 ```powershell
 New-Item -ItemType Directory -Force src, content
@@ -88,7 +88,7 @@ src/core/                  the systems: rng, data, stats, combat, economy, loot,
                            progression, offline, index, core.test.mjs
 src/state.js               core bridge: indexed data, save store, loadGame, persist
 src/main.js                Phaser config and scene list
-src/scenes/Preload.js      loads art and sound, loads the save, installs the probe
+src/scenes/Preload.js      loads art and sound, binds the HUD to the art bible, installs the probe
 src/scenes/Hub.js          the town: walking team, embers, drifting sky, navigation
 src/scenes/Battle.js       one class per battle scene key; animates the core's battle events
 src/scenes/Heroes.js       portraits, power, level-up buttons
@@ -96,7 +96,8 @@ src/scenes/Bag.js          owned gear, "Equip best"
 src/scenes/Shop.js         the premium chest
 src/scenes/Settings.js     sound, save now, reset (asks twice)
 src/scenes/common.js       inventory layers, wallet header, menu backdrop, back button
-src/probe.js, src/ui.js    from game-engine-web, unchanged
+src/probe.js               from game-engine-web, unchanged
+src/ui.js                  from game-engine-web; bound to content.artBible in Preload.create()
 ```
 
 The templates were assembled into a fresh project on 2026-12-10 and passed all five gates as they
@@ -106,7 +107,11 @@ are. Change them for the game: its names, its layout, its feel. Keep these rules
 - every texture key is an inventory id
 - every control does something
 
-## Step 2 — the data (`content/rpg-data.json`)
+The HUD is bound to the art bible. `Preload.create()` calls `setArtBible(content.artBible)`, so every
+screen renders with the font families, ink, paper and type scale in `content/game-content.json`. Never
+pass a font family or a colour to a screen and never copy a built-in one; a missing token throws at boot.
+
+## Step 2 - the data (`content/rpg-data.json`)
 
 | Field | Shape and meaning |
 |---|---|
@@ -114,7 +119,7 @@ are. Change them for the game: its names, its layout, its feel. Keep these rules
 | `pacing.factor` | how far from `targetMinutes` a boss clear may land, 1.1 to 3 (default 2) |
 | `currencies[]` | `{ id, name, icon }`; the icon is an `icon` asset |
 | `heroes[]` | `{ id, name, role, art, unlock: "start" \| "firstClear", base, growth, skills[] }` |
-| `base` | `{ hp, atk, def, spd, crit, critDmg }`: `spd` in attacks per second (0.2 to 5), `crit` a chance 0 to 1, `critDmg` a multiplier ≥ 1 |
+| `base` | `{ hp, atk, def, spd, crit, critDmg }`: `spd` in attacks per second (0.2 to 5), `crit` a chance 0 to 1, `critDmg` a multiplier >= 1 |
 | `growth` | per-level multipliers for `hp`, `atk`, `def`, each 1 to 2 |
 | `skills[]` | `{ id, name, icon, kind, target, power, cooldown }`; `kind` is `damage`, `heal`, `shield` or `buff`; `target` is `front`, `all`, `allies`, `lowest` or `self`; a buff adds `stat`, `pct` and `seconds` |
 | `enemyGrowth` | per-`enemyLevel` multipliers for enemy `hp`, `atk`, `def` |
@@ -126,8 +131,8 @@ are. Change them for the game: its names, its layout, its feel. Keep these rules
 | `loot[]` | `{ id, rolls, entries[], pity? }`; an entry is `{ item }`, `{ currency, amount }` or `{ none: true }`, each with a `weight`; `pity: { afterRolls, guarantee }` |
 | `pets[]` | `{ id, name, art, bonus }`; `bonus` holds fractions of `hp`, `atk` and `def` shared by the whole team |
 | `shop.chest` | `{ currency, price, table }` |
-| `upgrades.heroLevel` | `{ currency, base, growth, maxLevel }`; the cost of level L is `round(base × growth^(L−1))` |
-| `offline` | `{ capHours, rate, secondsPerClear }`: while closed, the best cleared stage's reward × `rate`, once per `secondsPerClear`, capped at `capHours` |
+| `upgrades.heroLevel` | `{ currency, base, growth, maxLevel }`; the cost of level L is `round(base x growth^(L-1))` |
+| `offline` | `{ capHours, rate, secondsPerClear }`: while closed, the best cleared stage's reward x `rate`, once per `secondsPerClear`, capped at `capHours` |
 | `screens` | `{ hub, battle, heroes, bag, shop, settings }`, each a scene id in the inventory |
 | `sounds` | `{ hit, crit, death, coin, levelup, click, skill, heal }`, each an `sfx` asset; optional `bossMusic`, a `music` asset played on boss stages |
 
@@ -135,7 +140,7 @@ are. Change them for the game: its names, its layout, its feel. Keep these rules
 the running total (`P08`). Write the numbers from `game-design` first, then tune them with the
 simulation (Step 5). Do not invent them in scene code.
 
-## Step 3 — art and scenes in the inventory
+## Step 3 - art and scenes in the inventory
 
 Every visible thing has an asset of the right kind (`P03`):
 
@@ -167,7 +172,7 @@ Rules for these lists:
   scene (`A11`).
 - The runtime gate looks only for `actors` on screen (`R04`).
 
-## Step 4 — how the screens work
+## Step 4 - how the screens work
 
 - **Boot.** `Preload.create()` loads the save (`loadGame`), then claims offline income. Only after
   that does it install the probe and start the hub. Installed earlier, the runtime gate enters a
@@ -198,7 +203,7 @@ Rules for these lists:
 - **Controls.** Every control changes the screen or the game state, or shows a toast ("Not enough
   gold"). The runtime gate clicks each one (`R10`). A reset asks twice.
 
-## Step 5 — tests, gates and tuning
+## Step 5 - tests, gates and tuning
 
 ```powershell
 node --test "src/core/*.test.mjs"
@@ -230,9 +235,9 @@ The codes in the first group (`P01` to `P06`) block the simulation.
 | P04 | a `REPLACE` value from the template is still there |
 | P05 | a stat, growth, cooldown, price or rate is out of range |
 | P06 | `src/core` is missing, does not load, or lacks an export |
-| P07 | a wall: a stage still not cleared after 400 attempts or 3× its time budget |
+| P07 | a wall: a stage still not cleared after 400 attempts or 3x its time budget |
 | P08 | a boss is cleared faster or slower than its chapter's `targetMinutes` total, beyond `pacing.factor` |
-| P09 | a boss fight is shorter than 1.5× the chapter's median normal fight |
+| P09 | a boss fight is shorter than 1.5x the chapter's median normal fight |
 | P10 | a currency is earned but less than 25% of it is ever spent, a wallet went negative, or the core threw during the run |
 | P11 | the save does not round-trip, a tampered save loads, a newer save loads, or the backup does not restore |
 | P12 | offline income ignores its cap, pays nothing for a long absence, pays for a clock set back, or moves `lastSeen` backwards |

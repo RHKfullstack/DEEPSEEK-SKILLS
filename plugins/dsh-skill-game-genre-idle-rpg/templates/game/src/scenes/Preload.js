@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import content from "../../content/game-content.json";
 import { idx, loadGame } from "../state.js";
 import { installProbe } from "../probe.js";
-import { setClickSound } from "../ui.js";
+import { setArtBible, setClickSound } from "../ui.js";
 
 const SOUND = new Set(["music", "sfx"]);
 const url = (p) => p.replace(/^public\//, "");
@@ -20,6 +20,7 @@ export class Preload extends Phaser.Scene {
   }
 
   create() {
+    setArtBible(content.artBible); // the HUD font, ink, paper and type scale come from the art bible
     this.registry.set("offline", loadGame(this.registry));
     this.sound.mute = !this.registry.get("sound");
     setClickSound(idx.data.sounds?.click);

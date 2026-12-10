@@ -24,9 +24,10 @@ This skill ships, under the same base directory as `webapp-build` (`<base>`):
 ## Rule zero still holds
 
 Everything in `webapp-build` Rule zero applies: no lorem ipsum, no sample data, no dead controls, no
-lost data. An Android app adds seven more stand-ins, and the gate refuses each:
+lost data. An Android app adds eight more stand-ins, and the gate refuses each:
 
 - **A dev server or `file://` in the APK:** the WebView loads `http://` from a computer, or a local path, instead of the build inside the package (W59)
+- **Capacitor's own launcher icon:** the phone shows the default blue icon instead of the app's (W60)
 - **A backup door:** `allowBackup` on, so `adb backup` copies the app's data off the phone (W51)
 - **A permission nobody asked for:** camera, microphone, contacts, location, text messages, phone state, shared storage (W54)
 - **A release build that is debuggable:** anyone with the file can attach a debugger and read the data (W53)
@@ -41,7 +42,8 @@ lost data. An Android app adds seven more stand-ins, and the gate refuses each:
 | Spec, flows, screens, data store, UI states | `webapp-build` |
 | Capacitor shell, the Android manifest, the APK, the `--apk` gate | **this skill** |
 | Look, layout and tap targets | `ui-design` |
-| The app icon | `icon-design` |
+| The mark the icon carries | `icon-design` |
+| Writing that mark into the APK as the launcher icon | **this skill**, `add-mobile.mjs` |
 | A signing keystore, the Play Console, iOS | the owner; see Stop conditions |
 
 ## Step 1 - the web app first
@@ -68,23 +70,24 @@ npm install
 
 It copies the files below (never overwriting one that exists), names the app after the spec's `app` and
 derives the `appId` from it, adds the `mobile:add`, `mobile:sync` and `mobile:apk` scripts, runs
-`npm install` and `npx cap add android` itself when `node_modules` or `android/` is missing, and writes
-`android/local.properties` with the SDK path.
+`npm install` and `npx cap add android` itself when `node_modules` or `android/` is missing, writes
+`android/local.properties` with the SDK path, and writes the app's launcher icon.
 
 | File | What it does | Change it? |
 |---|---|---|
 | `capacitor.config.ts` | `appId` (`local.` plus the app name), `appName`, `webDir: 'dist'` | no: a new `appId` is a second app on the phone, not an update |
 | `android/` | the generated Capacitor project; `local.properties` holds `sdk.dir` | only the manifest line below |
 | `android/app/src/main/AndroidManifest.xml` | adds `android:allowBackup="false"` to `<application>` | never turn it back on |
+| `android/app/src/main/res/mipmap-*` | the launcher icon written from the project's artwork (see below) | no: re-run `add-mobile.mjs` after the artwork changes |
 | `.gitignore` | ignores `android/app/build/`, `android/.gradle/`, `android/local.properties` | no |
 | `package.json` | pins `@capacitor/core`, `@capacitor/android`, `@capacitor/cli` at `9.1.1` | no |
 
 **Exit 2 means the project is not ready, and the message says why.** Before writing anything it
-refuses: no `package.json`, no `app-spec.json`, invalid JSON, or an `app`/`purpose` missing or still
-holding `REPLACE`. After it has copied files and added packages it also stops on `REPLACE` markers left
-in `capacitor.config.ts`, a failed `npm install` or `npx cap add android`, `android/` still missing, no
-`ANDROID_HOME`/`ANDROID_SDK_ROOT`, a missing `AndroidManifest.xml`, or an `allowBackup` it could not
-set. Fix the cause and run it again: copied template files are not overwritten.
+refuses: no `package.json`, no `app-spec.json`, invalid JSON, an `app`/`purpose` missing or still
+holding `REPLACE`, or no icon artwork at all. After it has copied files and added packages it also stops
+on `REPLACE` markers left in `capacitor.config.ts`, a failed `npm install` or `npx cap add android`,
+`android/` still missing, no `ANDROID_HOME`/`ANDROID_SDK_ROOT`, a missing `AndroidManifest.xml`, or an
+`allowBackup` it could not set. Fix the cause and run it again: copied template files are not overwritten.
 
 **Rules for the shell:**
 
@@ -94,6 +97,34 @@ set. Fix the cause and run it again: copied template files are not overwritten.
 4. Leave `webDir: 'dist'` alone: the package carries the build, which is what W59 checks.
 5. Keep the generated activity as it is. The debug build stays debuggable so the gate can attach; W53 refuses a debuggable release.
 6. Never point the WebView at a dev server: `npm run mobile:sync` is the only thing that updates what the app loads.
+
+## The launcher icon
+
+The launcher icon is the app's face on the phone: the owner sees it in the app drawer, on the home
+screen and in the task switcher before a single screen loads. Capacitor generates its own blue icon, so
+a build that never replaces it puts Capacitor's app on the phone, and Capacitor's default is never
+shipped.
+
+`add-mobile.mjs` writes the real icon from the project's own artwork, first match wins:
+
+1. `build/icon.png` - what `render-icon.mjs` produces from `build/icon.svg`, and what `add-desktop.mjs` already uses
+2. `public/icon.svg` - rasterised once at 1024 px with Chrome or Edge
+3. `public/icon.png`
+
+It writes the five mipmap densities (`mdpi` 48 px up to `xxxhdpi` 192 px), the round variant, the
+adaptive foreground, and `mipmap-anydpi-v26/ic_launcher.xml` plus `ic_launcher_round.xml`. The adaptive
+background is the project's `--accent` token when `src/styles/tokens.css` has one, else the artwork's own
+corner colour, and it lands in `values/ic_launcher_background.xml`. With no artwork at all it exits 2 and
+names the three files it looked for: draw `build/icon.svg`, render it with `render-icon.mjs`, run it again.
+
+**W60** means the tree still carries Capacitor's own icon, or the icon could not be checked at all. The
+gate decodes `ic_launcher.png`, `ic_launcher_round.png` and `ic_launcher_foreground.png` per density,
+reduces each to an 8x8 colour grid and compares that against the grid Capacitor generates - so
+re-encoding the stock artwork does not pass, and a custom square icon with a stock round one still
+fails on the round name. It fails closed: no `mipmap-*/ic_launcher.png` under the project, or no
+`@capacitor` icon in `node_modules` to compare against, is a W60 rather than a skip, because a passed
+icon check has to mean the comparison ran. Draw the icon, re-run `add-mobile.mjs`, rebuild the APK and
+check again.
 
 ## Step 3 - build the APK
 
@@ -168,13 +199,15 @@ proof, and a web `--dist` PASS on a mobile app is not a device run. Screenshots 
 | W57 | no WebView DevTools socket: the content cannot be inspected, so nothing the owner sees was proven. |
 | W58 | the WebView shows nothing, or a browser error page: the packaged build did not load. |
 | W59 | the WebView loads a development server or `file://` instead of the build inside the APK: `mobile:sync` did not put `dist/` in the package, or the shell points elsewhere. |
+| W60 | the launcher icon is still Capacitor's default: the phone shows Capacitor's blue icon, not the app's. Draw `build/icon.svg`, render `build/icon.png` and re-run `add-mobile.mjs`. |
 
-With no device, no screen, control or flow ran: exit 2 proves nothing about the app. If W51-W54 already
-failed, the gate prints those findings and exits 1 instead.
+With no device, no screen, control or flow ran: exit 2 proves nothing about the app. If W51-W54 or W60
+already failed, the gate prints those findings and exits 1 instead.
 
 The gate's own proof: `node <base>/scripts/run-fixtures.mjs --mobile` assembles one APK per manifest
-defect plus two clean ones and prints `MOBILE CASES n | MISMATCH 0`. It needs the Android SDK, and its
-device cases are skipped rather than failed when nothing is attached (`SKIPPED n (needs a device)`).
+defect, one carrying the default launcher icon, plus two clean ones and prints
+`MOBILE CASES n | MISMATCH 0`. It needs the Android SDK, and its device cases are skipped rather than
+failed when nothing is attached (`SKIPPED n (needs a device)`).
 
 ## What this skill does not do
 
@@ -209,6 +242,7 @@ All of these hold, each shown by its own output in the report:
 - `npm test` passes and `npm run mobile:apk` produced `android/app/build/outputs/apk/debug/app-debug.apk`
 - `adb devices` showed the target as `device`
 - `check-app.mjs --apk` ended `CHECK-APP mode=apk ... -> PASS`
+- the gate printed no W60: the launcher icon is the app's own, not Capacitor's default
 - `.work/app-check/app-report.json` says `"mode": "apk"` and names the device serial it ran on
 - you opened `app-start.png` and the screen and flow shots, and say what you saw
 - the report names every permission the manifest requests and the feature that needs it

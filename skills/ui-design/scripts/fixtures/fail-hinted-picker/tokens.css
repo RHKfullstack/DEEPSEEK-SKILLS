@@ -1,0 +1,106 @@
+/*
+ * tokens.css - the starting token sheet for dsh-skill-ui-design.
+ *
+ * Copy this next to the entry point and import it before any component CSS. Every
+ * colour, space, size, radius and shadow in the product resolves to one of these.
+ * The gate (scripts/check-ui-record.mjs) proves three things about this file:
+ *   - every colour the record declares exists here;
+ *   - the declared contrast pairs reach the WCAG floor (computed, not asserted);
+ *   - the neutrals are tinted, not pure grey.
+ *
+ * Replace the palette with the brand's. The numbers are a starting point, not a
+ * claim: run the gate after you change them.
+ */
+
+:root {
+  /* type */
+  --font-text: "Source Serif 4", Georgia, serif;
+  --font-display: "Inter Tight", system-ui, sans-serif;
+  --size-12: 12px;
+  --size-14: 14px;
+  --size-16: 16px;
+  --size-20: 20px;
+  --size-25: 25px;
+  --size-31: 31px;
+  --size-39: 39px;
+  --size-49: 49px;
+  --leading-body: 1.5;
+  --leading-ui: 1.25;
+  --leading-heading: 1.15;
+
+  /* space - a 4px base, one scale, no exceptions */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-96: 96px;
+
+  /* radius - one family */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  /* elevation - tints the background hue, never pure black */
+  --shadow-sm: 0 1px 2px rgb(61 44 32 / 0.06);
+  --shadow-md: 0 4px 12px rgb(61 44 32 / 0.08);
+  --shadow-lg: 0 12px 32px rgb(61 44 32 / 0.12);
+
+  /* colour - tinted neutrals, one accent */
+  --bg: #f6f5f2;
+  --surface: #fdfcfa;
+  --surface-2: #eeede8;
+  --border: #ddd9d1;
+  --border-strong: #6f6a5f;
+  --text: #1d1c1a;
+  --text-muted: #5f5b53;
+  --accent: #9c3d1f;
+  --accent-hover: #7f3017;
+  --accent-contrast: #fdfcfa;
+  --success: #2f6b3f;
+  --warning: #8a5a00;
+  --danger: #a12a2a;
+
+  /* motion - 120 micro, 200 standard, 320 enter/exit */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --dur-micro: 120ms;
+  --dur-standard: 200ms;
+  --dur-enter: 320ms;
+}
+
+/* Dark mode is re-derived, never inverted: surfaces get lighter as they come forward,
+   text drops off pure white, borders lose contrast rather than gain it. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141412;
+    --surface: #1c1b18;
+    --surface-2: #24221e;
+    --border: #33302a;
+    --border-strong: #8b8478;
+    --text: #e8e6e1;
+    --text-muted: #a8a49b;
+    --accent: #d8794f;
+    --accent-hover: #e58a60;
+    --accent-contrast: #1a1512;
+    --success: #7fbb8f;
+    --warning: #d8a24a;
+    --danger: #e08585;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-md: 0 4px 12px rgb(0 0 0 / 0.45);
+    --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.5);
+  }
+}
+
+/* Reduced motion is a real path, not a comment. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-micro: 1ms;
+    --dur-standard: 1ms;
+    --dur-enter: 1ms;
+  }
+}

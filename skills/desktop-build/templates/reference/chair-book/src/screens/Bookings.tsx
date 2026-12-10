@@ -1,10 +1,12 @@
+// The bookings list: the status filter, the client search and the CSV export of the rows shown.
+
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { bookings, byTime, clients, formatDate, STATUS_LABEL, type Booking, type BookingStatus, today } from "../data/store";
 import { download, toCsv } from "../lib/csv";
 import { useCollection } from "../lib/useCollection";
 import { Button } from "../ui/Button";
-import { SelectField, TextField } from "../ui/Field";
+import { ChoiceField, TextField } from "../ui/Field";
 import { Empty, ErrorState, Loading } from "../ui/States";
 import { useToast } from "../ui/Toast";
 
@@ -62,10 +64,10 @@ export function Bookings() {
         </div>
       </div>
       <div className="form-row filters">
-        <SelectField
+        <ChoiceField
           label="Status"
           value={status}
-          onChange={(e) => setStatus(e.target.value as Filter)}
+          onValueChange={(next) => setStatus(next as Filter)}
           options={[{ value: "all", label: "All" }, ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))]}
         />
         <TextField label="Search by client" type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" />

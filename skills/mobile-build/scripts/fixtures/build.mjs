@@ -256,6 +256,70 @@ export { APP, ICON, INDEX, STYLE, finish, swap, write };
 /** Each case: a mutation of the finished app, the exit code the gate must give, and codes it must raise. */
 export const CASES = [
   { name: "pass", exit: 0, codes: [] },
+  {
+    // A designed dropdown, exactly as the controls contract freezes it: a role=combobox
+    // button that opens a role=listbox of role=option rows, hidden when closed. The flow
+    // drives it with a select step, so the gate's combobox path is what proves this case.
+    name: "pass-combobox", exit: 0, codes: [],
+    app: [
+      ["const ui = { formOpen: false, confirmId: null, query: \"\", status: \"\" };",
+        "const ui = { formOpen: false, confirmId: null, query: \"\", status: \"\", open: \"\" };"],
+      ["const app = document.getElementById(\"app\");", `const app = document.getElementById("app");
+const WEEK_STARTS = ["Monday", "Sunday"];
+
+// The ChoiceField DOM from the controls contract: no native control, no browser panel.
+function choiceField(id, label, value, options) {
+  const rows = options.map((o) => '<li role="option" aria-selected="' + (o === value ? "true" : "false") + '" class="choice-option" data-value="' + esc(o) + '">' + esc(o) + "</li>").join("");
+  const open = ui.open === id;
+  return '<div class="field"><label id="' + id + '-label">' + esc(label) + '</label><button type="button" class="field-control choice-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="' + (open ? "true" : "false") + '" aria-controls="' + id + '-list" aria-labelledby="' + id + '-label ' + id + '-value"><span id="' + id + '-value" class="choice-value">' + esc(value) + '</span></button><ul class="choice-list" role="listbox" id="' + id + '-list" aria-labelledby="' + id + '-label"' + (open ? "" : " hidden") + ">" + rows + "</ul></div>";
+}`],
+      ["    return JSON.parse(localStorage.getItem(SETTINGS)) || { compact: false };",
+        "    return JSON.parse(localStorage.getItem(SETTINGS)) || { compact: false, weekStart: \"Monday\" };"],
+      ["    return { compact: false };", "    return { compact: false, weekStart: \"Monday\" };"],
+      ["+ '</p><button type=\"button\" id=\"clear\">Clear finished errands</button>",
+        "+ '</p><p>Week starts on ' + esc(s.weekStart) + '</p>' + choiceField(\"week-start\", \"Week starts on\", s.weekStart, WEEK_STARTS) + '<button type=\"button\" id=\"clear\">Clear finished errands</button>"],
+      ['  const t = ev.target.closest("button");', `  const opt = ev.target.closest("[role='option']");
+  if (opt) {
+    saveSettings({ ...loadSettings(), weekStart: opt.getAttribute("data-value") });
+    ui.open = "";
+    render();
+    return;
+  }
+  const t = ev.target.closest("button");`],
+      ['  } else if (t.id === "clear") {', `  } else if (t.classList.contains("choice-trigger")) {
+    const id = t.getAttribute("aria-controls").replace(/-list$/, "");
+    ui.open = ui.open === id ? "" : id;
+    render();
+  } else if (t.id === "clear") {`],
+      ['window.addEventListener("popstate", render);', `document.addEventListener("keydown", (ev) => {
+  if (ev.key !== "Escape" || !ui.open) return;
+  ui.open = "";
+  render();
+});
+window.addEventListener("popstate", render);`],
+    ],
+    style: `.field { display: grid; gap: 8px; margin: 16px 0; max-width: 420px; }
+.choice-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; text-align: left; }
+.choice-list { margin: 4px 0 0 0; padding: 8px; list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.choice-option { padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+.choice-option[aria-selected="true"], .choice-option:hover { background: var(--paper); font-weight: 600; }
+`,
+    spec: (s) => ({
+      ...s,
+      features: [...s.features, { id: "week-start", name: "Week start setting" }],
+      flows: [...s.flows, {
+        id: "week-start",
+        covers: ["feature:week-start"],
+        steps: [
+          { goto: "/settings" },
+          { select: { "Week starts on": "Sunday" } },
+          { expectText: "Week starts on Sunday" },
+          { reload: true },
+          { expectText: "Week starts on Sunday" },
+        ],
+      }],
+    }),
+  },
   { name: "fail-lorem", exit: 1, include: ["W10", "W23"], app: [["/*OVERVIEW*/", "<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>"]] },
   { name: "fail-dead-button", exit: 1, include: ["W25"], app: [["/*TOOLBAR*/", '<button type="button">Export</button>']] },
   {
@@ -290,7 +354,7 @@ export const CASES = [
 export function buildCase(dir, kase) {
   const app = finish(swap(APP, kase.app || []));
   const spec = kase.spec ? kase.spec(passSpec()) : passSpec();
-  const dist = kase.dist || { "index.html": kase.index || INDEX(), "app.js": app, "style.css": STYLE, "icon.svg": ICON };
+  const dist = kase.dist || { "index.html": kase.index || INDEX(), "app.js": app, "style.css": STYLE + (kase.style || ""), "icon.svg": ICON };
   write(dir, { "app-spec.json": spec, "src/app.js": app, ...(kase.extraSrc || {}) });
   write(join(dir, "dist"), dist);
   return dir;

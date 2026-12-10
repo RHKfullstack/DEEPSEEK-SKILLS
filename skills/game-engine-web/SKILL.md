@@ -7,7 +7,7 @@ description: Use when building a browser or HTML5 game, or when a game is one HT
 
 A browser game runs on a real engine, not on a canvas drawn by hand. This skill builds 2D games on
 **Phaser 4 with Vite**, loads every texture from the inventory `game-art-pipeline` wrote, turns every
-scene — arena, battle, city, town, map, dungeon — into a layered world that moves, and proves it in
+scene - arena, battle, city, town, map, dungeon - into a layered world that moves, and proves it in
 a headless browser with `scripts/check-runtime.mjs`.
 
 Every `scripts/` path below resolves against the base directory the loader reports for this skill
@@ -37,7 +37,7 @@ Every `scripts/` path below resolves against the base directory the loader repor
 | frame-time percentiles, memory, load time at release | `game-quality-gate` |
 | owner approval of the screenshots | `live-preview-gate` |
 
-## Step 1 — the project
+## Step 1 - the project
 
 ```powershell
 npm init -y
@@ -51,7 +51,7 @@ content/game-content.json       written by game-art-pipeline
 public/assets/...               written by game-art-pipeline (key_sprite.py output)
 src/main.js                     game config and scene list - nothing else
 src/probe.js                    copied verbatim from <base>/templates/probe.js (the runtime contract)
-src/ui.js                       copied from <base>/templates/ui.js (panels, buttons, bars, toasts)
+src/ui.js                       copied from <base>/templates/ui.js (HUD bound to the art bible tokens)
 src/scenes/Preload.js           loads the inventory, then installs the probe
 src/scenes/<SceneId>.js         one class per inventory scene, key = inventory id
 src/scenes/Hud.js               optional overlay scene, passed to installProbe as an overlay
@@ -59,7 +59,7 @@ src/scenes/Hud.js               optional overlay scene, passed to installProbe a
 
 Build with `npx vite build` (writes `dist/`); develop with `npx vite --host 127.0.0.1`.
 
-## Step 2 — read Phaser's own docs before writing a scene
+## Step 2 - read Phaser's own docs before writing a scene
 
 Phaser 4.2.1 ships 28 agent docs at `node_modules/phaser/skills/<topic>/SKILL.md`. Read
 `v3-to-v4-migration` before the first scene, then the topic for each task: `scenes`,
@@ -80,7 +80,7 @@ The v3 habits that break, from the migration doc:
 | `Create.GenerateTexture`, `TextureManager.generate` | removed (and refused here anyway) |
 | `type: Phaser.CANVAS` | Canvas is deprecated; use `Phaser.AUTO` |
 
-## Step 3 — boot, preload, probe
+## Step 3 - boot, preload, probe
 
 ```js
 // src/main.js
@@ -93,6 +93,9 @@ new Phaser.Game({
 
 ```js
 // src/scenes/Preload.js
+import content from "../../content/game-content.json";
+import { setArtBible } from "../ui.js";
+
 preload() {
   const url = (p) => p.replace(/^public\//, "");
   for (const a of content.assets) {
@@ -101,6 +104,7 @@ preload() {
   }
 }
 create() {
+  setArtBible(content.artBible); // HUD font, ink, paper and type scale come from the art bible
   // load the save into this.registry here (see game-genre-idle-rpg), then:
   installProbe(this.game); // installProbe(this.game, { overlays: ["Hud"] }) with a HUD scene
   this.scene.start("Hub");
@@ -125,7 +129,7 @@ The contract `templates/probe.js` installs, and the runtime gate reads:
 Keep game state in `this.registry` (the save, the speed toggle, the last toast) so `state()` sees
 every change a click makes. Copy `templates/probe.js` byte for byte; do not rewrite it.
 
-## Step 4 — make the world move
+## Step 4 - make the world move
 
 Each `ambient` entry in the inventory becomes code. Every snippet below ran without an error in
 Phaser 4.2.1 in the verification build of 2026-12-10.
@@ -144,33 +148,38 @@ Phaser 4.2.1 in the verification build of 2026-12-10.
 Durations above are a starting feel, not balance: the timing of anything the player decides on comes
 from `game-design`'s `balance.csv`.
 
-## Step 5 — the battle beat
+## Step 5 - the battle beat
 
 One image per fighter still makes a readable fight when every beat moves:
 
-1. **Idle** — breathing tween, a different phase per fighter.
-2. **Wind-up and lunge** — `tweens.add({ targets: attacker, x: homeX + 90, duration: 140, yoyo: true, ease: "Quad.out", onYoyo: impact })`.
-3. **Impact** — `target.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL)`, then after 80 ms
+1. **Idle** - breathing tween, a different phase per fighter.
+2. **Wind-up and lunge** - `tweens.add({ targets: attacker, x: homeX + 90, duration: 140, yoyo: true, ease: "Quad.out", onYoyo: impact })`.
+3. **Impact** - `target.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL)`, then after 80 ms
    `target.clearTint().setTintMode(Phaser.TintModes.MULTIPLY)`; an 18 px knockback tween;
    `this.cameras.main.shake(120, 0.004)`.
-4. **Damage number** — `this.add.text(...)` with a stroke, tweened up 60 px and to alpha 0, destroyed
+4. **Damage number** - `this.add.text(...)` with a stroke, tweened up 60 px and to alpha 0, destroyed
    on complete.
-5. **Death** — scale and alpha tween out, `emitter.explode(24, x, y)` on the spark emitter.
-6. **Turn clock** — when a genre core exists (`game-genre-idle-rpg`), the core owns the fight: call
+5. **Death** - scale and alpha tween out, `emitter.explode(24, x, y)` on the spark emitter.
+6. **Turn clock** - when a genre core exists (`game-genre-idle-rpg`), the core owns the fight: call
    `battle.step((delta / 1000) * speed)` in `update()` and animate each event it returns (`attack`,
    `damage`, `heal`, `shield`, `buff`, `skill`, `death`, `wave`, `end`). Without a core,
    `this.time.addEvent({ delay, loop: true, callback })` with `delay` from the design's attack
    interval, never a literal invented here.
 
-## Step 5b — screens and controls
+## Step 5b - screens and controls
 
-Every screen is built from `src/ui.js` (copied from `<base>/templates/ui.js`, verified in Phaser 4.2.1
-on 2026-12-10). It draws only inventory art, so the inventory needs four `ui` assets from
+Every screen is built from `src/ui.js` (copied from `<base>/templates/ui.js`; the drawing helpers were
+verified in Phaser 4.2.1 on 2026-12-10). The HUD is bound to the game's art bible: call `setArtBible(content.artBible)` once in
+`Preload.create()` before any screen opens. Font families, ink, paper and the type scale come from
+`content/game-content.json`; a missing or invalid token throws and is never replaced by a built-in
+font. The kit draws only inventory art, so the inventory needs four `ui` assets from
 `game-art-pipeline`: `ui_panel`, `ui_button`, `ui_bar_frame`, `ui_bar_fill`.
 
 | Helper | What it gives |
 |---|---|
+| `setArtBible(artBible)` | binds the HUD to the art bible tokens; call once in `Preload.create()` |
 | `panel(scene, x, y, w, h)` | a nine-slice frame from `ui_panel` |
+| `text(scene, x, y, value, size)` | a text object; `size` is a typeScale role (`caption`, `body`, `button`, `toast`, `title`, `display`) or px |
 | `button(scene, x, y, label, onClick, { w, h, icon })` | nine-slice button with hover, press and release tweens; **throws without a handler** |
 | `bar(scene, x, y, w, h, ratio)` | HP or progress bar: `ui_bar_frame` plus the `ui_bar_fill` art cropped with `setCrop` - no rectangle, no waiver |
 | `slot(scene, x, y, icon)` | an item or skill icon in a frame |
@@ -194,7 +203,7 @@ Rules every screen keeps:
 - A destructive action (reset, sell all) asks twice: the first click changes the caption to
   "Tap again to ...", the second acts.
 
-## Step 6 — the gate
+## Step 6 - the gate
 
 ```powershell
 node <art-base>/scripts/check-art.mjs --root .
@@ -229,12 +238,12 @@ Release frame numbers come from `game-quality-gate` on real hardware.
 Then open the screenshots. A gate pass proves art is on screen and moving; only eyes prove it looks
 good. The owner approves through `live-preview-gate`.
 
-Proof the gate still refuses: `node <base>/scripts/run-fixtures.mjs` → `CASES 9 | MISMATCH 0`.
+Proof the gate still refuses: `node <base>/scripts/run-fixtures.mjs` -> `CASES 9 | MISMATCH 0`.
 
 ## Stop conditions
 
 1. **`check-art` fails or the inventory is missing.** Do not write scenes with stand-in shapes "until
-   the art arrives" — go back to `game-art-pipeline`.
+   the art arrives" - go back to `game-art-pipeline`.
 2. **An API is not in `node_modules/phaser/types/phaser.d.ts`.** Do not guess from Phaser 3 memory;
    read the doc for that topic.
 3. **`R02` or `R03`.** Fix the probe or the scene key. Never delete a scene from the inventory to pass.
@@ -244,7 +253,7 @@ Proof the gate still refuses: `node <base>/scripts/run-fixtures.mjs` → `CASES 
 
 ## Definition of done
 
-- `check-art.mjs` exit 0, `npx vite build` exit 0, `check-runtime.mjs` exit 0 — each command, its
+- `check-art.mjs` exit 0, `npx vite build` exit 0, `check-runtime.mjs` exit 0 - each command, its
   exit code and its last line go into the `project-quality-chain` evidence block.
 - The screenshots in `.work/game-runtime/` were looked at, and the report names what each scene shows.
 - Wrapping the same `dist/` for Android, iOS or a desktop window comes after this, never instead.

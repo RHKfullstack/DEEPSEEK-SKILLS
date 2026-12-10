@@ -1,9 +1,11 @@
+// The booking form: client, service, date, time and notes, validated here before the caller saves.
+
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import type { Booking, Client } from "../data/store";
 import { SERVICES, today } from "../data/store";
 import { Button } from "../ui/Button";
-import { SelectField, TextArea, TextField } from "../ui/Field";
+import { ChoiceField, TextArea, TextField } from "../ui/Field";
 import { Empty } from "../ui/States";
 
 export type BookingInput = Pick<Booking, "clientId" | "service" | "date" | "time" | "notes">;
@@ -48,14 +50,20 @@ export function BookingForm({ clients, initial, submitLabel, onSubmit, onCancel 
 
   return (
     <form className="form-grid" onSubmit={submit} noValidate>
-      <SelectField
+      <ChoiceField
         label="Client"
         value={value.clientId}
-        onChange={(e) => set("clientId", e.target.value)}
+        onValueChange={(clientId) => set("clientId", clientId)}
         error={errors.clientId}
-        options={[{ value: "", label: "Choose a client" }, ...clients.map((c) => ({ value: c.id, label: c.name }))]}
+        placeholder="Choose a client"
+        options={clients.map((c) => ({ value: c.id, label: c.name }))}
       />
-      <SelectField label="Service" value={value.service} onChange={(e) => set("service", e.target.value)} options={SERVICES.map((s) => ({ value: s, label: s }))} />
+      <ChoiceField
+        label="Service"
+        value={value.service}
+        onValueChange={(service) => set("service", service)}
+        options={SERVICES.map((s) => ({ value: s, label: s }))}
+      />
       <div className="form-row">
         <TextField label="Date" type="date" value={value.date} onChange={(e) => set("date", e.target.value)} error={errors.date} />
         <TextField label="Time" type="time" value={value.time} onChange={(e) => set("time", e.target.value)} error={errors.time} step={900} />

@@ -2,7 +2,9 @@
    direction for the app and replaces these values; components and screens use the variables only. */
 :root {
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: var(--font-body);
+  /* Starting point only: the project's design direction replaces this face. Display and body must
+     never resolve to the same family. */
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
 
   --text-xs: 12px;
   --text-sm: 14px;
@@ -28,12 +30,16 @@
   --surface: #f6f5f1;
   --surface-raised: #ffffff;
   --line: #dcd9d0;
+  /* Added for the drawn controls: a control boundary needs 3:1 against the surface, and --line does not reach it. */
+  --line-strong: #8a8578;
   --accent: #2f4b7c;
   --accent-ink: #ffffff;
   --danger: #a3332b;
   --danger-ink: #ffffff;
   --success: #2f6b46;
   --focus: #c9832a;
+  /* Added for the designed dropdown: the open list needs a highlight step between the page surface and the accent. */
+  --choice-active: #e7ebf3;
   --scrim: rgb(18 22 30 / 0.5);
 
   --shadow-raised: 0 8px 24px rgb(18 22 30 / 0.12);

@@ -1,6 +1,7 @@
 // Fixture APKs for check-app.mjs --apk: every case is one real Android package built by aapt2 from the
 // installed SDK and signed with the debug key, carrying exactly one manifest defect. W50-W54 are decided
-// from the file and aapt2 alone, so the suite needs no emulator to prove them.
+// from the file and aapt2 alone, and W60 from the project tree beside it, so the suite needs no emulator
+// to prove them.
 // The package declares no launcher activity on purpose: after the manifest checks the gate stops at
 // W56 "did not open" in about a second instead of waiting a WebView that a fixture cannot serve.
 // The two clean-manifest cases carry no W50-W54 defect: they are the "nothing false" side of the suite,
@@ -10,7 +11,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { deflateRawSync } from "node:zlib";
+import { deflateRawSync, deflateSync } from "node:zlib";
 
 const WIN = process.platform === "win32";
 const EXE = WIN ? ".exe" : "";
@@ -262,7 +263,69 @@ function buildSignedApk(dir, options, apk) {
 // ---------------------------------------------------------------- cases
 
 /** Codes a clean manifest must never raise: the whole static half of the --apk mode. */
-const MANIFEST_CODES = ["W50", "W51", "W52", "W53", "W54"];
+const MANIFEST_CODES = ["W50", "W51", "W52", "W53", "W54", "W60"];
+
+/**
+ * The launcher-icon pair every mobile case needs. Capacitor's own artwork sits in the fake
+ * dependency, and the project's mipmap tree gets either a re-encode of that artwork - different
+ * bytes, the same pixels, exactly what feeding Capacitor's PNG to add-mobile.mjs produces - or
+ * artwork of its own. Only the first pair may be reported as stock, and the comparison is by pixels.
+ */
+const ICON_NAMES = ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"];
+const MIPMAP_DENSITIES = ["mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"];
+const STOCK_RGBA = [47, 75, 124, 255];
+const OWN_RGBA = [156, 61, 31, 255];
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+function pngChunk(type, body) {
+  const head = Buffer.alloc(8);
+  head.writeUInt32BE(body.length, 0);
+  head.write(type, 4, "latin1");
+  const tail = Buffer.alloc(4);
+  tail.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), body])), 0);
+  return Buffer.concat([head, body, tail]);
+}
+
+/** A solid-colour RGBA PNG. Level 0 and level 9 carry the same pixels in different bytes. */
+function solidPng(size, rgba, level) {
+  const stride = size * 4;
+  const raw = Buffer.alloc((stride + 1) * size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const at = y * (stride + 1) + 1 + x * 4;
+      raw[at] = rgba[0];
+      raw[at + 1] = rgba[1];
+      raw[at + 2] = rgba[2];
+      raw[at + 3] = rgba[3];
+    }
+  }
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header[8] = 8;
+  header[9] = 6;
+  return Buffer.concat([PNG_SIGNATURE, pngChunk("IHDR", header), pngChunk("IDAT", deflateSync(raw, { level })), pngChunk("IEND", Buffer.alloc(0))]);
+}
+
+function writeIconFile(file, body) {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, body);
+}
+
+/** stockIcon: every name is a re-encode of Capacitor's art. stockNames: only those names are. */
+function writeLauncherIcons(dir, kase) {
+  const projectRes = join(dir, "android", "app", "src", "main", "res");
+  const depRes = join(dir, "node_modules", "@capacitor", "android", "capacitor", "src", "main", "res");
+  const stockPng = solidPng(48, STOCK_RGBA, 9);
+  const stockNames = kase.stockIcon ? ICON_NAMES : kase.stockNames || [];
+  for (const density of MIPMAP_DENSITIES) {
+    for (const name of ICON_NAMES) {
+      const stock = stockNames.includes(name);
+      writeIconFile(join(projectRes, `mipmap-${density}`, name), solidPng(48, stock ? STOCK_RGBA : OWN_RGBA, stock ? 0 : 9));
+      writeIconFile(join(depRes, `mipmap-${density}`, name), stockPng);
+    }
+  }
+}
 
 /**
  * Each case: one manifest defect (or none), the exit code the gate must give, and the codes it must
@@ -276,11 +339,14 @@ export const MOBILE_CASES = [
   { name: "cleartext", exit: 1, include: ["W52"], manifest: { cleartext: true } },
   { name: "release-debuggable", exit: 1, include: ["W53"], manifest: { debuggable: true } },
   { name: "dangerous-permission", exit: 1, include: ["W54"], manifest: { permissions: ["android.permission.CAMERA"] } },
+  { name: "capacitor-default-icon", exit: 1, include: ["W60"], stockIcon: true },
+  { name: "round-stock-icon", exit: 1, include: ["W60"], stockNames: ["ic_launcher_round.png"] },
   { name: "clean-manifest", exitAnyOf: [1], exclude: MANIFEST_CODES, device: true },
   { name: "fixed-manifest", exitAnyOf: [1], exclude: MANIFEST_CODES, device: true, variant: "debug", manifest: { debuggable: true } },
   // The only case that can reach exit 0 is a real app that really opens, so it is opt-in: point
-  // MOBILE_PASS_APK at a built APK (android/app/build/outputs/apk/debug/app-debug.apk) and it must PASS.
-  ...(process.env.MOBILE_PASS_APK ? [{ name: "real-apk-pass", exit: 0, real: true, root: projectRootOf(process.env.MOBILE_PASS_APK) }] : []),
+  // MOBILE_PASS_APK at a built APK (android/app/build/outputs/apk/debug/app-debug.apk) and it must
+  // PASS on a device; with nothing attached it prints SKIP like the two clean cases.
+  ...(process.env.MOBILE_PASS_APK ? [{ name: "real-apk-pass", exit: 0, real: true, device: true, root: projectRootOf(process.env.MOBILE_PASS_APK) }] : []),
 ];
 
 /** The project an APK belongs to: the nearest folder above it that holds app-spec.json. */
@@ -301,6 +367,7 @@ export function buildMobileCase(dir, kase) {
   const variant = kase.variant || "release";
   const apk = join(dir, "android", "app", "build", "outputs", "apk", variant, `app-${variant}.apk`);
   writeFileSync(join(dir, "app-spec.json"), JSON.stringify(SPEC, null, 2));
+  writeLauncherIcons(dir, kase);
   if (kase.missing) return apk;
   if (kase.notZip) {
     mkdirSync(dirname(apk), { recursive: true });

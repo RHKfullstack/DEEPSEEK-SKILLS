@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { createServer } from "node:http";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { gunzipSync, inflateSync } from "node:zlib";
 
 const DESKTOP = { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false };
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, mobile: true };
@@ -463,6 +464,85 @@ function pageHelper() {
     el.dispatchEvent(new Event("change", { bubbles: true }));
     return { ok: true };
   };
+
+  // ---------------------------------------------------------------- the select step
+  // A dropdown can be the browser's <select> or the product's listbox. The frozen controls
+  // contract: a role="combobox" button that opens a role="listbox" of role="option" rows,
+  // the listbox hidden when closed. The gate clicks both; it never assumes either.
+  const byName = (pool, label) => {
+    const want = low(label);
+    let hits = pool.filter((c) => c.name === want);
+    if (!hits.length) hits = pool.filter((c) => c.name.startsWith(want));
+    if (!hits.length) hits = pool.filter((c) => c.name.includes(want));
+    return hits;
+  };
+  const selectNative = (label, value) => {
+    const pool = [...document.querySelectorAll("select")]
+      .filter((el) => !disabled(el) && usable(el))
+      .map((el) => ({ el, name: low(nameOf(el)) }))
+      .filter((c) => c.name);
+    const hits = byName(pool, label);
+    if (!hits.length) return { error: "no-select", names: pool.map((c) => c.name).slice(0, 20) };
+    const el = hits[0].el;
+    window.__checkAppTarget = el;
+    const opt = [...el.options].find((o) => low(o.textContent) === low(value) || o.value === value) || [...el.options].find((o) => low(o.textContent).includes(low(value)));
+    if (!opt) return { error: "no-option", tag: "select", options: [...el.options].map((o) => norm(o.textContent)) };
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(el, opt.value);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+    return { ok: true, tag: "select" };
+  };
+  const comboboxPool = () =>
+    [...document.querySelectorAll("[role='combobox']")]
+      .filter((el) => !disabled(el) && usable(el))
+      .map((el) => {
+        const ids = (el.getAttribute("aria-labelledby") || "").split(/\s+/).filter(Boolean);
+        const fromIds = norm(ids.map((id) => document.getElementById(id)).filter(Boolean).map((n) => n.textContent).join(" "));
+        return { el, name: low(fromIds || el.getAttribute("aria-label") || ""), list: el.getAttribute("aria-controls") || null };
+      })
+      .filter((c) => c.name);
+  const comboboxTrigger = (label) => {
+    const pool = comboboxPool();
+    const hits = byName(pool, label);
+    if (!hits.length) return { error: "no-combobox", names: pool.map((c) => c.name).slice(0, 20) };
+    const el = hits[0].el;
+    window.__checkAppTarget = el;
+    const pos = centre(el);
+    if (pos.covered) return { error: "covered", by: pos.by };
+    return { ...pos, name: hits[0].name, list: hits[0].list, expanded: el.getAttribute("aria-expanded") };
+  };
+  // What the trigger shows after a choice: the contract's .choice-value span when the markup has
+  // one, otherwise the trigger's own text. The chosen option is not the proof - the value left on
+  // the trigger is, so a no-op onValueChange that only closes the list cannot pass.
+  const comboboxText = (label, listId) => {
+    const hits = byName(comboboxPool(), label);
+    const byList = listId ? [...document.querySelectorAll("[role='combobox']")].find((el) => el.getAttribute("aria-controls") === listId) : null;
+    const el = (hits[0] && hits[0].el) || byList;
+    if (!el) return "";
+    const value = el.querySelector(".choice-value");
+    return norm((value ? value.textContent : el.textContent) || "");
+  };
+  const optionHit = (value, listId) => {
+    const want = low(value);
+    let scope = listId ? document.getElementById(listId) : document.querySelector("[role='listbox']:not([hidden])");
+    if (!scope || (listId && !shown(scope))) scope = document.querySelector("[role='listbox']:not([hidden])");
+    const all = (scope ? [...scope.querySelectorAll("[role='option']")] : []).filter(shown);
+    let hits = all.filter((el) => low(el.textContent) === want);
+    if (!hits.length) hits = all.filter((el) => low(el.textContent).includes(want));
+    if (!hits.length) return { error: "no-option", options: all.map((el) => norm(el.textContent)).slice(0, 20) };
+    const el = hits[0];
+    window.__checkAppTarget = el;
+    const pos = centre(el);
+    if (pos.covered) return { error: "covered", by: pos.by };
+    return { ...pos, text: norm(el.textContent) };
+  };
+  const listboxState = (listId) => {
+    const open = [...document.querySelectorAll("[role='listbox']")].filter(shown);
+    const own = listId ? document.getElementById(listId) : null;
+    const target = own || open[0] || null;
+    const trigger = [...document.querySelectorAll("[role='combobox']")].find((el) => (listId ? el.getAttribute("aria-controls") === listId : false));
+    return { open: target ? shown(target) : open.length > 0, id: target ? target.id || null : null, expanded: trigger ? trigger.getAttribute("aria-expanded") : null };
+  };
   const prepareTyping = () => {
     const el = window.__checkAppTarget;
     el.focus();
@@ -547,6 +627,7 @@ function pageHelper() {
     quiet: () => performance.now() - lastMutation,
     text: () => (document.body ? norm(document.body.innerText) : ""),
     sig, controls: controlList, locateControl, find, setValue, prepareTyping, valueOf, checkedOf, audit, overflow,
+    selectNative, comboboxTrigger, optionHit, listboxState, comboboxText,
   };
 }
 
@@ -881,6 +962,283 @@ function readManifest(aapt2, apk) {
     // usesCleartextTraffic defaults to false from targetSdk 28 on: only an explicit true turns it on
     cleartext: /usesCleartextTraffic\(0x010104ec\)=true/.test(tree.out),
   };
+}
+
+const MIPMAP_DENSITIES = ["mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"];
+const CAPACITOR_ANDROID_RES = join("node_modules", "@capacitor", "android", "capacitor", "src", "main", "res");
+const CAPACITOR_CLI_TEMPLATE = join("node_modules", "@capacitor", "cli", "assets", "android-template.tar.gz");
+const TEMPLATE_RES_PREFIX = "app/src/main/res/";
+const LAUNCHER_ICON_NAMES = ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"];
+// A PNG re-encoded by add-mobile.mjs keeps the pixels and loses the bytes, so the launcher icon is
+// compared as an 8x8 average-colour grid: the same artwork lands inside a small drift, artwork that
+// was actually drawn by someone else does not.
+const ICON_GRID_SIDE = 8;
+// Measured: resampling one artwork across the five densities moves a cell by up to 24 of 255, and
+// artwork that was actually drawn by someone else sits above 200. 30 catches the first, the second
+// cannot reach it.
+const ICON_GRID_TOLERANCE = 30;
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const PNG_CHANNELS = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
+
+/** The tar entries of the Capacitor Android template, so the icons inside it can be read without unpacking it. */
+function readTarGz(file) {
+  const buf = gunzipSync(readFileSync(file));
+  const entries = new Map();
+  for (let at = 0; at + 512 <= buf.length; ) {
+    const name = buf.subarray(at, at + 100).toString("utf8").replace(/\0.*$/, "");
+    if (!name) break;
+    const size = parseInt(buf.subarray(at + 124, at + 136).toString("utf8").replace(/\0.*$/, "").trim() || "0", 8);
+    entries.set(name, Buffer.from(buf.subarray(at + 512, at + 512 + size)));
+    at += 512 + Math.ceil(size / 512) * 512;
+  }
+  return entries;
+}
+
+/**
+ * An 8-bit, non-interlaced PNG decoded to RGBA. This is the same subset add-mobile.mjs writes, so a
+ * gate on a machine with no image library still compares the icon that actually ships.
+ */
+function decodePngImage(buf, label) {
+  if (buf.length < 8 || !buf.subarray(0, 8).equals(PNG_SIGNATURE)) throw new Error(`${label} is not a PNG`);
+  let at = 8;
+  let width = 0;
+  let height = 0;
+  let depth = 0;
+  let colourType = -1;
+  let interlace = 0;
+  let palette = null;
+  const data = [];
+  while (at + 8 <= buf.length) {
+    const length = buf.readUInt32BE(at);
+    const type = buf.subarray(at + 4, at + 8).toString("latin1");
+    const body = buf.subarray(at + 8, at + 8 + length);
+    at += 12 + length;
+    if (type === "IHDR") {
+      width = body.readUInt32BE(0);
+      height = body.readUInt32BE(4);
+      depth = body[8];
+      colourType = body[9];
+      interlace = body[12];
+    } else if (type === "PLTE") palette = body;
+    else if (type === "IDAT") data.push(body);
+    else if (type === "IEND") break;
+  }
+  const channels = PNG_CHANNELS[colourType];
+  if (depth !== 8 || interlace !== 0 || !channels) throw new Error(`${label} must be an 8-bit, non-interlaced PNG`);
+  if (!width || !height) throw new Error(`${label} has no image size`);
+  if (colourType === 3 && !palette) throw new Error(`${label} is a palette PNG without a palette`);
+  const raw = inflateSync(Buffer.concat(data));
+  const stride = width * channels;
+  const pixels = Buffer.alloc(width * height * 4);
+  let previous = Buffer.alloc(stride);
+  for (let y = 0; y < height; y++) {
+    const start = y * (stride + 1);
+    const line = Buffer.from(raw.subarray(start + 1, start + 1 + stride));
+    unfilterPngLine(raw[start], line, previous, channels);
+    for (let x = 0; x < width; x++) writePngPixel(pixels, (y * width + x) * 4, line, x * channels, colourType, palette);
+    previous = line;
+  }
+  return { width, height, pixels };
+}
+
+function unfilterPngLine(filter, line, previous, channels) {
+  for (let i = 0; i < line.length; i++) {
+    const left = i >= channels ? line[i - channels] : 0;
+    const up = previous[i];
+    const upLeft = i >= channels ? previous[i - channels] : 0;
+    if (filter === 1) line[i] = (line[i] + left) & 0xff;
+    else if (filter === 2) line[i] = (line[i] + up) & 0xff;
+    else if (filter === 3) line[i] = (line[i] + ((left + up) >> 1)) & 0xff;
+    else if (filter === 4) line[i] = (line[i] + pngPaeth(left, up, upLeft)) & 0xff;
+    else if (filter !== 0) throw new Error(`PNG row filter ${filter} is not one of the five`);
+  }
+}
+
+function pngPaeth(left, up, upLeft) {
+  const guess = left + up - upLeft;
+  const dLeft = Math.abs(guess - left);
+  const dUp = Math.abs(guess - up);
+  const dUpLeft = Math.abs(guess - upLeft);
+  if (dLeft <= dUp && dLeft <= dUpLeft) return left;
+  return dUp <= dUpLeft ? up : upLeft;
+}
+
+function writePngPixel(out, to, line, from, colourType, palette) {
+  if (colourType === 6) {
+    out[to] = line[from];
+    out[to + 1] = line[from + 1];
+    out[to + 2] = line[from + 2];
+    out[to + 3] = line[from + 3];
+  } else if (colourType === 2) {
+    out[to] = line[from];
+    out[to + 1] = line[from + 1];
+    out[to + 2] = line[from + 2];
+    out[to + 3] = 255;
+  } else if (colourType === 4) {
+    out[to] = line[from];
+    out[to + 1] = line[from];
+    out[to + 2] = line[from];
+    out[to + 3] = line[from + 1];
+  } else if (colourType === 0) {
+    out[to] = line[from];
+    out[to + 1] = line[from];
+    out[to + 2] = line[from];
+    out[to + 3] = 255;
+  } else {
+    const entry = line[from] * 3;
+    out[to] = palette[entry];
+    out[to + 1] = palette[entry + 1];
+    out[to + 2] = palette[entry + 2];
+    out[to + 3] = 255;
+  }
+}
+
+/** The image as an 8x8 grid: each cell the alpha-weighted colour and the alpha share of its pixels. */
+function iconGrid(image) {
+  const cells = [];
+  for (let cy = 0; cy < ICON_GRID_SIDE; cy++) {
+    for (let cx = 0; cx < ICON_GRID_SIDE; cx++) {
+      const x0 = Math.floor((cx * image.width) / ICON_GRID_SIDE);
+      const x1 = Math.max(x0 + 1, Math.ceil(((cx + 1) * image.width) / ICON_GRID_SIDE));
+      const y0 = Math.floor((cy * image.height) / ICON_GRID_SIDE);
+      const y1 = Math.max(y0 + 1, Math.ceil(((cy + 1) * image.height) / ICON_GRID_SIDE));
+      let red = 0;
+      let green = 0;
+      let blue = 0;
+      let cover = 0;
+      let pixels = 0;
+      for (let y = y0; y < y1 && y < image.height; y++) {
+        for (let x = x0; x < x1 && x < image.width; x++) {
+          const at = (y * image.width + x) * 4;
+          const alpha = image.pixels[at + 3] / 255;
+          red += image.pixels[at] * alpha;
+          green += image.pixels[at + 1] * alpha;
+          blue += image.pixels[at + 2] * alpha;
+          cover += alpha;
+          pixels++;
+        }
+      }
+      cells.push(pixels && cover
+        ? { red: red / cover, green: green / cover, blue: blue / cover, alpha: cover / pixels }
+        : { red: 0, green: 0, blue: 0, alpha: 0 });
+    }
+  }
+  return cells;
+}
+
+/** True when both PNGs decode to the same artwork inside the grid tolerance, whatever their bytes. */
+function sameIconArtwork(left, right) {
+  const a = iconGrid(decodePngImage(left, "the project launcher icon"));
+  const b = iconGrid(decodePngImage(right, "Capacitor's launcher icon"));
+  return a.every((cell, at) => {
+    const other = b[at];
+    if (Math.abs(cell.alpha - other.alpha) * 255 > ICON_GRID_TOLERANCE) return false;
+    if (cell.alpha * 255 < ICON_GRID_TOLERANCE && other.alpha * 255 < ICON_GRID_TOLERANCE) return true;
+    return Math.abs(cell.red - other.red) <= ICON_GRID_TOLERANCE
+      && Math.abs(cell.green - other.green) <= ICON_GRID_TOLERANCE
+      && Math.abs(cell.blue - other.blue) <= ICON_GRID_TOLERANCE;
+  });
+}
+
+/**
+ * Capacitor's own launcher icons, per icon name and mipmap density, or null when this install keeps
+ * them somewhere else. Capacitor 9 carries them only in the CLI's android template tarball; older
+ * releases ship the same files in @capacitor/android, so the dependency is read first and the
+ * tarball fills whatever it does not carry.
+ */
+function capacitorDefaultIcons(root) {
+  const found = new Map(LAUNCHER_ICON_NAMES.map((name) => [name, new Map()]));
+  const add = (name, density, body) => {
+    if (!found.get(name).has(density)) found.get(name).set(density, body);
+  };
+  for (const name of LAUNCHER_ICON_NAMES) {
+    for (const density of MIPMAP_DENSITIES) {
+      const file = join(root, CAPACITOR_ANDROID_RES, `mipmap-${density}`, name);
+      if (isFile(file)) add(name, density, readFileSync(file));
+    }
+  }
+  const template = join(root, CAPACITOR_CLI_TEMPLATE);
+  if (isFile(template)) {
+    try {
+      const entries = readTarGz(template);
+      for (const name of LAUNCHER_ICON_NAMES) {
+        for (const density of MIPMAP_DENSITIES) {
+          const body = entries.get(`${TEMPLATE_RES_PREFIX}mipmap-${density}/${name}`);
+          if (body) add(name, density, body);
+        }
+      }
+    } catch {
+      // a corrupt tarball leaves whatever @capacitor/android itself carries
+    }
+  }
+  return [...found.values()].some((byDensity) => byDensity.size) ? found : null;
+}
+
+/**
+ * W60: the launcher icon is still Capacitor's own. Every name Android reads - the square icon, the
+ * round variant and the adaptive foreground - is compared with its own stock counterpart, by pixels
+ * rather than bytes, so a re-encode of Capacitor's artwork is still Capacitor's artwork. The check
+ * fails closed: with nothing to compare, the APK run fails instead of passing the icon unseen.
+ */
+function launcherIconCheck(root, fail) {
+  const own = [];
+  for (const name of LAUNCHER_ICON_NAMES) {
+    for (const density of MIPMAP_DENSITIES) {
+      const file = join(root, "android", "app", "src", "main", "res", `mipmap-${density}`, name);
+      if (isFile(file)) own.push({ label: `mipmap-${density}/${name}`, name, density, file });
+    }
+  }
+  if (!own.length) {
+    const reason = "no android/app/src/main/res/mipmap-*/ic_launcher*.png under --root - run add-mobile.mjs in the project first";
+    fail("W60", "android/app/src/main/res/mipmap-*", "there is no launcher icon to compare, so nothing proves the icon is the app's own - run add-mobile.mjs in the project first");
+    return { status: "not-run", reason };
+  }
+  const defaults = capacitorDefaultIcons(root);
+  if (!defaults) {
+    const reason = "node_modules holds no @capacitor launcher icon, so Capacitor's default cannot be identified - run npm install, then check again";
+    fail("W60", "node_modules/@capacitor", "Capacitor's own icon cannot be identified, so nothing proves the launcher icon is the app's own - run npm install, then check again");
+    return { status: "not-run", reason };
+  }
+  const stock = [];
+  const unreadable = [];
+  const names = LAUNCHER_ICON_NAMES.map((name) => ({ name, compared: 0, stock: [], unreadable: [] }));
+  let compared = 0;
+  for (const entry of own) {
+    const counterpart = defaults.get(entry.name).get(entry.density);
+    if (!counterpart) continue;
+    compared++;
+    const bucket = names.find((n) => n.name === entry.name);
+    bucket.compared++;
+    try {
+      if (sameIconArtwork(readFileSync(entry.file), counterpart)) {
+        stock.push(entry.label);
+        bucket.stock.push(entry.label);
+      }
+    } catch {
+      unreadable.push(entry.label);
+      bucket.unreadable.push(entry.label);
+    }
+  }
+  if (!compared) {
+    const reason = `Capacitor's own icon is not in node_modules at this project's densities, so none of the ${own.length} launcher icon file(s) could be compared - run npm install, then check again`;
+    fail("W60", "node_modules/@capacitor", reason);
+    return { status: "not-run", reason };
+  }
+  if (stock.length) {
+    fail("W60", "android/app/src/main/res/mipmap-*", `the launcher icon is still Capacitor's default (${stock.join(", ")} the same image Capacitor generates) - the launcher icon is the app's face on the phone: draw it, render build/icon.png (render-icon.mjs) and run add-mobile.mjs`);
+  }
+  if (unreadable.length) {
+    fail("W60", "android/app/src/main/res/mipmap-*", `${unreadable.join(", ")} could not be read as a PNG, so it cannot be proven to be the app's own - re-render build/icon.png (render-icon.mjs) and run add-mobile.mjs`);
+  }
+  const status = stock.length ? "stock" : unreadable.length ? "unreadable" : "ok";
+  return { status, compared, stock, names, ...(unreadable.length ? { unreadable } : {}) };
+}
+
+/** One line for the launcher-icon check, printed whether or not a device is attached. */
+function iconLine(icon) {
+  if (icon.status === "not-run") return `SKIP  W60 launcher icon: ${icon.reason}`;
+  if (icon.status === "unreadable") return `ICON  launcher icon: ${icon.unreadable.join(", ")} could not be read as a PNG`;
+  return `ICON  launcher icon: ${icon.status === "stock" ? "Capacitor's default" : `the app's own (${icon.compared} icon file(s) compared with @capacitor)`}`;
 }
 
 function appPid(adb, serial, pkg) {
@@ -1399,6 +1757,60 @@ async function fill(page, label, value) {
   if (now === "" || (now !== value && now === before.value)) throw new Error(`typed "${value}" into "${label}" but the field did not take it - a controlled input with no change handler, or a read-only field`);
 }
 
+// The select step drives whichever dropdown the app built: a native <select> when one
+// matches the label, and otherwise the product's listbox - click the combobox, click the
+// option by its text, then wait for the list to close. The DOM contract is frozen in the
+// controls contract (role=combobox button over a role=listbox of role=option rows).
+async function selectValue(page, label, value) {
+  const native = await page.eval(`window.__checkApp.selectNative(${JSON.stringify(label)}, ${JSON.stringify(value)})`);
+  if (native.ok) return;
+  if (native.error === "no-option") throw new Error(`"${label}" has no option "${value}" - options: ${native.options.join(", ")}`);
+
+  const trigger = await page.eval(`window.__checkApp.comboboxTrigger(${JSON.stringify(label)})`);
+  if (trigger.error === "covered") throw new Error(`the dropdown "${label}" is covered by ${trigger.by} - something sits on top of it`);
+  if (trigger.error) {
+    const seen = trigger.names.length ? ` Named dropdowns on screen: ${trigger.names.map((n) => `"${n}"`).join(", ")}.` : "";
+    throw new Error(`"${label}" is neither a <select> nor a role="combobox"${seen} Give the dropdown the ChoiceField markup (a role=combobox button over a role=listbox).`);
+  }
+  await click(page, trigger.x, trigger.y);
+  await settle(page, 200);
+
+  const list = trigger.list || null;
+  let opt;
+  const optEnd = Date.now() + STEP_TIMEOUT_MS;
+  for (;;) {
+    opt = await page.eval(`window.__checkApp.optionHit(${JSON.stringify(value)}, ${JSON.stringify(list)})`);
+    if (!opt.error || opt.error === "covered") break;
+    if (Date.now() > optEnd) break;
+    await sleep(150);
+  }
+  if (opt.error === "covered") throw new Error(`the option "${value}" in "${label}" is covered by ${opt.by} - something sits on top of the list`);
+  if (opt.error) {
+    const seen = opt.options.length ? ` - options: ${opt.options.join(", ")}` : " - clicking the combobox opened no listbox";
+    throw new Error(`the listbox for "${label}" has no option "${value}"${seen}`);
+  }
+  await click(page, opt.x, opt.y);
+  await settle(page, 200);
+
+  // The contract is not "the list closed" but "the trigger now shows the choice": a no-op
+  // onValueChange that only closes the list leaves the old value on the trigger, so read it back.
+  const wanted = String(value).replace(/\s+/g, " ").trim().toLowerCase();
+  let state = { open: true, expanded: "true" };
+  let shownValue = "";
+  const closeEnd = Date.now() + STEP_TIMEOUT_MS;
+  for (;;) {
+    state = await page.eval(`window.__checkApp.listboxState(${JSON.stringify(list)})`);
+    shownValue = await page.eval(`window.__checkApp.comboboxText(${JSON.stringify(label)}, ${JSON.stringify(list)})`);
+    if (!state.open && state.expanded !== "true" && shownValue.toLowerCase().includes(wanted)) return;
+    if (Date.now() > closeEnd) break;
+    await sleep(150);
+  }
+  if (!state.open && state.expanded !== "true") {
+    throw new Error(`chose "${value}" in "${label}" but the combobox still reads "${shownValue}" - the click closed the list without setting the value (a no-op onValueChange)`);
+  }
+  throw new Error(`choosing "${value}" in "${label}" left its listbox open (aria-expanded=${state.expanded}) - the contract is that it closes on select`);
+}
+
 async function expectText(page, wanted, present) {
   const list = Array.isArray(wanted) ? wanted : [wanted];
   const end = Date.now() + STEP_TIMEOUT_MS;
@@ -1461,11 +1873,7 @@ async function runStep(page, origin, step) {
       for (const [label, value] of Object.entries(arg || {})) await fill(page, label, String(value));
       return settle(page);
     case "select":
-      for (const [label, value] of Object.entries(arg || {})) {
-        await locate(page, "field", label);
-        const r = await page.eval(`window.__checkApp.setValue(${JSON.stringify(String(value))})`);
-        if (r.error) throw new Error(`"${label}" has no option "${value}" - options: ${r.options.join(", ")}`);
-      }
+      for (const [label, value] of Object.entries(arg || {})) await selectValue(page, label, String(value));
       return settle(page);
     case "check":
     case "uncheck": {
@@ -1629,6 +2037,7 @@ export async function checkApp(opts) {
   // Android: the APK is read before anything is installed, so a broken package is reported as such
   const apk = opts.apk ? resolve(root, opts.apk) : null;
   let android = null;
+  let iconCheck = null;
   let adb = null;
   let serial = null;
   if (apk) {
@@ -1655,6 +2064,7 @@ export async function checkApp(opts) {
       const wanted = android.permissions.filter((p) => DANGEROUS_PERMISSIONS.some(([n]) => n === p));
       if (wanted.length) fail("W54", "AndroidManifest permissions", `it requests ${wanted.map((p) => { const d = DANGEROUS_PERMISSIONS.find(([n]) => n === p); return `${d[1]} (${p.split(".").pop()})`; }).join(", ")} - a booking app has no use for these, and each one is a permission prompt the user has to refuse`);
     }
+    iconCheck = launcherIconCheck(root, fail);
   }
   const exe = appExe || apk ? null : opts.browser || BROWSERS.find((b) => existsSync(b));
   if (!appExe && !apk && (!exe || !existsSync(exe))) return { usage: `no Chrome or Edge found${opts.browser ? ` at ${opts.browser}` : ""} - pass --browser <path>` };
@@ -1662,7 +2072,7 @@ export async function checkApp(opts) {
   const { screens, flows } = checkSpec(spec, fail);
   const scanned = scanSource(root, spec, fail, Boolean(appExe));
   const report = { mode: apk ? "apk" : appExe ? "desktop" : "web", app: spec.app || null, data: spec.data || null, sourceFiles: scanned, screens: [], flows: [] };
-  if (apk) report.apk = { path: apk, package: android ? android.pkg : null, activity: android ? android.activity : null, device: null };
+  if (apk) report.apk = { path: apk, package: android ? android.pkg : null, activity: android ? android.activity : null, device: null, icon: iconCheck };
 
   // the device is only needed to run the app; a package that already proves a defect is reported first
   let deviceProblem = null;
@@ -1690,7 +2100,7 @@ export async function checkApp(opts) {
     if (serial) report.apk.device = serial;
     if (deviceProblem) {
       if (findings.length) return { findings, report, out };
-      return { usage: deviceProblem };
+      return { usage: deviceProblem, report };
     }
   }
 
@@ -1962,6 +2372,8 @@ async function main() {
   }
   const res = await checkApp(args);
   if (res.usage) {
+    // the static checks ran before the device was needed, so what they found is said even when blocked
+    if (!args.json && res.report && res.report.apk && res.report.apk.icon) console.log(iconLine(res.report.apk.icon));
     console.error(`usage error: ${res.usage}`);
     process.exit(2);
   }
@@ -1973,6 +2385,7 @@ async function main() {
       console.log(`SCREEN ${s.path}: ${d ? `text=${d.textLength} images=${d.images} controls=${d.controls} clicked=${(s.controls || []).length} dead=${dead}` : "not loaded"}${s.phone ? ` ${res.report.mode === "desktop" ? "small-window" : "phone"}-overflow=${s.phone.overflow ? "yes" : "no"}` : ""}`);
     }
     for (const f of res.report.flows) console.log(`FLOW ${f.id}: steps=${f.done}/${f.steps} -> ${f.ok ? "ok" : "broken"}`);
+    if (res.report.apk && res.report.apk.icon) console.log(iconLine(res.report.apk.icon));
     for (const f of res.findings) console.log(`FAIL ${f.code} ${f.where}: ${f.msg}`);
     console.log(`CHECK-APP${res.report.mode && res.report.mode !== "web" ? ` mode=${res.report.mode}` : ""} screens=${res.report.screens.length} flows=${res.report.flows.length} controls=${res.report.controlsClicked || 0} findings=${res.findings.length} shots=${res.out} -> ${res.findings.length ? "FAIL" : "PASS"}`);
   }

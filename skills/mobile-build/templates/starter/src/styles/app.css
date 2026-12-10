@@ -30,12 +30,36 @@ img { max-width: 100%; height: auto; }
 
 .field { display: grid; gap: var(--space-1); }
 .field label { font-weight: 600; font-size: var(--text-sm); }
-.field input, .field select, .field textarea { font: inherit; padding: var(--space-2) var(--space-3); min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--ink); width: 100%; }
+.field input, .field textarea, .field-control { font: inherit; padding: var(--space-2) var(--space-3); min-height: 44px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--ink); width: 100%; }
+.field-control:disabled { opacity: 0.5; cursor: not-allowed; }
 .field [aria-invalid="true"] { border-color: var(--danger); }
-.field-check { grid-template-columns: auto 1fr; align-items: center; column-gap: var(--space-2); }
-.field-check input { width: auto; min-height: 0; }
+.field-check { grid-template-columns: auto 1fr; align-items: center; column-gap: var(--space-2); min-height: 44px; }
+.field-check label { cursor: pointer; }
+.field input[type="checkbox"], .field input[type="radio"] { appearance: none; width: 20px; height: 20px; min-height: 20px; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-raised); display: grid; place-content: center; cursor: pointer; }
+.field input[type="radio"] { border-radius: 50%; }
+.field input[type="checkbox"]:hover, .field input[type="radio"]:hover { border-color: var(--accent); }
+.field input[type="checkbox"]:checked, .field input[type="radio"]:checked { border-color: var(--accent); background: var(--accent); }
+.field input[type="checkbox"]:checked::after { content: ""; width: 6px; height: 10px; border: solid var(--accent-ink); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.field input[type="radio"]:checked::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-ink); }
+.field input[type="checkbox"]:disabled, .field input[type="radio"]:disabled { opacity: 0.5; cursor: not-allowed; }
+.field-check input:disabled + label { color: var(--ink-muted); }
 .field-hint { color: var(--ink-muted); font-size: var(--text-sm); margin: 0; }
 .field-error { color: var(--danger); font-size: var(--text-sm); margin: 0; }
+
+.field-choice { position: relative; }
+.choice-trigger { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); text-align: left; cursor: pointer; }
+.choice-trigger:hover { background: var(--surface); }
+.choice-trigger:active { transform: translateY(1px); }
+.choice-trigger::after { content: ""; flex: none; width: 8px; height: 8px; border-right: 2px solid var(--ink-muted); border-bottom: 2px solid var(--ink-muted); transform: translateY(-2px) rotate(45deg); }
+.choice-trigger[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
+.choice-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.choice-value-empty { color: var(--ink-muted); }
+.choice-list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + var(--space-1)); margin: 0; padding: var(--space-1); list-style: none; display: grid; gap: var(--space-1); max-height: 264px; overflow: auto; background: var(--surface-raised); border: 1px solid var(--line-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-raised); scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.choice-list[hidden] { display: none; }
+.choice-option { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 44px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); color: var(--ink); cursor: pointer; }
+.choice-option[data-active="true"] { background: var(--choice-active); }
+.choice-option[aria-selected="true"] { font-weight: 600; color: var(--accent); }
+.choice-option[aria-selected="true"]::after { content: ""; flex: none; width: 6px; height: 10px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 
 .dialog { border: 0; border-radius: var(--radius-lg); padding: 0; max-width: min(480px, calc(100vw - var(--space-8))); box-shadow: var(--shadow-raised); }
 .dialog::backdrop { background: var(--scrim); }

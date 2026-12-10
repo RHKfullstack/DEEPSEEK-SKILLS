@@ -47,6 +47,21 @@ list, their logo, their payment account, the wording of their policy. Ask for it
 this turn, keep that feature off the screen and name it in the report. Leaving the feature out is
 honest; a stand-in is not.
 
+## Controls: what the platform owns, what the product owns
+
+A browser control is not a design; it is the absence of one. Decide this before building the form:
+
+| Control | Rule |
+|---|---|
+| A dropdown (one choice from a list) | **Designed.** `ChoiceField` from `src/ui/Field.tsx`: a `role="combobox"` button (the chosen label inside it, `onValueChange` for the value) over a `role="listbox"` of `role="option"` rows, styled from the tokens and `hidden` while closed. Never a bare `<select>` in a shipped screen. |
+| A calendar, clock, colour, slider or file picker | **Platform affordance.** Keep the native `<input type="date">` (`time`, `color`, `range`): do not build a calendar. The field around it is ours, so it carries the styled field class (`field-control`). A file input is a styled trigger plus a drop zone showing the chosen filename, with the `<input type="file">` visually hidden. |
+| A checkbox or radio | **Drawn.** The mark is CSS from the tokens; `accent-color` alone leaves the platform's control on the screen. |
+
+The `ui-design` gate enforces the first two: its `platform-controls` check fails a source with a bare
+`<select>`, and fails a `date`/`time`/`color`/`range`/`file` input that carries no styled field class.
+The `select` flow step drives the designed listbox as well as a native select, so a flow proves the
+control the user actually clicks.
+
 ## Who owns what
 
 | Need | Skill |
@@ -96,7 +111,7 @@ Flow steps (one key each):
 | `{"click": "Save"}` | clicks the control with that name (visible text, `aria-label`, image `alt`) |
 | `{"click": {"name": "Delete", "within": "Ramon Dizon"}}` | the control inside the smallest part of the page that shows that text |
 | `{"fill": {"Name": "Ramon Dizon", "Date": "2026-12-18"}}` | types into fields found by their label |
-| `{"select": {"Status": "Done"}}` | picks an option by its text |
+| `{"select": {"Status": "Done"}}` | picks an option by its text: a native `<select>` when the app still has one, otherwise the designed listbox - it clicks the `role="combobox"` trigger, clicks the `role="option"` whose text matches, then waits for the list to close |
 | `{"check": "Compact list"}` / `{"uncheck": ...}` | sets a checkbox or switch by its label |
 | `{"press": "Enter"}` | Enter, Escape, Tab, Backspace, Delete, Space, arrows |
 | `{"expectText": "Booking saved"}` or a list | waits up to 5 s for the text on screen |
@@ -136,7 +151,7 @@ npm install
 |---|---|
 | `src/lib/db.ts` | `openDatabase(name, version, stores).collection<T>(store)` with `all`, `get`, `add`, `update`, `remove`, `clear`, `subscribe`. Every write notifies this tab and other tabs. 8 tests in `db.test.ts`. |
 | `src/lib/useCollection.ts` | `useCollection(col)` and `useRecord(col, id)`, which return `loading`, `error` (with `retry`) or `ready` |
-| `src/ui/Field.tsx` | `TextField`, `TextArea`, `SelectField`, `CheckboxField`: a visible label, a hint, and an error tied to the field |
+| `src/ui/Field.tsx` | `TextField`, `TextArea`, `ChoiceField`, `CheckboxField`: a visible label, a hint, and an error tied to the field. `ChoiceField` is the dropdown: a `role="combobox"` button with `onValueChange` over a `role="listbox"` of `role="option"` rows, `hidden` while closed |
 | `src/ui/Dialog.tsx` | `Dialog` (native `<dialog>`, focus trapped, Escape closes) and `ConfirmDialog` (busy while the action runs, shows its error) |
 | `src/ui/Toast.tsx` | `ToastProvider` and `useToast()`, announced politely |
 | `src/ui/States.tsx` | `Loading`, `Empty` (with an action), `ErrorState` (with "Try again") |
@@ -224,7 +239,8 @@ a pass. If a flow is wrong about the owner's ask, fix the flow and say so in the
 | W40–W49 | desktop apps only, with `--exe`: see `desktop-build` |
 
 The gate's own proof: `node <base>/scripts/run-fixtures.mjs` builds one finished app and 18 broken
-copies of it, one per kind of failure, adds two blocked runs, and prints `CASES 21 | MISMATCH 0`.
+copies of it, one per kind of failure, plus a finished app whose dropdown is a designed listbox, adds
+two blocked runs, and prints `CASES 22 | MISMATCH 0`.
 
 **What the gate cannot prove:**
 

@@ -14,7 +14,8 @@
  *   - reads the record's real tokens file and proves the declared colours live there;
  *   - computes WCAG contrast from the declared pairs (no browser involved);
  *   - walks sourceScan.roots and scans the real stylesheets/markup for raw colours,
- *     off-scale px, outline:none, confirm/alert/prompt, emoji-as-icon, lorem,
+ *     off-scale px, outline:none, confirm/alert/prompt, a native <select>, a
+ *     date/time/color/range/file input with no styled field, emoji-as-icon, lorem,
  *     outline-card repetition and border+shadow containers;
  *   - opens the screenshot files and parses the PNG bytes (IHDR dimensions, IDAT
  *     pixels via zlib) to prove each shot is the declared size and is not blank;
@@ -53,6 +54,17 @@ const VIBE_WORDS = [
 
 const PLACEHOLDER_RE = /\b(todo|tbd|fixme)\b|\blorem ipsum\b|\bjohn doe\b/i;
 
+// The class a native picker carries when the field around it is designed. `field-control`
+// is the name the controls contract freezes for the styled field in the webapp-build
+// starter (ChoiceField renders class="field-control choice-trigger"). A project that names
+// its own class passes too, but only when a scanned stylesheet's rule for that class draws
+// the field itself - a rule that sets colour or type alone restyles the text, not the field.
+const STYLED_FIELD_CLASSES = new Set(["field-control", "choice-trigger"]);
+
+// Native input types the platform owns: a calendar, a clock, a colour picker, a slider and
+// the file dialog. The product owns the field around them, not the picker itself.
+const PLATFORM_PICKER_TYPES = new Set(["date", "time", "color", "range", "file"]);
+
 const SKIP_DIRS = new Set([
   "node_modules", ".git", "dist", "build", ".next", ".nuxt", "coverage",
   ".work", "vendor", ".cache", ".turbo", ".svelte-kit", "out", "tmp",
@@ -90,7 +102,7 @@ const RUBRIC = [
   { id: "mobile-390", source: "you", required: true, question: "At 390px: no horizontal scroll, tap targets >= 44px, nothing clipped." },
   { id: "one-primary-action", source: "you", required: true, question: "Exactly one primary action per view; secondary actions are quiet." },
   { id: "real-content", source: "gate", required: true, question: "No lorem ipsum, no John Doe, no fake $1,234.56 in a demo meant to look finished." },
-  { id: "platform-controls", source: "gate", required: true, question: "No confirm()/alert()/prompt() and no unstyled native control inside a designed form." },
+  { id: "platform-controls", source: "gate", required: true, question: "No confirm()/alert()/prompt(), no native <select>, and no date/time/color/range/file input outside a styled field." },
   { id: "dark-mode", source: "you", required: false, question: "Dark mode is re-derived from tokens, never inverted." },
 ];
 
@@ -155,6 +167,91 @@ function lineAt(text, index) {
 }
 function hit(file, line, text) {
   return { file, line, text: String(text).trim().slice(0, 160) };
+}
+
+// Every class token a class/className attribute carries in a chunk of markup, including the
+// JSX forms {className="a b"} and {`a ${b}`}. Template placeholders are dropped: a class the
+// source cannot name is a class the gate cannot prove.
+const CLASS_ATTR_RE = /\bclass(?:Name)?\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*["'`]([^"'`]*)["'`]\s*\}|\{\s*`([^`]*)`\s*\})/g;
+function classTokens(text) {
+  const out = new Set();
+  CLASS_ATTR_RE.lastIndex = 0;
+  let m;
+  while ((m = CLASS_ATTR_RE.exec(String(text)))) {
+    const value = m[1] || m[2] || m[3] || m[4] || "";
+    for (const token of value.split(/\s+/)) if (/^[A-Za-z][\w-]*$/.test(token)) out.add(token);
+  }
+  return [...out];
+}
+
+const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
+
+// The opening tag that actually encloses `index`, found by walking the tags before it with a
+// stack: the nearest preceding tag is a sibling, not a parent, so it cannot be the wrapper.
+function enclosingTag(markup, index) {
+  const re = /<(\/?)([A-Za-z][\w.:-]*)((?:[^<>]|=>)*?)(\/?)>/g;
+  const stack = [];
+  let m;
+  while ((m = re.exec(markup))) {
+    if (m.index >= index) break;
+    const name = m[2].toLowerCase();
+    if (m[1] === "/") {
+      for (let i = stack.length - 1; i >= 0; i--) {
+        if (stack[i].name === name) {
+          stack.length = i;
+          break;
+        }
+      }
+    } else if (m[4] !== "/" && !VOID_TAGS.has(name)) {
+      stack.push({ name, tag: m[0] });
+    }
+  }
+  return stack.length ? stack[stack.length - 1].tag : null;
+}
+
+// A CSS rule draws the field when it sets the control's own boundary: a border, a fill, a size,
+// the platform appearance. Colour and type alone restyle the text, not the control, so a utility or
+// typography class - `.hint-text { color: ...; font-size: ... }` - never proves a picker is designed.
+const FIELD_BOUNDARY_PROPS = /^(?:border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:width|style|color))?)?|background(?:-color|-image)?|padding(?:-[a-z]+)?|height|min-height|width|min-width|appearance|box-shadow)$/;
+const NO_FIELD_DRAWING = /^(?:0|none|transparent|inherit|initial|unset|revert)$/i;
+
+function drawsField(block) {
+  return declsOf(block).some((d) => FIELD_BOUNDARY_PROPS.test(d.prop) && !NO_FIELD_DRAWING.test(d.value));
+}
+
+const SELECTOR_CLASS_RE = /\.(-?[A-Za-z_][\w-]*)/g;
+function selectorClasses(selector) {
+  const out = [];
+  SELECTOR_CLASS_RE.lastIndex = 0;
+  let m;
+  while ((m = SELECTOR_CLASS_RE.exec(selector))) out.push(m[1]);
+  return out;
+}
+
+// An element selector, not a class that merely ends in `-input`: the boundary must name <input>.
+const INPUT_SELECTOR_RE = /(?:^|[\s,>+~(])input(?![\w-])/i;
+
+// What the scanned stylesheets prove about a field: every class token they define, the classes whose
+// own rule draws the field, whether a bare `input` rule draws it, and the wrapper classes whose rule
+// styles an input inside them (".field input { ... }").
+function styledClassSet(files) {
+  const out = { field: new Set(), tag: false, wrapsField: new Set() };
+  for (const f of files) {
+    if (!STYLE_EXT.has(extname(f.abs).toLowerCase())) continue;
+    const css = f.text.replace(/\/\*[\s\S]*?\*\//g, "");
+    const blockRe = /([^{}]+)\{([^{}]*)\}/g;
+    let m;
+    while ((m = blockRe.exec(css))) {
+      const selector = m[1].trim();
+      if (!drawsField(m[2])) continue;
+      const classes = selectorClasses(selector);
+      for (const c of classes) out.field.add(c);
+      if (!INPUT_SELECTOR_RE.test(selector)) continue;
+      if (/^\s*(?:\*|input)\b[^,]*$/i.test(selector)) out.tag = true;
+      for (const c of classes) out.wrapsField.add(c);
+    }
+  }
+  return out;
 }
 function fmtHits(hits, limit = 8) {
   const arr = Array.isArray(hits) ? hits : [];
@@ -361,6 +458,58 @@ function pxNumbers(value) {
   return out;
 }
 
+// Comments are prose, not markup: blank block and line comments at the same length so a note about
+// a tag is never a hit and every line number still points at the original file. A `//` inside a URL
+// or quoted attribute is not a line comment, so the character before it may not be a colon, a
+// quote or a backslash, and `^` catches one at the start of a line.
+function blankComments(text) {
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, (c) => " ".repeat(c.length))
+    .replace(/(^|[^:\\/"'`])\/\/[^\n]*/gm, (m, before) => before + " ".repeat(m.length - before.length));
+}
+
+// The browser's own control chrome. A dropdown is a designed listbox, so a <select> - written as a
+// tag or built with createElement("select") - is the defect itself; a date/time/color/range/file
+// input is a platform affordance and only passes when the field around it is designed. The pickers
+// are classified after the walk, because proving a class is styled needs every stylesheet read.
+function scanPlatformControls(entry, result) {
+  const { rel, text } = entry;
+  if (/\b(tests?|spec|__tests__)\//.test(rel)) return;
+  const markup = blankComments(text);
+  const lineText = (at) => text.split("\n")[lineAt(text, at) - 1] || "";
+  let m;
+
+  const dlgRe = /\b(confirm|alert|prompt)\s*\(/g;
+  while ((m = dlgRe.exec(text))) {
+    const ch = text[m.index - 1] || "";
+    const before = text.slice(Math.max(0, m.index - 14), m.index);
+    if (/[\w$]/.test(ch)) continue; // part of a longer identifier, e.g. sweetalert(
+    if (ch === "." && !/\b(window|globalThis|self|top|parent)\s*\.\s*$/.test(before)) continue;
+    result.nativeDialog.push(hit(rel, lineAt(text, m.index), lineText(m.index)));
+  }
+
+  const selectRe = /<select\b/gi;
+  while ((m = selectRe.exec(markup))) result.nativeSelect.push(hit(rel, lineAt(text, m.index), lineText(m.index)));
+
+  const createdRe = /\bcreateElement\s*\(\s*(["'`])select\1/gi;
+  while ((m = createdRe.exec(markup))) result.nativeSelect.push(hit(rel, lineAt(text, m.index), lineText(m.index)));
+
+  const pickerRe = /<input\b[^>]*?\btype\s*=\s*(?:"([A-Za-z]+)"|'([A-Za-z]+)'|\{\s*["']([A-Za-z]+)["']\s*\})[^>]*>/gi;
+  while ((m = pickerRe.exec(markup))) {
+    const kind = String(m[1] || m[2] || m[3] || "").toLowerCase();
+    if (!PLATFORM_PICKER_TYPES.has(kind)) continue;
+    const line = lineAt(text, m.index);
+    // the input's own classes decide; the enclosing tag is the wrapper the contract talks about
+    const wrapper = enclosingTag(markup, m.index);
+    result.nativeControlCandidates.push({
+      ...hit(rel, line, text.split("\n")[line - 1] || m[0]),
+      kind,
+      classes: classTokens(m[0]),
+      wrapperClasses: wrapper ? classTokens(wrapper) : [],
+    });
+  }
+}
+
 function scanSources(ctx) {
   const roots = Array.isArray(ctx.scanCfg.roots) ? ctx.scanCfg.roots : ["."];
   const allow = (Array.isArray(ctx.scanCfg.allow) ? ctx.scanCfg.allow : []).map(globToRe);
@@ -380,6 +529,9 @@ function scanSources(ctx) {
     spacingOff: [],
     outlineNone: [],
     nativeDialog: [],
+    nativeSelect: [],
+    nativeControl: [],
+    nativeControlCandidates: [],
     emoji: [],
     fakeContent: [],
     outlineCards: [],
@@ -387,16 +539,25 @@ function scanSources(ctx) {
     invert: [],
     fontFamilies: new Set(),
     rootsMissing: [],
+    // source files the record's own skip/allow lists kept out of the token scan; the
+    // platform-controls scan reads them anyway, because that scan may not be told not to look
+    hiddenSource: [],
   };
 
   const rootsAbs = roots.map((r) => resolve(ctx.dir, r));
   for (const r of rootsAbs) if (!existsSync(r)) result.rootsMissing.push(r);
 
   const collected = [];
+  const controlCollected = [];
   for (const r of rootsAbs) {
     if (!existsSync(r)) continue;
-    if (statSync(r).isDirectory()) collected.push(...walk(r, skip));
-    else if (SOURCE_EXT.has(extname(r).toLowerCase())) collected.push(r);
+    if (statSync(r).isDirectory()) {
+      collected.push(...walk(r, skip));
+      controlCollected.push(...walk(r, SKIP_DIRS));
+    } else if (SOURCE_EXT.has(extname(r).toLowerCase())) {
+      collected.push(r);
+      controlCollected.push(r);
+    }
   }
 
   const typeScale = Array.isArray(ctx.record?.system?.typeScale) ? ctx.record.system.typeScale : [];
@@ -458,18 +619,6 @@ function scanSources(ctx) {
     while ((m = onRe.exec(text))) {
       if (!/:focus(-visible)?\b/.test(text)) {
         result.outlineNone.push(hit(rel, lineAt(text, m.index), m[0]));
-      }
-    }
-
-    // browser dialogs
-    if (!/\b(tests?|spec|__tests__)\//.test(rel)) {
-      const dlgRe = /\b(confirm|alert|prompt)\s*\(/g;
-      while ((m = dlgRe.exec(text))) {
-        const ch = text[m.index - 1] || "";
-        const before = text.slice(Math.max(0, m.index - 14), m.index);
-        if (/[\w$]/.test(ch)) continue; // part of a longer identifier, e.g. sweetalert(
-        if (ch === "." && !/\b(window|globalThis|self|top|parent)\s*\.\s*$/.test(before)) continue;
-        result.nativeDialog.push(hit(rel, lineAt(text, m.index), text.split("\n")[lineAt(text, m.index) - 1] || m[0]));
       }
     }
 
@@ -535,6 +684,40 @@ function scanSources(ctx) {
         }
       }
     }
+  }
+
+  // The platform-controls scan ignores the record's skip and allow lists: a folder the record hides
+  // from the token scan is exactly where a native <select> or a confirm() would ship unseen.
+  const readIds = new Set(result.files.map((f) => resolve(f.abs)));
+  for (const abs of controlCollected) {
+    if (readIds.has(resolve(abs))) continue;
+    let text;
+    try {
+      text = readFileSync(abs, "utf8");
+    } catch {
+      continue;
+    }
+    const rel = abs.startsWith(ctx.dir) ? abs.slice(ctx.dir.length + 1).replace(/\\/g, "/") : abs.replace(/\\/g, "/");
+    result.hiddenSource.push({ rel, abs, text });
+  }
+  for (const entry of [...result.files, ...result.hiddenSource]) scanPlatformControls(entry, result);
+
+  // A native picker passes only when the field itself is designed: the input carries the contract's
+  // class, or a class whose own rule draws the field, or a rule targets the input's tag, or its
+  // wrapper's rule draws the input inside it (".field input { ... }"). A bare utility or typography
+  // class - one that only sets colour or type - does not count.
+  const styled = styledClassSet([...result.files, ...result.hiddenSource]);
+  for (const cand of result.nativeControlCandidates) {
+    const named = cand.classes;
+    const contract = named.find((c) => STYLED_FIELD_CLASSES.has(c));
+    const own = named.find((c) => styled.field.has(c));
+    const wrapper = cand.wrapperClasses.find((c) => styled.wrapsField.has(c));
+    const proven = contract || own || wrapper || styled.tag;
+    if (proven) continue;
+    const why = named.length
+      ? `type="${cand.kind}" carries no class that draws the field (${named.slice(0, 3).join(" ")})`
+      : `type="${cand.kind}" has no class at all and no rule styles the input`;
+    result.nativeControl.push({ file: cand.file, line: cand.line, text: `${cand.kind}: ${why}` });
   }
 
   return result;
@@ -1096,7 +1279,24 @@ function runChecks(ctx) {
   if (scan.nativeDialog.length) {
     fail("source/native-dialogs", `${scan.nativeDialog.length} browser dialog call(s)`, "confirm()/alert()/prompt() are Chromium's convention, not the product's", "use the project's modal, inline message or toast", scan.nativeDialog);
   } else if (scan.files.length) pass("source/native-dialogs", "no confirm/alert/prompt in the source");
-  computed["platform-controls"] = scan.nativeDialog.length === 0;
+
+  if (scan.nativeSelect.length) {
+    fail("source/native-select",
+      `${scan.nativeSelect.length} native <select> element(s)`,
+      "a dropdown is a designed listbox, not the browser's OS panel - the platform owns the menu, so the product does not",
+      "use the project's ChoiceField: a role=combobox button opening a role=listbox of role=option rows, styled from the tokens",
+      scan.nativeSelect);
+  } else if (scan.files.length) pass("source/native-select", "no native <select> in the source");
+
+  if (scan.nativeControl.length) {
+    fail("source/native-control",
+      `${scan.nativeControl.length} native picker(s) with no styled field`,
+      "date/time/color/range/file inputs are a platform affordance - the picker may stay, the field around it may not",
+      "give the input (or its wrapper) the styled field class, .field-control in the starter, or style the class the input already carries; a file input is a styled trigger plus a drop zone",
+      scan.nativeControl);
+  } else if (scan.files.length) pass("source/native-control", "every native picker sits in a styled field");
+
+  computed["platform-controls"] = scan.nativeDialog.length === 0 && scan.nativeSelect.length === 0 && scan.nativeControl.length === 0;
 
   if (scan.emoji.length) {
     fail("source/emoji-icons", `${scan.emoji.length} emoji in UI source`, "an emoji is a font, not an icon - it renders differently on every OS", "use the icon family (icon-design) or remove it", scan.emoji);

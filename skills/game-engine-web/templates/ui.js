@@ -1,26 +1,98 @@
-// Owns the UI kit: panels, buttons, bars, slots and toasts, all drawn from inventory art. A button
-// without a handler throws, so a dead button cannot be built.
+// Owns the UI kit: panels, buttons, bars, slots and toasts, all drawn from inventory art. Every text
+// style comes from the game's art bible, so the HUD uses that game's font, ink, paper and type scale.
+// A button without a handler throws, and a missing art-bible token throws instead of falling back to a
+// built-in look.
 import Phaser from "phaser";
 
 export const UI = { panel: "ui_panel", button: "ui_button", barFrame: "ui_bar_frame", barFill: "ui_bar_fill", slice: 24 };
+const ROLES = ["caption", "body", "button", "toast", "title", "display"];
+const HEX = /^#[0-9a-f]{6}$/i;
 let clickSound = null;
+let hud = null;
+
+function fail(message) {
+  throw new Error(`ui: ${message}`);
+}
+
+function fontStack(fonts, role) {
+  const value = fonts && fonts[role];
+  if (typeof value !== "string" || !value.trim()) {
+    fail(`artBible.fonts.${role} is missing or empty; the HUD takes its font from the art bible, not from a built-in default`);
+  }
+  return value.trim();
+}
+
+function colour(artBible, key) {
+  const value = artBible[key];
+  if (typeof value !== "string" || !value.trim()) {
+    fail(`artBible.${key} is missing or empty; the HUD takes its ink and paper from the art bible`);
+  }
+  if (!HEX.test(value.trim())) fail(`artBible.${key} must be a #RRGGBB colour, got "${value}"`);
+  return value.trim();
+}
+
+/**
+ * Bind the HUD to the art bible: call once in Preload.create(), before any screen uses a helper.
+ * Every token is required; a missing one is refused rather than replaced by a built-in look.
+ */
+export function setArtBible(artBible) {
+  if (!artBible || typeof artBible !== "object") fail("setArtBible() needs content.artBible from content/game-content.json");
+  const fonts = artBible.fonts;
+  const scale = {};
+  for (const role of ROLES) {
+    const raw = artBible.typeScale && artBible.typeScale[role];
+    const px = raw === undefined || raw === null || raw === "" ? NaN : Number(raw);
+    if (!Number.isFinite(px) || px <= 0) {
+      fail(`artBible.typeScale.${role} is missing or not a positive number (got ${JSON.stringify(raw)}); fill fonts and typeScale in content/game-content.json`);
+    }
+    scale[role] = px;
+  }
+  hud = Object.freeze({
+    body: fontStack(fonts, "body"),
+    display: fontStack(fonts, "display"),
+    ink: colour(artBible, "ink"),
+    paper: colour(artBible, "paper"),
+    scale: Object.freeze(scale),
+  });
+  return hud;
+}
+
+/** The bound tokens; throws when setArtBible() has not run yet. */
+export function hudTokens() {
+  if (!hud) fail("the HUD tokens are not loaded; call setArtBible(content.artBible) in Preload.create() before a screen uses ui.js");
+  return hud;
+}
+
+function fontSize(size) {
+  const tokens = hudTokens();
+  if (typeof size === "number" && Number.isFinite(size) && size > 0) return size;
+  const px = tokens.scale[size];
+  if (!px) fail(`"${size}" is not a typeScale role; known roles: ${Object.keys(tokens.scale).join(", ")}`);
+  return px;
+}
+
+function styleFor(size, extra) {
+  const tokens = hudTokens();
+  const { font = "body", ...style } = extra;
+  if (font !== "body" && font !== "display") fail(`font must be "body" or "display", got "${font}"`);
+  if ("fontFamily" in style) fail(`fontFamily is bound to artBible.fonts.${font}; select the font role instead`);
+  return { fontFamily: tokens[font], color: tokens.ink, stroke: tokens.paper, strokeThickness: 5, fontSize: `${fontSize(size)}px`, ...style };
+}
 
 /** The sfx asset every button plays on release; it stays silent until the key is loaded. */
 export function setClickSound(key) {
   clickSound = key;
 }
 
-export const FONT = { fontFamily: "Trebuchet MS, Verdana, sans-serif", color: "#fff6e0", stroke: "#2b1a0e", strokeThickness: 5 };
-
-export function text(scene, x, y, value, size = 24, extra = {}) {
-  return scene.add.text(x, y, value, { ...FONT, fontSize: `${size}px`, ...extra }).setOrigin(0.5);
+export function text(scene, x, y, value, size = "body", extra = {}) {
+  return scene.add.text(x, y, value, styleFor(size, extra)).setOrigin(0.5);
 }
 
 export function panel(scene, x, y, w, h, key = UI.panel) {
   return scene.add.nineslice(x, y, key, undefined, w, h, UI.slice, UI.slice, UI.slice, UI.slice);
 }
 
-export function button(scene, x, y, label, onClick, { w = 220, h = 64, icon = null, size = 24 } = {}) {
+export function button(scene, x, y, label, onClick, { w = 220, h = 64, icon = null, size = "button" } = {}) {
   if (typeof onClick !== "function") throw new Error(`button "${label}" has no handler`);
   const bg = scene.add.nineslice(0, 0, UI.button, undefined, w, h, UI.slice, UI.slice, UI.slice, UI.slice);
   const parts = [bg];
@@ -76,11 +148,11 @@ export function slot(scene, x, y, icon, size = 88) {
 export function toast(scene, message) {
   scene.registry.set("toast", message);
   scene.registry.set("toastCount", (scene.registry.get("toastCount") ?? 0) + 1);
-  const t = text(scene, 640, 150, message, 30).setDepth(1000);
+  const t = text(scene, 640, 150, message, "toast", { font: "display" }).setDepth(1000);
   scene.tweens.add({ targets: t, y: 110, alpha: 0, delay: 900, duration: 500, onComplete: () => t.destroy() });
 }
 
-export function floatingNumber(scene, x, y, value, color = "#ffffff", size = 30) {
-  const t = text(scene, x, y, value, size, { color }).setDepth(900);
+export function floatingNumber(scene, x, y, value, color = null, size = "toast") {
+  const t = text(scene, x, y, value, size, color ? { color } : {}).setDepth(900);
   scene.tweens.add({ targets: t, y: y - 70, alpha: 0, duration: 800, ease: "Cubic.out", onComplete: () => t.destroy() });
 }

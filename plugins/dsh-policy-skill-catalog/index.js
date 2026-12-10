@@ -64,6 +64,8 @@ const MOBILE_CONFIG = /^capacitor\.config\.(?:ts|js|mjs|json)$/i;
 // and docs/android/setup.md are ordinary source, not a build the owner has to justify.
 const ANDROID_PATH = /(?:^|[\\/])android[\\/](?:AndroidManifest\.xml|app[\\/]|build\.gradle|settings\.gradle|gradle\.properties|gradle[\\/]|gradlew(?:\.bat)?|local\.properties|capacitor\.settings\.gradle)/i;
 const ANDROID_IN_COMMAND = /(?:^|[\\/\s"'])android[\\/](?:AndroidManifest\.xml|app[\\/]|build\.gradle|settings\.gradle|gradle\.properties|gradlew(?:\.bat)?|local\.properties)/i;
+// Reading the Android tree (Get-FileHash, Get-Content, git diff, a gradle log) is not a build step.
+const ANDROID_WRITE = /\b(?:set-content|add-content|out-file|new-item|remove-item|copy-item|move-item|rename-item|rm|mv|cp|del|tee|touch|mkdir)\b|>{1,2}/i;
 
 const ENGINE_INSTALL = /\b(?:npm|pnpm|yarn|bun)\s+(?:i|install|add)\b[^\n;&|]*\b(?:phaser|pixi\.js)\b/;
 
@@ -218,7 +220,7 @@ function mobileStartReason(name, a) {
     if (MOBILE_INSTALL.test(cmd)) return "it installs Capacitor";
     if (MOBILE_BUILD.test(cmd)) return "it builds the Android APK";
     if (MOBILE_COMMAND.test(cmd)) return "it adds or syncs the Android project";
-    if (ANDROID_IN_COMMAND.test(cmd)) return "it edits the Android project from the shell";
+    if (ANDROID_IN_COMMAND.test(cmd) && ANDROID_WRITE.test(cmd)) return "it edits the Android project from the shell";
     return null;
   }
   for (const f of touchedFiles(name, a)) {

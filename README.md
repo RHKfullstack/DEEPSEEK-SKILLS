@@ -1,6 +1,6 @@
 # DeepSeek Skills
 
-Installed size: **57 packages** — 54 skill packages and 3 policy plugins. They register 55 skills: `webapp-build` also registers `desktop-build`.
+Installed size: **57 packages** — 54 skill packages and 3 policy plugins. They register 56 skills: `webapp-build` also registers `desktop-build` and `mobile-build`.
 
 A working pack of [DeepSeek Harness](https://deepseek-harness.github.io/) skills: one design family that covers web, desktop, mobile, print, slides and social, and one engineering family that audits code, queues, security, migrations, performance and releases.
 
@@ -134,7 +134,7 @@ The repository root is itself a bundle (`package.json` - `dsh.bundle.patch` - `c
 - the eleven `senior-*` audits - with the senior policy section
 - the thirty-four folder skills under `skills/`
 
-55 skills in one install. The harness plugin injects four policy sections (`skills-policy` at 150, `handoff-policy` at 165, `organizer-policy` at 170, `scale-policy` before the Agent Teams section) and the senior plugin injects its own senior-engineering policy at 160 - five sections in total across the two plugins. No sub-package paths, no second install.
+56 skills in one install. The harness plugin injects four policy sections (`skills-policy` at 150, `handoff-policy` at 165, `organizer-policy` at 170, `scale-policy` before the Agent Teams section) and the senior plugin injects its own senior-engineering policy at 160 - five sections in total across the two plugins. No sub-package paths, no second install.
 
 > **Fixed in 1.1.0.** Earlier commits failed with *"This package declares no bundle, so it cannot be managed as a plugin"* - the root had no `package.json`, so the installer had nothing to mount.
 

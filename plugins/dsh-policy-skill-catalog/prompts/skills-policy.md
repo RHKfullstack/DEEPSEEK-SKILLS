@@ -61,6 +61,7 @@ here.
    | A language's commands | `stack-index`, `stack-python`, `stack-php-mysql` |
    | A web app, dashboard, admin panel, internal tool or any screens with saved data, new or rebuilt | `webapp-build` + `ui-design`, in the same turn |
    | A desktop app for Windows, macOS or Linux: an .exe, an installer, an Electron app | `desktop-build` + `webapp-build` + `ui-design`, in the same turn |
+   | A phone app: an Android/APK build, a Capacitor shell, an app installed on a device | `mobile-build` + `webapp-build` + `ui-design`, in the same turn |
    | Web UI and visual craft | `ui-design` |
    | Design in another medium | `creative-designer` |
    | A game the player will see, any genre | `game-design` + `game-art-pipeline`, plus `game-engine-web` for a browser or HTML5 game - all in the same turn |
@@ -100,6 +101,9 @@ here.
    file. In a project with `app-spec.json`, the guard reads back every `CHECK-APP` result the same way.
    Installing or scaffolding Electron, or adding it to `package.json`, is refused until `desktop-build`
    is loaded; for a desktop app only a `CHECK-APP mode=desktop` pass on the packaged app counts.
+   Android work - a Capacitor install, a `capacitor.config.ts`, anything under `android/`, or
+   `gradlew assembleDebug` - is refused until `mobile-build` is loaded; for a mobile app only a
+   `CHECK-APP mode=apk` pass on the installed APK counts.
 
 4. **Load once, then reuse.** A skill already in the conversation is loaded - never call it again.
    When the task shifts into a new domain mid-turn, load the skill that now applies.

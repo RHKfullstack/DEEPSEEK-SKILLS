@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 const BODY = readFileSync(new URL("./SKILL.md", import.meta.url), "utf8");
 // Added 2026-12-11 (phase 3): the desktop skill shares this base, its gate and its starter.
 const DESKTOP_BODY = readFileSync(new URL("./desktop/SKILL.md", import.meta.url), "utf8");
+// Added 2026-12-11 (phase 4): the Android skill drives the same app through its WebView over adb.
+const MOBILE_BODY = readFileSync(new URL("./mobile/SKILL.md", import.meta.url), "utf8");
 const BASE = fileURLToPath(new URL("./", import.meta.url)).replace(/[\\/]+$/, "");
 
 export const name = "dsh-skill-webapp-build";
@@ -33,6 +35,18 @@ export function apply(ctx) {
       source: "dsh-skill-webapp-build",
       resourceBase: { kind: "directory", path: BASE },
       content: DESKTOP_BODY,
+    }),
+  );
+  ctx.effect(() =>
+    ctx.skills.register({
+      name: "mobile-build",
+      description:
+        "Use when building an Android app from a web app, an APK, or a phone app. Wraps the app in a Capacitor shell, writes a manifest that asks for nothing it does not use, builds the APK with Gradle, and runs check-app.mjs --apk on an attached emulator or phone - every screen, every control, every flow, and every record still there after the app is force-stopped.",
+      whenToUse:
+        "Use when the owner asks for an Android app, an APK, a phone or tablet app or a Capacitor wrapper, when adding @capacitor to a web app, when editing android/AndroidManifest.xml or a gradle file, and before reporting such an app done. Load webapp-build and ui-design with it.",
+      source: "dsh-skill-webapp-build",
+      resourceBase: { kind: "directory", path: BASE },
+      content: MOBILE_BODY,
     }),
   );
 }

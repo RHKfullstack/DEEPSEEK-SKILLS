@@ -13,7 +13,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { basename, dirname, extname, join, normalize, relative, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { createServer } from "node:http";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const DESKTOP = { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false };
@@ -126,15 +126,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const posix = (p) => p.replace(/\\/g, "/");
 
 function parseArgs(argv) {
-  const a = { root: null, dist: null, url: null, exe: null, spec: "app-spec.json", out: null, browser: null, json: false };
+  const a = { root: null, dist: null, url: null, exe: null, apk: null, serial: null, adb: null, aapt2: null, spec: "app-spec.json", out: null, browser: null, json: false };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--json") a.json = true;
-    else if (["--root", "--dist", "--url", "--exe", "--spec", "--out", "--browser"].includes(k)) a[k.slice(2)] = argv[++i];
+    else if (["--root", "--dist", "--url", "--exe", "--apk", "--serial", "--adb", "--aapt2", "--spec", "--out", "--browser"].includes(k)) a[k.slice(2)] = argv[++i];
     else return { error: `unknown argument ${k}` };
   }
   if (!a.root) return { error: "--root <project> is required" };
-  if ([a.dist, a.url, a.exe].filter(Boolean).length !== 1) return { error: "give exactly one of --dist <build dir>, --url <running production server> or --exe <packaged desktop app>" };
+  if ([a.dist, a.url, a.exe, a.apk].filter(Boolean).length !== 1) return { error: "give exactly one of --dist <build dir>, --url <running production server>, --exe <packaged desktop app> or --apk <Android APK>" };
   return a;
 }
 
@@ -752,15 +752,314 @@ async function bindPage(browser, sessionId, targetId, page, origin, browserConte
     return res.result.value;
   };
   page.drain = () => ({ errors: page.errors.splice(0), failures: page.failures.splice(0), dialogs: page.dialogs.splice(0) });
+  await armPage(page);
+  if (browserContextId) {
+    await browser.send("Browser.setDownloadBehavior", { behavior: "deny", browserContextId, eventsEnabled: true }).catch(() => {});
+    await browser.send("Browser.grantPermissions", { origin, browserContextId, permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"] }).catch(() => {});
+  }
+}
+
+// Enables the domains a page check needs and installs the in-page helper. Separate from bindPage
+// because an Android cold start opens a fresh CDP connection that has none of this yet.
+async function armPage(page) {
   await page.send("Page.enable");
   await page.send("Runtime.enable");
   await page.send("Network.enable");
   await page.send("Log.enable");
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${pageHelper.toString()})();` });
-  if (browserContextId) {
-    await browser.send("Browser.setDownloadBehavior", { behavior: "deny", browserContextId, eventsEnabled: true }).catch(() => {});
-    await browser.send("Browser.grantPermissions", { origin, browserContextId, permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"] }).catch(() => {});
+}
+
+// ---------------------------------------------------------------- mobile (Android) plumbing
+//
+// --apk drives the app that is inside an Android package: it installs the APK on an attached
+// emulator or phone, starts it cold for every screen and flow, finds the WebView's DevTools socket,
+// forwards it over adb and speaks CDP to it. The screen, control and flow checks are the same ones
+// the web and desktop modes use; only the transport and the two Android-only checks differ.
+
+const APK_INSTALL_MS = 240000;
+const APP_OPEN_MS = 30000;
+const WEBVIEW_WAIT_MS = 40000;
+const DANGEROUS_PERMISSIONS = [
+  ["android.permission.CAMERA", "the camera"],
+  ["android.permission.RECORD_AUDIO", "the microphone"],
+  ["android.permission.READ_CONTACTS", "the contact list"],
+  ["android.permission.ACCESS_FINE_LOCATION", "precise location"],
+  ["android.permission.ACCESS_COARSE_LOCATION", "location"],
+  ["android.permission.READ_SMS", "text messages"],
+  ["android.permission.SEND_SMS", "text messages"],
+  ["android.permission.READ_CALL_LOG", "the call log"],
+  ["android.permission.CALL_PHONE", "phone calls"],
+  ["android.permission.READ_PHONE_STATE", "the phone identity"],
+  ["android.permission.READ_EXTERNAL_STORAGE", "shared storage"],
+  ["android.permission.WRITE_EXTERNAL_STORAGE", "shared storage"],
+  ["android.permission.ACCESS_BACKGROUND_LOCATION", "background location"],
+];
+
+function isFile(p) {
+  try {
+    return statSync(p).isFile();
+  } catch {
+    return false;
   }
+}
+
+function findAdb(a) {
+  const names = process.platform === "win32" ? ["adb.exe"] : ["adb"];
+  const cands = [];
+  if (a.adb) cands.push(a.adb);
+  for (const env of ["ANDROID_HOME", "ANDROID_SDK_ROOT"]) {
+    const v = process.env[env];
+    if (v) cands.push(join(v, "platform-tools", names[0]));
+  }
+  cands.push(names[0]);
+  for (const c of cands) {
+    if (!c.includes("/") && !c.includes("\\")) {
+      const r = spawnSync(c, ["version"], { encoding: "utf8", timeout: 15000 });
+      if (r.status === 0) return c;
+      continue;
+    }
+    if (isFile(c)) return c;
+  }
+  return null;
+}
+
+function adbRun(adb, serial, args, timeout = 60000) {
+  const res = spawnSync(adb, serial ? ["-s", serial, ...args] : args, { encoding: "utf8", timeout, maxBuffer: 64 * 1024 * 1024 });
+  return { code: res.status, out: String(res.stdout || "").trim(), err: String(res.stderr || "").trim(), error: res.error ? res.error.message : null };
+}
+
+function adbDevices(adb) {
+  const r = adbRun(adb, null, ["devices"], 20000);
+  const list = r.out
+    .split(/\r?\n/)
+    .slice(1)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => {
+      const [serial, state] = l.split(/\s+/);
+      return { serial, state };
+    });
+  return { ...r, list };
+}
+
+function findAapt2(a) {
+  if (a.aapt2) return isFile(a.aapt2) ? a.aapt2 : null;
+  const bin = process.platform === "win32" ? "aapt2.exe" : "aapt2";
+  for (const root of [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT].filter(Boolean)) {
+    const bt = join(root, "build-tools");
+    if (!existsSync(bt)) continue;
+    const vers = readdirSync(bt).filter((v) => isFile(join(bt, v, bin)));
+    if (vers.length) {
+      vers.sort((x, y) => x.localeCompare(y, undefined, { numeric: true }));
+      return join(bt, vers[vers.length - 1], bin);
+    }
+  }
+  return null;
+}
+
+function readManifest(aapt2, apk) {
+  const run = (args) => {
+    const r = spawnSync(aapt2, args, { encoding: "utf8", timeout: 90000, maxBuffer: 32 * 1024 * 1024 });
+    return { out: String(r.stdout || ""), err: String(r.stderr || ""), code: r.status };
+  };
+  const badge = run(["dump", "badging", apk]);
+  const tree = run(["dump", "xmltree", "--file", "AndroidManifest.xml", apk]);
+  const pick = (re, text) => {
+    const m = re.exec(text);
+    return m ? m[1] : null;
+  };
+  return {
+    ok: badge.code === 0 && badge.out.length > 0,
+    error: badge.err || tree.err,
+    pkg: pick(/package: name='([^']+)'/, badge.out),
+    label: pick(/application-label:'([^']*)'/, badge.out),
+    activity: pick(/launchable-activity: name='([^']+)'/, badge.out),
+    permissions: [...badge.out.matchAll(/uses-permission: name='([^']+)'/g)].map((m) => m[1]),
+    debuggable: /application-debuggable/.test(badge.out) || /debuggable\(0x0101000f\)=true/.test(tree.out),
+    // allowBackup defaults to true: only an explicit false turns it off
+    allowBackup: !/allowBackup\(0x01010280\)=false/.test(tree.out),
+    // usesCleartextTraffic defaults to false from targetSdk 28 on: only an explicit true turns it on
+    cleartext: /usesCleartextTraffic\(0x010104ec\)=true/.test(tree.out),
+  };
+}
+
+function appPid(adb, serial, pkg) {
+  const r = adbRun(adb, serial, ["shell", "pidof", pkg], 15000);
+  return (r.out || "").split(/\s+/).filter(Boolean)[0] || null;
+}
+
+function webviewSocketFor(adb, serial, pid) {
+  const r = adbRun(adb, serial, ["shell", "cat", "/proc/net/unix"], 25000);
+  const names = (r.out.match(/@webview_devtools_remote_\d+/g) || []).map((s) => s.slice(1));
+  if (!names.length || !pid) return null;
+  // strictly this app's socket: another app's WebView on the same device must never be driven by this gate
+  return names.find((n) => n.endsWith(`_${pid}`)) || null;
+}
+
+async function waitForWebView(adb, serial, pkg, deadlineMs) {
+  const end = Date.now() + deadlineMs;
+  let pid = null;
+  while (Date.now() < end) {
+    pid = appPid(adb, serial, pkg);
+    if (pid) {
+      const socket = webviewSocketFor(adb, serial, pid);
+      if (socket) return { pid, socket };
+    }
+    await sleep(400);
+  }
+  return null;
+}
+
+function forwardSocket(adb, serial, socket) {
+  const r = adbRun(adb, serial, ["forward", "tcp:0", `localabstract:${socket}`], 30000);
+  const port = Number((r.out || "").split(/\s+/).filter(Boolean)[0]);
+  if (!Number.isFinite(port) || port <= 0) return { port: null, error: r.err || r.out || `adb forward exited ${r.code}` };
+  return { port, error: null };
+}
+
+async function devtoolsPage(port, deadlineMs) {
+  const end = Date.now() + deadlineMs;
+  let last = "no answer";
+  while (Date.now() < end) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(4000) });
+      const list = await res.json();
+      const page = Array.isArray(list) ? list.find((t) => t.type === "page" && t.webSocketDebuggerUrl) : null;
+      if (page) return page;
+      last = "the DevTools endpoint lists no page";
+    } catch (e) {
+      last = e.message;
+    }
+    await sleep(500);
+  }
+  return { error: last };
+}
+
+// One CDP connection that can be pointed at a new WebView socket without losing its listeners: a
+// cold start gives the app a new pid and therefore a new socket, but the page checks continue.
+function makeTransport() {
+  const pending = new Map();
+  const listeners = new Map();
+  let ws = null;
+  let id = 0;
+  const dispatch = (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pending.has(m.id)) {
+      const { ok, bad } = pending.get(m.id);
+      pending.delete(m.id);
+      if (m.error) bad(new Error(m.error.message));
+      else ok(m.result);
+    } else if (m.method) for (const l of listeners.get(m.sessionId || "") || []) l(m);
+  };
+  const send = (method, params = {}) =>
+    new Promise((ok, bad) => {
+      if (!ws) return bad(new Error("the WebView connection is closed"));
+      pending.set(++id, { ok, bad });
+      ws.send(JSON.stringify({ id, method, params }));
+    });
+  const on = (key, l) => {
+    const k = key || "";
+    if (!listeners.has(k)) listeners.set(k, new Set());
+    listeners.get(k).add(l);
+    return () => listeners.get(k).delete(l);
+  };
+  const connect = async (url) => {
+    if (ws) {
+      try {
+        ws.close();
+      } catch {
+        /* already gone */
+      }
+    }
+    for (const [, p] of pending) p.bad(new Error("the WebView connection was replaced"));
+    pending.clear();
+    const next = new WebSocket(url);
+    await new Promise((ok, bad) => {
+      next.onopen = ok;
+      next.onerror = () => bad(new Error(`could not attach to the WebView at ${url}`));
+    });
+    next.onmessage = dispatch;
+    ws = next;
+  };
+  return { send, on, connect, close: () => ws && ws.close() };
+}
+
+async function makeApkRuntime(adb, serial, pkg, activity) {
+  const transport = makeTransport();
+  const rt = {
+    adb,
+    serial,
+    pkg,
+    activity,
+    transport,
+    origin: null,
+    port: null,
+    socket: null,
+    target: null,
+    async restart({ clear = false } = {}) {
+      if (clear) adbRun(adb, serial, ["shell", "pm", "clear", pkg], 30000);
+      adbRun(adb, serial, ["shell", "am", "force-stop", pkg], 30000);
+      const start = adbRun(adb, serial, ["shell", "am", "start", "-W", "-n", `${pkg}/${activity}`], APP_OPEN_MS);
+      if (start.code !== 0 || /\bError:/i.test(start.out) || /does not exist/i.test(start.out)) {
+        throw new Error(`could not start ${pkg}/${activity}: ${(start.out || start.err || `adb exited ${start.code}`).split(/\r?\n/).slice(0, 2).join(" ")}`);
+      }
+      const found = await waitForWebView(adb, serial, pkg, WEBVIEW_WAIT_MS);
+      if (!found) throw new Error(`no WebView DevTools socket for ${pkg} after ${WEBVIEW_WAIT_MS / 1000}s - is this a WebView app, and is WebView debugging on?`);
+      const fwd = forwardSocket(adb, serial, found.socket);
+      if (!fwd.port) throw new Error(`adb could not forward ${found.socket}: ${fwd.error}`);
+      const page = await devtoolsPage(fwd.port, WEBVIEW_WAIT_MS);
+      if (!page || page.error) throw new Error(`the WebView accepted the forward but answered no page: ${(page && page.error) || "empty"}`);
+      await transport.connect(page.webSocketDebuggerUrl);
+      rt.port = fwd.port;
+      rt.socket = found.socket;
+      rt.target = page;
+      rt.origin = (() => {
+        try {
+          return new URL(page.url).origin;
+        } catch {
+          return null;
+        }
+      })();
+      return page;
+    },
+    async detach() {
+      if (rt.port) adbRun(adb, serial, ["forward", `--remove`, `tcp:${rt.port}`], 15000);
+      transport.close();
+      rt.port = null;
+    },
+  };
+  return rt;
+}
+
+async function openApkPage(rt, viewport, root) {
+  // a new screen or flow starts from a clean app, the way a fresh browser profile does on the web
+  await rt.restart({ clear: true });
+  const page = newPage();
+  page.root = root;
+  page.mobile = true;
+  page.origin = rt.origin;
+  page.targetId = rt.target.id;
+  page.viewport = viewport;
+  await bindPage(rt.transport, undefined, rt.target.id, page, rt.origin, null);
+  page.close = async () => {
+    for (const off of page.offs.splice(0)) off();
+    await rt.detach().catch(() => {});
+  };
+  // a reload on a phone is the app starting again: force-stop, start, and come back to the same path.
+  // The data is NOT cleared here: surviving this restart is exactly what a reload is testing.
+  page.restart = async () => {
+    const where = await page.eval("location.pathname + location.search").catch(() => "/");
+    await rt.restart({ clear: false });
+    await armPage(page);
+    // the device metrics belong to the CDP session, so a new connection starts at the device's own size
+    await setViewport(page, page.viewport);
+    const target = new URL(where || "/", rt.origin).href;
+    const current = await page.eval("location.href").catch(() => "");
+    if (current === target) await reload(page);
+    else await navigate(page, target);
+  };
+  await setViewport(page, viewport);
+  return page;
 }
 
 // ---------------------------------------------------------------- desktop (Electron) plumbing
@@ -1327,14 +1626,76 @@ export async function checkApp(opts) {
   }
   const appExe = opts.exe ? resolve(root, opts.exe) : null;
   if (appExe && (!existsSync(appExe) || statSync(appExe).isDirectory())) return { usage: `${opts.exe} not found - run npm run package and pass the app it builds (on Windows release/win-unpacked/<product name>.exe)` };
-  const exe = appExe ? null : opts.browser || BROWSERS.find((b) => existsSync(b));
-  if (!appExe && (!exe || !existsSync(exe))) return { usage: `no Chrome or Edge found${opts.browser ? ` at ${opts.browser}` : ""} - pass --browser <path>` };
+  // Android: the APK is read before anything is installed, so a broken package is reported as such
+  const apk = opts.apk ? resolve(root, opts.apk) : null;
+  let android = null;
+  let adb = null;
+  let serial = null;
+  if (apk) {
+    const size = isFile(apk) ? statSync(apk).size : 0;
+    if (!size) {
+      fail("W50", "--apk", `${opts.apk} is missing or empty - build it first, then pass android/app/build/outputs/apk/debug/app-debug.apk`);
+    } else if (readFileSync(apk).subarray(0, 2).toString("latin1") !== "PK") {
+      fail("W50", "--apk", `${opts.apk} is not a zip container - an APK is a zip; pass the file gradle assembled`);
+    } else {
+      const aapt2 = findAapt2(opts);
+      if (!aapt2) {
+        fail("W50", "--apk", "no aapt2 in build-tools - point ANDROID_HOME at the Android SDK, or pass --aapt2 <path>");
+      } else {
+        const m = readManifest(aapt2, apk);
+        if (!m.ok || !m.pkg) fail("W50", "--apk", `aapt2 could not read the manifest of ${opts.apk}: ${String(m.error || "no package name").slice(0, 200)}`);
+        else android = m;
+      }
+    }
+    if (android) {
+      if (android.allowBackup) fail("W51", "android:allowBackup", 'the manifest leaves allowBackup on (it defaults to true), so adb backup copies the app\'s data off the phone - set android:allowBackup="false" on <application>');
+      if (android.cleartext) fail("W52", "android:usesCleartextTraffic", "the manifest allows cleartext traffic - http requests and pages are readable on the network; remove usesCleartextTraffic");
+      const looksDebug = /(^|[\\/])debug[\\/]/i.test(apk) || /-debug\.apk$/i.test(basename(apk));
+      if (android.debuggable && !looksDebug) fail("W53", "android:debuggable", "this package is debuggable - a release APK must not be, or anyone who gets the file can attach a debugger and read the app's data");
+      const wanted = android.permissions.filter((p) => DANGEROUS_PERMISSIONS.some(([n]) => n === p));
+      if (wanted.length) fail("W54", "AndroidManifest permissions", `it requests ${wanted.map((p) => { const d = DANGEROUS_PERMISSIONS.find(([n]) => n === p); return `${d[1]} (${p.split(".").pop()})`; }).join(", ")} - a booking app has no use for these, and each one is a permission prompt the user has to refuse`);
+    }
+  }
+  const exe = appExe || apk ? null : opts.browser || BROWSERS.find((b) => existsSync(b));
+  if (!appExe && !apk && (!exe || !existsSync(exe))) return { usage: `no Chrome or Edge found${opts.browser ? ` at ${opts.browser}` : ""} - pass --browser <path>` };
 
   const { screens, flows } = checkSpec(spec, fail);
   const scanned = scanSource(root, spec, fail, Boolean(appExe));
-  const report = { mode: appExe ? "desktop" : "web", app: spec.app || null, data: spec.data || null, sourceFiles: scanned, screens: [], flows: [] };
+  const report = { mode: apk ? "apk" : appExe ? "desktop" : "web", app: spec.app || null, data: spec.data || null, sourceFiles: scanned, screens: [], flows: [] };
+  if (apk) report.apk = { path: apk, package: android ? android.pkg : null, activity: android ? android.activity : null, device: null };
+
+  // the device is only needed to run the app; a package that already proves a defect is reported first
+  let deviceProblem = null;
+  if (apk && android) {
+    adb = findAdb(opts);
+    if (!adb) deviceProblem = "no adb found - install platform-tools and set ANDROID_HOME, or pass --adb <path>";
+    else {
+      const devs = adbDevices(adb);
+      if (devs.error || devs.code !== 0) deviceProblem = `adb could not list devices: ${devs.error || devs.err || `exit ${devs.code}`}`;
+      else {
+        const ready = devs.list.filter((d) => d.state === "device");
+        if (opts.serial) {
+          const one = devs.list.find((d) => d.serial === opts.serial);
+          if (!one) deviceProblem = `${opts.serial} is not attached - start it, or pass another --serial`;
+          else if (one.state !== "device") deviceProblem = `${one.serial} is ${one.state} - confirm the USB debugging prompt on the phone, then run again`;
+          else serial = one.serial;
+        } else if (ready.length > 1) {
+          deviceProblem = `more than one device is attached (${ready.map((d) => d.serial).join(", ")}) - pass --serial with the one to check`;
+        } else if (!ready.length) {
+          const other = devs.list.map((d) => `${d.serial} is ${d.state}`).join(", ");
+          deviceProblem = `${other ? `${other} - ` : "no emulator or phone attached - "}start one (emulator -avd <name>) or connect a phone with USB debugging on`;
+        } else serial = ready[0].serial;
+      }
+    }
+    if (serial) report.apk.device = serial;
+    if (deviceProblem) {
+      if (findings.length) return { findings, report, out };
+      return { usage: deviceProblem };
+    }
+  }
+
   if (appExe && !checkPackage(root, appExe, fail)) return { findings, report, out };
-  if (findings.some((f) => f.code === "W29")) return { findings, report, out };
+  if (findings.some((f) => f.code === "W29" || f.code === "W50")) return { findings, report, out };
 
   mkdirSync(out, { recursive: true });
   if (opts.dist) {
@@ -1343,7 +1704,8 @@ export async function checkApp(opts) {
   } else if (opts.url) origin = new URL(opts.url).origin;
   let base = opts.dist ? origin : opts.url ? opts.url.replace(/\/+$/, "") : null;
   const small = appExe ? MIN_WINDOW : PHONE;
-  const open = (v) => (appExe ? openAppPage(appExe, v, root) : openPage(browser, v, origin));
+  let apkRuntime = null;
+  const open = (v) => (apk ? openApkPage(apkRuntime, v, root) : appExe ? openAppPage(appExe, v, root) : openPage(browser, v, origin));
   let runnable = true;
 
   let browserProc;
@@ -1351,7 +1713,55 @@ export async function checkApp(opts) {
   const seenTitle = { done: false };
   let totalControls = 0;
   try {
-    if (!appExe) {
+    if (apk) {
+      const inst = adbRun(adb, serial, ["install", "-r", "-t", apk], APK_INSTALL_MS);
+      if (!/Success/i.test(inst.out)) {
+        // adb puts the reason on stderr; stdout only carries the progress lines
+        const why = (inst.err || inst.out || `exit ${inst.code}`)
+          .split(/\r?\n/)
+          .filter((l) => l.trim() && !/Incremental Install|Streamed Install|Performing/i.test(l))
+          .slice(-2)
+          .join(" ");
+        fail("W55", "--apk", `adb install failed: ${why || `adb exited ${inst.code}`}`);
+        runnable = false;
+      } else {
+        apkRuntime = await makeApkRuntime(adb, serial, android.pkg, android.activity);
+        // one cold start to read what the app is before any screen is checked
+        let probe = null;
+        try {
+          probe = await open(PHONE);
+          const href = await probe.eval("location.href");
+          const u = new URL(href);
+          const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname);
+          if (href.startsWith("chrome-error:")) {
+            fail("W58", "webview", `the app opened the browser error page instead of its screens (${href.slice(0, 60)}) - the packaged build did not load`);
+            runnable = false;
+          } else if (u.protocol === "file:") {
+            fail("W59", "origin", `the WebView loads its screens from ${href.slice(0, 80)} - ship the build inside the APK (npm run mobile:sync)`);
+            runnable = false;
+          } else if (!local || u.port) {
+            fail("W59", "origin", `the WebView loads ${u.origin} - that is a development server, not the build inside the APK (npm run mobile:sync)`);
+            runnable = false;
+          } else {
+            base = u.origin;
+            report.origin = u.origin;
+          }
+          const text = await probe.eval("document.body.innerText.replace(/\\s+/g, ' ').trim()");
+          if (!text || text.length < MIN_SCREEN_TEXT) {
+            fail("W58", "webview", `the app opened but its WebView shows ${text ? `only "${text.slice(0, 60)}"` : "nothing"} - the packaged build did not load`);
+            runnable = false;
+          }
+          await screenshot(probe, join(out, "app-start.png"), false).catch(() => null);
+          reportPageEvents(probe, "app start", fail);
+        } catch (e) {
+          const sock = /WebView DevTools socket/.test(e.message);
+          fail(sock ? "W57" : "W56", sock ? "webview" : "activity", e.message);
+          runnable = false;
+        } finally {
+          if (probe) await probe.close();
+        }
+      }
+    } else if (!appExe) {
       browserProc = await launch(exe);
       browser = await connectBrowser(browserProc.port);
       await browser.send("Target.setDiscoverTargets", { discover: true });
@@ -1436,7 +1846,7 @@ export async function checkApp(opts) {
       report.screens.push(entry);
       let page;
       try {
-        page = await open(appExe ? WINDOW : DESKTOP);
+        page = await open(apk ? PHONE : appExe ? WINDOW : DESKTOP);
       } catch (e) {
         fail("W20", where, e.message);
         continue;
@@ -1451,7 +1861,8 @@ export async function checkApp(opts) {
         }
         const a = await page.eval("window.__checkApp.audit()");
         entry.desktop = { textLength: a.textLength, media: a.media, images: a.images, controls: a.controls, headings: a.heads };
-        const shot = join(out, `screen-${screen.path.replace(/[^\w]+/g, "_") || "root"}-desktop.png`);
+        const slug = screen.path.replace(/[^\w]+/g, "_") || "root";
+        const shot = join(out, `screen-${slug}-${apk ? "phone" : "desktop"}.png`);
         entry.shots.push(await screenshot(page, shot, true));
         const state = screenState(a);
         if (state) fail("W20", where, `${state} - the screen the spec lists must show its real content`);
@@ -1462,13 +1873,20 @@ export async function checkApp(opts) {
           totalControls += await checkControls(page, url, where, entry, fail);
           reportPageEvents(page, `${where} clicks`, fail);
         }
-        await setViewport(page, small);
-        await navigate(page, url);
-        const ov = await page.eval(`window.__checkApp.overflow(${small.width})`);
-        entry.phone = { overflow: ov };
-        entry.shots.push(await screenshot(page, join(out, `screen-${screen.path.replace(/[^\w]+/g, "_") || "root"}-${appExe ? "small" : "phone"}.png`), true));
-        if (ov) fail("W28", where, appExe ? `at the 800x600 smallest window the page is ${ov.scrollWidth} px wide and scrolls sideways (${ov.offenders.join("; ")}) - make it fit` : `on a 390 px phone the page is ${ov.scrollWidth} px wide and scrolls sideways (${ov.offenders.join("; ")}) - make it fit the width`);
-        reportPageEvents(page, `${where} phone`, fail);
+        if (apk) {
+          // the app is already at phone width on the device: check the same page for sideways scroll
+          const ov = await page.eval(`window.__checkApp.overflow(${PHONE.width})`);
+          entry.phone = { overflow: ov };
+          if (ov) fail("W28", where, `on a ${PHONE.width} px phone the page is ${ov.scrollWidth} px wide and scrolls sideways (${ov.offenders.join("; ")}) - make it fit the width`);
+        } else {
+          await setViewport(page, small);
+          await navigate(page, url);
+          const ov = await page.eval(`window.__checkApp.overflow(${small.width})`);
+          entry.phone = { overflow: ov };
+          entry.shots.push(await screenshot(page, join(out, `screen-${slug}-${appExe ? "small" : "phone"}.png`), true));
+          if (ov) fail("W28", where, appExe ? `at the 800x600 smallest window the page is ${ov.scrollWidth} px wide and scrolls sideways (${ov.offenders.join("; ")}) - make it fit` : `on a 390 px phone the page is ${ov.scrollWidth} px wide and scrolls sideways (${ov.offenders.join("; ")}) - make it fit the width`);
+          reportPageEvents(page, `${where} phone`, fail);
+        }
       } catch (e) {
         fail("W20", where, `the check could not finish this screen: ${e.message}`);
       } finally {
@@ -1483,7 +1901,7 @@ export async function checkApp(opts) {
       report.flows.push(entry);
       let page;
       try {
-        page = await open(appExe ? WINDOW : DESKTOP);
+        page = await open(apk ? PHONE : appExe ? WINDOW : DESKTOP);
       } catch (e) {
         fail("W30", where, e.message);
         continue;
@@ -1529,6 +1947,7 @@ export async function checkApp(opts) {
     if (browser) browser.close();
     if (browserProc) await browserProc.close();
     if (server) server.close();
+    if (apkRuntime) await apkRuntime.detach().catch(() => {});
   }
   report.controlsClicked = totalControls;
   writeFileSync(join(out, "app-report.json"), JSON.stringify({ findings, report }, null, 2));
@@ -1555,7 +1974,7 @@ async function main() {
     }
     for (const f of res.report.flows) console.log(`FLOW ${f.id}: steps=${f.done}/${f.steps} -> ${f.ok ? "ok" : "broken"}`);
     for (const f of res.findings) console.log(`FAIL ${f.code} ${f.where}: ${f.msg}`);
-    console.log(`CHECK-APP${res.report.mode === "desktop" ? " mode=desktop" : ""} screens=${res.report.screens.length} flows=${res.report.flows.length} controls=${res.report.controlsClicked || 0} findings=${res.findings.length} shots=${res.out} -> ${res.findings.length ? "FAIL" : "PASS"}`);
+    console.log(`CHECK-APP${res.report.mode && res.report.mode !== "web" ? ` mode=${res.report.mode}` : ""} screens=${res.report.screens.length} flows=${res.report.flows.length} controls=${res.report.controlsClicked || 0} findings=${res.findings.length} shots=${res.out} -> ${res.findings.length ? "FAIL" : "PASS"}`);
   }
   process.exit(res.findings.length ? 1 : 0);
 }

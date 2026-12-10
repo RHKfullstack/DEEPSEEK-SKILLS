@@ -341,8 +341,10 @@ export function apply(ctx) {
     }
     return g;
   };
+  // Session format v4 refuses the retired { kind: "plugin", plugin } wrapper and fails the turn
+  // ("format v4 message requires a producer-owned source kind"): a producer names itself in kind.
   const note = (text) => {
-    const m = { role: "user", content: [{ type: "text", text }], source: { kind: "plugin", plugin: name }, id: randomUUID() };
+    const m = { role: "user", content: [{ type: "text", text }], source: { kind: name }, id: randomUUID() };
     Object.freeze(m.content[0]);
     Object.freeze(m.content);
     Object.freeze(m.source);

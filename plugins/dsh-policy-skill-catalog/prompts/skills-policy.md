@@ -35,7 +35,7 @@ here.
    - `plannable` — plans and executes anything larger than a single edit, in MASTER_PLAN.md.
    - `organizer` — the workspace gate: where artifacts go, what may be deleted, backup retention.
 
-3. **Every other skill is trigger-loaded.** The catalog above lists all 48 with their descriptions -
+3. **Every other skill is trigger-loaded.** The catalog above lists every one with its description -
    that list is the index and it is always present. Load a skill only when the task matches a row:
 
    | Task in front of you | Load |
@@ -59,9 +59,15 @@ here.
    | Queues, workers, cron | `senior-background-jobs` |
    | A React/SPA frontend change | `senior-frontend-engineering` |
    | A language's commands | `stack-index`, `stack-python`, `stack-php-mysql` |
+   | A web app, dashboard, admin panel, internal tool or any screens with saved data, new or rebuilt | `webapp-build` + `ui-design`, in the same turn |
+   | A desktop app for Windows, macOS or Linux: an .exe, an installer, an Electron app | `desktop-build` + `webapp-build` + `ui-design`, in the same turn |
    | Web UI and visual craft | `ui-design` |
    | Design in another medium | `creative-designer` |
-   | A game | `game-design`, then the domain skill |
+   | A game the player will see, any genre | `game-design` + `game-art-pipeline`, plus `game-engine-web` for a browser or HTML5 game - all in the same turn |
+   | An idle, AFK or auto-battler RPG: hero team, stages, gear, pets, offline income | `game-genre-idle-rpg`, on the turn the build starts, after `game-design` names the genre |
+   | Game feel, frame data, 3D rendering or frame-time at release | `game-client-2d`, `game-client-3d`, `game-quality-gate` |
+   | Multiplayer, a game server, accounts or a shop | `game-netcode`, `game-backend` |
+   | A game's art or audio licence before a store build | `game-assets` |
    | A casino, sportsbook or iGaming product | `casino-*` |
    | Code written in a non-English conversation | `code-language-policy` |
    | A "done", "ship" or "ready" claim | `project-quality-chain` |
@@ -81,6 +87,19 @@ here.
    **When no row fits and the task changes a file, load `senior-code-craft`** (you are writing code) or
    `senior-code-review` (you are judging code). A file-changing task with no skill loaded is the one
    mistake this table cannot catch for you.
+
+   **The skill guard enforces both rules, every time.** A `write` or `edit` is refused until a skill
+   other than the three always-on ones is loaded - retrying does not get past it. Writing game code
+   (Phaser, PixiJS, a canvas game, a `game.html`) is refused until `game-art-pipeline` and
+   `game-engine-web` are loaded, and writing `rpg-data.json` until `game-genre-idle-rpg` is loaded.
+   After game code changes, the guard tells you which gates must pass and reads back every
+   `CHECK-ART`, `CHECK-RUNTIME` and `CHECK-RPG` result: a `FAIL` means the game is not done.
+   Starting a web app (a `create-vite`/`create-next-app` scaffold, a framework install, a new
+   `package.json` naming React, Vue or another framework, or `app-spec.json`) is refused until
+   `webapp-build` is loaded. Lorem ipsum and placeholder-image services are refused in any screen
+   file. In a project with `app-spec.json`, the guard reads back every `CHECK-APP` result the same way.
+   Installing or scaffolding Electron, or adding it to `package.json`, is refused until `desktop-build`
+   is loaded; for a desktop app only a `CHECK-APP mode=desktop` pass on the packaged app counts.
 
 4. **Load once, then reuse.** A skill already in the conversation is loaded - never call it again.
    When the task shifts into a new domain mid-turn, load the skill that now applies.

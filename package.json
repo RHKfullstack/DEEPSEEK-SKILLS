@@ -1,6 +1,6 @@
 {
     "name":  "dsh-deepseek-skills",
-    "version":  "2.0.0",
+    "version":  "2.1.0",
     "description":  "DeepSeek Harness skills: 50 separate plugins, one per skill, each with a runnable gate.",
     "type":  "module",
     "main":  "./index.js",

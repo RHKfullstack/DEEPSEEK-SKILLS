@@ -1,6 +1,6 @@
 # Install
 
-Installed size: **53 packages** — 50 skills and 3 policy plugins, one package each.
+Installed size: **57 packages** — 54 skill packages and 3 policy plugins. They register 55 skills: `webapp-build` also registers `desktop-build`.
 
 Two independent install paths. You can use either one alone.
 

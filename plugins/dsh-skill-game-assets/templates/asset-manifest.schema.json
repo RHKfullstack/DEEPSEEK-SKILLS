@@ -150,9 +150,9 @@
       "enum": ["CC-BY-3.0", "CC-BY-4.0", "CC-BY-SA-3.0", "CC-BY-SA-4.0", "OGA-BY-3.0", "OFL-1.1", "MIT"]
     },
     "documentLicences": {
-      "enum": ["CC-BY-SA-3.0", "CC-BY-SA-4.0", "OFL-1.1", "MIT", "purchased", "commissioned"]
+      "enum": ["CC-BY-SA-3.0", "CC-BY-SA-4.0", "OFL-1.1", "MIT", "purchased", "commissioned", "generated"]
     },
-    "holderLicences": { "enum": ["purchased", "commissioned"] },
+    "holderLicences": { "enum": ["purchased", "commissioned", "generated"] },
     "shareAlikeLicences": { "enum": ["CC-BY-SA-3.0", "CC-BY-SA-4.0"] },
     "asset": {
       "type": "object",
@@ -166,7 +166,7 @@
         },
         "kind": { "enum": ["sprite", "texture", "model", "audio", "font", "ui"] },
         "license": {
-          "enum": ["CC0-1.0", "CC-BY-3.0", "CC-BY-4.0", "CC-BY-SA-3.0", "CC-BY-SA-4.0", "OGA-BY-3.0", "OFL-1.1", "MIT", "purchased", "commissioned", "in-house"]
+          "enum": ["CC0-1.0", "CC-BY-3.0", "CC-BY-4.0", "CC-BY-SA-3.0", "CC-BY-SA-4.0", "OGA-BY-3.0", "OFL-1.1", "MIT", "purchased", "commissioned", "in-house", "generated"]
         },
         "sourceUrl": {
           "type": "string",

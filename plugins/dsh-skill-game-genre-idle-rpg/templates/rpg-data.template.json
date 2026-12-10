@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "1.0",
+  "teamSize": 4,
+  "timeLimit": 90,
+  "pacing": { "factor": 2 },
+  "currencies": [
+    { "id": "gold", "name": "REPLACE soft currency name", "icon": "REPLACE_icon_id" },
+    { "id": "gems", "name": "REPLACE premium currency name", "icon": "REPLACE_icon_id" }
+  ],
+  "heroes": [
+    {
+      "id": "REPLACE_hero_id",
+      "name": "REPLACE hero name",
+      "role": "tank",
+      "art": "REPLACE_character_asset_id",
+      "unlock": "start",
+      "base": { "hp": 260, "atk": 18, "def": 30, "spd": 0.8, "crit": 0.05, "critDmg": 1.5 },
+      "growth": { "hp": 1.08, "atk": 1.06, "def": 1.05 },
+      "skills": ["REPLACE_skill_id"]
+    }
+  ],
+  "skills": [
+    { "id": "REPLACE_skill_id", "name": "REPLACE skill name", "icon": "REPLACE_icon_id", "kind": "shield", "target": "allies", "power": 1.2, "cooldown": 8 }
+  ],
+  "enemyGrowth": { "hp": 1.22, "atk": 1.16, "def": 1.06 },
+  "enemies": [
+    { "id": "REPLACE_enemy_id", "name": "REPLACE enemy name", "art": "REPLACE_enemy_asset_id", "base": { "hp": 90, "atk": 10, "def": 5, "spd": 0.8, "crit": 0.05, "critDmg": 1.5 } },
+    { "id": "REPLACE_boss_id", "name": "REPLACE boss name", "art": "REPLACE_boss_asset_id", "boss": true, "base": { "hp": 1400, "atk": 30, "def": 25, "spd": 0.7, "crit": 0.05, "critDmg": 1.5 }, "skills": ["REPLACE_skill_id"] }
+  ],
+  "chapters": [
+    {
+      "id": "c1",
+      "name": "REPLACE chapter name",
+      "scene": "REPLACE_battle_scene_id",
+      "stages": [
+        { "id": "1-1", "enemyLevel": 1, "waves": [["REPLACE_enemy_id", "REPLACE_enemy_id"]], "reward": { "gold": 20 }, "loot": "table_c1", "targetMinutes": 0.5 },
+        { "id": "1-6", "enemyLevel": 6, "boss": true, "waves": [["REPLACE_enemy_id"], ["REPLACE_boss_id"]], "reward": { "gold": 120, "gems": 10 }, "loot": "table_c1", "targetMinutes": 2, "firstClear": { "gems": 50, "pet": "REPLACE_pet_id" } }
+      ]
+    }
+  ],
+  "gear": {
+    "slots": ["weapon", "armor", "helm", "boots"],
+    "rarities": [
+      { "id": "common", "mult": 1, "weight": 70 },
+      { "id": "rare", "mult": 1.6, "weight": 25 },
+      { "id": "epic", "mult": 2.5, "weight": 5 }
+    ],
+    "items": [
+      { "id": "REPLACE_item_id", "slot": "weapon", "name": "REPLACE item name", "icon": "REPLACE_icon_id", "stats": { "atk": 0.1 } }
+    ]
+  },
+  "loot": [
+    { "id": "table_c1", "rolls": 1, "entries": [{ "none": true, "weight": 40 }, { "item": "REPLACE_item_id", "weight": 10 }, { "currency": "gems", "amount": 3, "weight": 10 }], "pity": { "afterRolls": 12, "guarantee": "REPLACE_item_id" } },
+    { "id": "table_chest", "rolls": 1, "entries": [{ "item": "REPLACE_item_id", "weight": 12 }] }
+  ],
+  "pets": [
+    { "id": "REPLACE_pet_id", "name": "REPLACE pet name", "art": "REPLACE_pet_asset_id", "bonus": { "atk": 0.08 } }
+  ],
+  "shop": { "chest": { "currency": "gems", "price": 30, "table": "table_chest" } },
+  "upgrades": { "heroLevel": { "currency": "gold", "base": 10, "growth": 1.15, "maxLevel": 200 } },
+  "offline": { "capHours": 8, "rate": 0.5, "secondsPerClear": 30 },
+  "screens": { "hub": "REPLACE_scene_id", "battle": "REPLACE_scene_id", "heroes": "REPLACE_scene_id", "bag": "REPLACE_scene_id", "shop": "REPLACE_scene_id", "settings": "REPLACE_scene_id" },
+  "sounds": { "hit": "REPLACE_sfx_id", "crit": "REPLACE_sfx_id", "death": "REPLACE_sfx_id", "coin": "REPLACE_sfx_id", "levelup": "REPLACE_sfx_id", "click": "REPLACE_sfx_id", "skill": "REPLACE_sfx_id", "heal": "REPLACE_sfx_id", "bossMusic": "REPLACE_music_id" }
+}

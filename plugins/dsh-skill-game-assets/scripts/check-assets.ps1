@@ -76,6 +76,7 @@ $script:LicenceRules = [ordered]@{
   'purchased'    = @{ Attribution = $false; Document = $true;  ShareAlike = $false; NeedsHolder = $true;  Tokens = @() }
   'commissioned' = @{ Attribution = $false; Document = $true;  ShareAlike = $false; NeedsHolder = $true;  Tokens = @() }
   'in-house'     = @{ Attribution = $false; Document = $false; ShareAlike = $false; NeedsHolder = $false; Tokens = @() }
+  'generated'    = @{ Attribution = $false; Document = $true;  ShareAlike = $false; NeedsHolder = $true;  Tokens = @() }
 }
 
 $script:LicenceIndex = @{}

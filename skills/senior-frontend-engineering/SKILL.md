@@ -39,6 +39,9 @@ not the evidence. Paste the final gate line into the report.
 
 ## When it does not
 
+- The ask is to build a new web app, or to finish one so every screen works: `webapp-build` first
+  (spec, data store, `check-app` gate), plus `desktop-build` for a desktop app; this skill reviews its
+  changes afterwards.
 - The ask is visual taste, tokens, layout rhythm, or a screenshot critique: `ui-design`.
 - The ask is server-side authorization, CSRF, session cookies, CSP, token storage, or PHP escaping:
   `senior-app-security`.

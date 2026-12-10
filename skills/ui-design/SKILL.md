@@ -28,6 +28,7 @@ Three rules carry the upgrade. Everything else is detail.
 | Ground | Owner | What this skill does instead |
 |---|---|---|
 | A web page or web app — layout, tokens, states, the visual pass | **this skill** | — |
+| Building the app itself: spec, data store, screens that work, flows, the `check-app` gate | `webapp-build` | decides how the screens look; `webapp-build` proves they work |
 | Any other visual medium (print, slides, social, desktop, mobile) | `creative-designer` | hands over the brand, type and colour decisions as tokens; never re-derives another medium's layout |
 | An icon set of three or more icons | `icon-design` | checks only that the chosen family sits consistently inside the artifact |
 | A wireframe, flow or diagram | `diagram-and-wireframe` | — |

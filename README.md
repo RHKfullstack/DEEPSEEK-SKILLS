@@ -1,6 +1,6 @@
 # DeepSeek Skills
 
-Installed size: **53 packages** — 50 skills and 3 policy plugins, one package each.
+Installed size: **57 packages** — 54 skill packages and 3 policy plugins. They register 55 skills: `webapp-build` also registers `desktop-build`.
 
 A working pack of [DeepSeek Harness](https://deepseek-harness.github.io/) skills: one design family that covers web, desktop, mobile, print, slides and social, and one engineering family that audits code, queues, security, migrations, performance and releases.
 
@@ -63,6 +63,18 @@ plugins/                                  the two original plugin packages
 | `windows-vm-studio` | A disposable, real Windows desktop in a free 90-day VM for capture and automation: official evaluation ISO, headless unattended install, guest equipment, capture-time input logging, and the hygiene laws that keep the host session sacred and secrets off camera. |
 | `senior-frontend-engineering` | React state ownership and rendering correctness, WCAG 2.2 AA, Core Web Vitals budgets, browser-level proof (Playwright, visual regression), client security and i18n. |
 
+## Building apps and games
+
+Each of these ships a gate script that runs the real build and refuses placeholder work, and fixtures that prove the gate fails on every defect it names.
+
+| Skill | Covers |
+|---|---|
+| `webapp-build` | A web app from a written spec: `app-spec.json` (screens, data, flows), a React starter with a tested IndexedDB store and real UI states, and `check-app.mjs`, which runs the production build in Chrome, clicks every control, runs every flow with a reload, and fails on placeholder text, mock data, dead buttons and lost data (W01-W31). |
+| `desktop-build` | The same app as a Windows, macOS or Linux desktop app: a locked-down Electron shell (sandboxed preload, `app://` with a CSP, native dialogs, its own menu, hardened fuses), electron-builder packaging, and `check-app.mjs --exe`, which launches the packaged app, restarts it to prove data survives, drives the save and open dialogs, and reads the fuses and the asar (W40-W49). |
+| `game-art-pipeline` | Every character, enemy, boss, prop, effect and world scene (arena, battle, city, map) generated from one art bible, keyed to a transparent PNG, with music and sound effects, and an inventory gate that fails on shapes or a flat background where art should be. |
+| `game-engine-web` | A browser game on Phaser 4 and Vite that loads every texture from the art inventory, moves arenas, battles, cities and maps in layers, and proves it in headless Chrome with `check-runtime.mjs`. |
+| `game-genre-idle-rpg` | Idle, AFK and auto-battler RPGs: a tested deterministic core, data-driven Phaser screens, a data template, and `check-rpg.mjs`, which plays the chapters as a scripted player and fails on walls, bad pacing, weak bosses, currencies without a sink and broken saves. |
+
 ## The engineering family
 
 | Skill | Covers |
@@ -122,7 +134,7 @@ The repository root is itself a bundle (`package.json` - `dsh.bundle.patch` - `c
 - the eleven `senior-*` audits - with the senior policy section
 - the thirty-four folder skills under `skills/`
 
-50 skills in one install. The harness plugin injects four policy sections (`skills-policy` at 150, `handoff-policy` at 165, `organizer-policy` at 170, `scale-policy` before the Agent Teams section) and the senior plugin injects its own senior-engineering policy at 160 - five sections in total across the two plugins. No sub-package paths, no second install.
+55 skills in one install. The harness plugin injects four policy sections (`skills-policy` at 150, `handoff-policy` at 165, `organizer-policy` at 170, `scale-policy` before the Agent Teams section) and the senior plugin injects its own senior-engineering policy at 160 - five sections in total across the two plugins. No sub-package paths, no second install.
 
 > **Fixed in 1.1.0.** Earlier commits failed with *"This package declares no bundle, so it cannot be managed as a plugin"* - the root had no `package.json`, so the installer had nothing to mount.
 

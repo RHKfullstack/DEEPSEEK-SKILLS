@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-game-engine-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Use when building a browser or HTML5 game, or when a game is one HTML file drawing shapes on a canvas. Builds on Phaser 4 with Vite, loads every texture from the game-art-pipeline inventory, animates arenas, battles, cities and maps in layers, and proves it in headless Chrome with scripts/check-runtime.mjs.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-game-engine-web",
+    "name": "dsh-skill-game-engine-web",
+    "version": "1.0.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

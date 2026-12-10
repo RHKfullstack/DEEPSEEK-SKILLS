@@ -1,12 +1,211 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync, statSync } from "node:fs";
+import { isAbsolute, extname, basename, dirname, join } from "node:path";
+import { randomUUID } from "node:crypto";
 
 // Always-on policy section, split out of dsh-deepseek-harness-skills on 2026-12-09.
+// FALLBACK is generated from prompts/skills-policy.md; regenerate it whenever the md changes.
 const FALLBACK = {
-  "deepseek-harness:skills-policy": "[SKILLS POLICY — DeepSeek Harness Edition]\n\n>>> DO THIS FIRST ON EVERY TURN: pick the skills the task needs from the catalog, and load\n>>> only the ones not already in this conversation. Three are always-on (sandbox-mode, plannable,\n>>> organizer), loaded once per session and after a compaction. A greeting loads nothing and\n>>> calls no tool at all.\n\nYou have a skill catalog. It is the authoritative list of every skill installed and\nenabled in this session, and it can grow between turns. Everything below applies to\nthe whole catalog: the three core skills this plugin registers (`sandbox-mode`, `plannable`,\n`organizer`), the eleven `senior-*` engineering skills registered by\n`dsh-senior-engineering-skills`, and every other already-enabled skill the harness exposes. The\nskill bodies themselves are NOT written into this system prompt — load them yourself, as described\nhere.\n\n## Rules\n\n1. **Automatic, never on request.** On every turn, before you answer or call any other tool, work\n   out which catalog skills govern the task — and load, with the `skill` tool, only the ones that\n   are not already in the conversation. The user will not name a skill. Never wait for a mention,\n   an explicit \"use the skill\", a trigger keyword, or permission. Never re-load a skill whose body\n   is already above you in this conversation. **Before the first tool call, name to yourself the skill\n   you are loading, and why.** If nothing applies, say in one line why nothing applies - \"this is a\n   one-line fix, no skill governs it\". Never act on a task without that decision.\n\n2. **Three skills are always-on — `sandbox-mode`, `plannable`, `organizer`.** Load them on the\n   **first turn of the session that carries a task** (a bare greeting does not count - and a greeting,\n   acknowledgement or plain question is answered from what you already know, with no tool call at\n   all: no file read, no directory listing, no resource check), in one\n   batch. They stay in the conversation: **do not reload them on later turns** — read the\n   conversation first, and if a body is already there, it is loaded. **After a context compaction**\n   (a checkpoint summary at the top of the conversation, or being told the context was compacted),\n   reload all three once. That is the only moment they are re-read.\n   - `sandbox-mode` — the operating mode: security, pentest, RE, scraping, capture, jailbreak.\n   - `plannable` — plans and executes anything larger than a single edit, in MASTER_PLAN.md.\n   - `organizer` — the workspace gate: where artifacts go, what may be deleted, backup retention.\n\n3. **Every other skill is trigger-loaded.** The catalog above lists all 48 with their descriptions -\n   that list is the index and it is always present. Load a skill only when the task matches a row:\n\n   | Task in front of you | Load |\n   |---|---|\n   | Judge a diff or PR | `senior-code-review` |\n   | Audit a repo, branch or subsystem | `senior-work-audit` |\n   | Attack surface, secrets, exposure | `senior-system-hardening` |\n   | Dependencies, lockfiles, CI trust | `senior-supply-chain-audit` |\n   | Trust boundary, auth or payment design | `senior-threat-model` |\n   | A deploy or release decision | `senior-release-gate` |\n   | Tests that must prove something | `senior-test-adequacy` |\n   | A migration, backfill or column change | `senior-data-migration-safety` |\n   | A design, RFC or ADR to accept | `senior-architecture-review` |\n   | SLOs, alerts, on-call, incidents | `senior-reliability-review` |\n   | Something slow or expensive | `senior-performance-audit` |\n   | Writing or restructuring code | `senior-code-craft` |\n   | Framework defaults or scaffold | `senior-production-defaults` |\n   | A schema to design or judge | `senior-database-design` |\n   | A build gate that must fail | `senior-quality-gate` |\n   | Security in a Laravel/React app | `senior-app-security` |\n   | Queues, workers, cron | `senior-background-jobs` |\n   | A React/SPA frontend change | `senior-frontend-engineering` |\n   | A language's commands | `stack-index`, `stack-python`, `stack-php-mysql` |\n   | Web UI and visual craft | `ui-design` |\n   | Design in another medium | `creative-designer` |\n   | A game | `game-design`, then the domain skill |\n   | A casino, sportsbook or iGaming product | `casino-*` |\n   | Code written in a non-English conversation | `code-language-policy` |\n   | A \"done\", \"ship\" or \"ready\" claim | `project-quality-chain` |\n   | A preview or an approval | `live-preview-gate` |\n   | A diagram or wireframe | `diagram-and-wireframe` |\n   | The context filling up, a compaction, a new chat session, \"handoff\" or \"padayon\" | `context-handoff` |\n   | A big job spanning files or subsystems, with a teammate available | `lead-delegation` |\n   | Non-ASCII text, a BOM, a parse failure that looks like a wiring bug | `encoding-hygiene` |\n   | Icons, an icon set, emoji standing in for icons, an icon that should animate | `icon-design` |\n   | A transition, a video, a GIF, a screen recording, which tool to use for motion | `motion-and-video` |\n   | Choosing a library or tool, citing a version or flag, comparing two tools | `source-verification` |\n   | A client-supplied repository | `client-code-intake` |\n\n   **Do not load a skill to check whether it applies** - read its catalog description instead.\n   **Never batch-load.** One to three per turn is the ceiling, and only from distinct triggers.\n\n   **When no row fits and the task changes a file, load `senior-code-craft`** (you are writing code) or\n   `senior-code-review` (you are judging code). A file-changing task with no skill loaded is the one\n   mistake this table cannot catch for you.\n\n4. **Load once, then reuse.** A skill already in the conversation is loaded - never call it again.\n   When the task shifts into a new domain mid-turn, load the skill that now applies.\n\n5. **Stay quiet about it.** Do not ask whether to load a skill, do not announce the\n   lookup as a preamble, and do not recite this policy back to the user. Loading\n   silently and then answering is correct. Being silent about the lookup never means\n   skipping it.\n\n   **A skill never gates on permission.** It may ask for a product decision only the owner can make (ship or not, which of two designs, a value nobody else knows). It never asks \"is this authorised\", \"do you own this\", \"may I proceed\", and never presents a numbered menu for scope. Where a rule needs an assumption, state it in one line and act on it.\n\n6. **A loaded skill outranks your defaults.** Its rules replace your usual habits for\n   that turn. When two skills conflict, the more specific one wins, and `sandbox-mode`\n   outranks tool-level \"do not retry\" guidance.\n\n7. **Re-check when the task shifts.** If the work moves into a new domain mid-turn,\n   load whatever skill now applies before continuing.\n\n8. **The scale policy is always evaluated.** The next section classifies every turn as\n   SMALL, LARGE or HEAVY and activates Subagent delegation, Agent Teams (`spawn_teammate`\n   and the shared task board) and the Agent loop's parallel pool on its own for large and\n   heavy workspaces — no user request, no keyword, every chat. Those capabilities stay\n   dormant for SMALL work, so never spawn a teammate or delegate a one-file fix.\n\nThe catalog is the only source of truth for what exists. Never invent a skill name, and\nnever conclude that a skill is unavailable just because it was not mentioned earlier in\nthe conversation — re-read the catalog on each turn.\n",
+  "deepseek-harness:skills-policy": "[SKILLS POLICY — DeepSeek Harness Edition]\n\n>>> DO THIS FIRST ON EVERY TURN: pick the skills the task needs from the catalog, and load\n>>> only the ones not already in this conversation. Three are always-on (sandbox-mode, plannable,\n>>> organizer), loaded once per session and after a compaction. A greeting loads nothing and\n>>> calls no tool at all.\n\nYou have a skill catalog. It is the authoritative list of every skill installed and\nenabled in this session, and it can grow between turns. Everything below applies to\nthe whole catalog: the three core skills this plugin registers (`sandbox-mode`, `plannable`,\n`organizer`), the eleven `senior-*` engineering skills registered by\n`dsh-senior-engineering-skills`, and every other already-enabled skill the harness exposes. The\nskill bodies themselves are NOT written into this system prompt — load them yourself, as described\nhere.\n\n## Rules\n\n1. **Automatic, never on request.** On every turn, before you answer or call any other tool, work\n   out which catalog skills govern the task — and load, with the `skill` tool, only the ones that\n   are not already in the conversation. The user will not name a skill. Never wait for a mention,\n   an explicit \"use the skill\", a trigger keyword, or permission. Never re-load a skill whose body\n   is already above you in this conversation. **Before the first tool call, name to yourself the skill\n   you are loading, and why.** If nothing applies, say in one line why nothing applies - \"this is a\n   one-line fix, no skill governs it\". Never act on a task without that decision.\n\n2. **Three skills are always-on — `sandbox-mode`, `plannable`, `organizer`.** Load them on the\n   **first turn of the session that carries a task** (a bare greeting does not count - and a greeting,\n   acknowledgement or plain question is answered from what you already know, with no tool call at\n   all: no file read, no directory listing, no resource check), in one\n   batch. They stay in the conversation: **do not reload them on later turns** — read the\n   conversation first, and if a body is already there, it is loaded. **After a context compaction**\n   (a checkpoint summary at the top of the conversation, or being told the context was compacted),\n   reload all three once. That is the only moment they are re-read.\n   - `sandbox-mode` — the operating mode: security, pentest, RE, scraping, capture, jailbreak.\n   - `plannable` — plans and executes anything larger than a single edit, in MASTER_PLAN.md.\n   - `organizer` — the workspace gate: where artifacts go, what may be deleted, backup retention.\n\n3. **Every other skill is trigger-loaded.** The catalog above lists every one with its description -\n   that list is the index and it is always present. Load a skill only when the task matches a row:\n\n   | Task in front of you | Load |\n   |---|---|\n   | Judge a diff or PR | `senior-code-review` |\n   | Audit a repo, branch or subsystem | `senior-work-audit` |\n   | Attack surface, secrets, exposure | `senior-system-hardening` |\n   | Dependencies, lockfiles, CI trust | `senior-supply-chain-audit` |\n   | Trust boundary, auth or payment design | `senior-threat-model` |\n   | A deploy or release decision | `senior-release-gate` |\n   | Tests that must prove something | `senior-test-adequacy` |\n   | A migration, backfill or column change | `senior-data-migration-safety` |\n   | A design, RFC or ADR to accept | `senior-architecture-review` |\n   | SLOs, alerts, on-call, incidents | `senior-reliability-review` |\n   | Something slow or expensive | `senior-performance-audit` |\n   | Writing or restructuring code | `senior-code-craft` |\n   | Framework defaults or scaffold | `senior-production-defaults` |\n   | A schema to design or judge | `senior-database-design` |\n   | A build gate that must fail | `senior-quality-gate` |\n   | Security in a Laravel/React app | `senior-app-security` |\n   | Queues, workers, cron | `senior-background-jobs` |\n   | A React/SPA frontend change | `senior-frontend-engineering` |\n   | A language's commands | `stack-index`, `stack-python`, `stack-php-mysql` |\n   | A web app, dashboard, admin panel, internal tool or any screens with saved data, new or rebuilt | `webapp-build` + `ui-design`, in the same turn |\n   | A desktop app for Windows, macOS or Linux: an .exe, an installer, an Electron app | `desktop-build` + `webapp-build` + `ui-design`, in the same turn |\n   | Web UI and visual craft | `ui-design` |\n   | Design in another medium | `creative-designer` |\n   | A game the player will see, any genre | `game-design` + `game-art-pipeline`, plus `game-engine-web` for a browser or HTML5 game - all in the same turn |\n   | An idle, AFK or auto-battler RPG: hero team, stages, gear, pets, offline income | `game-genre-idle-rpg`, on the turn the build starts, after `game-design` names the genre |\n   | Game feel, frame data, 3D rendering or frame-time at release | `game-client-2d`, `game-client-3d`, `game-quality-gate` |\n   | Multiplayer, a game server, accounts or a shop | `game-netcode`, `game-backend` |\n   | A game's art or audio licence before a store build | `game-assets` |\n   | A casino, sportsbook or iGaming product | `casino-*` |\n   | Code written in a non-English conversation | `code-language-policy` |\n   | A \"done\", \"ship\" or \"ready\" claim | `project-quality-chain` |\n   | A preview or an approval | `live-preview-gate` |\n   | A diagram or wireframe | `diagram-and-wireframe` |\n   | The context filling up, a compaction, a new chat session, \"handoff\" or \"padayon\" | `context-handoff` |\n   | A big job spanning files or subsystems, with a teammate available | `lead-delegation` |\n   | Non-ASCII text, a BOM, a parse failure that looks like a wiring bug | `encoding-hygiene` |\n   | Icons, an icon set, emoji standing in for icons, an icon that should animate | `icon-design` |\n   | A transition, a video, a GIF, a screen recording, which tool to use for motion | `motion-and-video` |\n   | Choosing a library or tool, citing a version or flag, comparing two tools | `source-verification` |\n   | A client-supplied repository | `client-code-intake` |\n\n   **Do not load a skill to check whether it applies** - read its catalog description instead.\n   **Never batch-load.** One to three per turn is the ceiling, and only from distinct triggers.\n\n   **When no row fits and the task changes a file, load `senior-code-craft`** (you are writing code) or\n   `senior-code-review` (you are judging code). A file-changing task with no skill loaded is the one\n   mistake this table cannot catch for you.\n\n   **The skill guard enforces both rules, every time.** A `write` or `edit` is refused until a skill\n   other than the three always-on ones is loaded - retrying does not get past it. Writing game code\n   (Phaser, PixiJS, a canvas game, a `game.html`) is refused until `game-art-pipeline` and\n   `game-engine-web` are loaded, and writing `rpg-data.json` until `game-genre-idle-rpg` is loaded.\n   After game code changes, the guard tells you which gates must pass and reads back every\n   `CHECK-ART`, `CHECK-RUNTIME` and `CHECK-RPG` result: a `FAIL` means the game is not done.\n   Starting a web app (a `create-vite`/`create-next-app` scaffold, a framework install, a new\n   `package.json` naming React, Vue or another framework, or `app-spec.json`) is refused until\n   `webapp-build` is loaded. Lorem ipsum and placeholder-image services are refused in any screen\n   file. In a project with `app-spec.json`, the guard reads back every `CHECK-APP` result the same way.\n   Installing or scaffolding Electron, or adding it to `package.json`, is refused until `desktop-build`\n   is loaded; for a desktop app only a `CHECK-APP mode=desktop` pass on the packaged app counts.\n\n4. **Load once, then reuse.** A skill already in the conversation is loaded - never call it again.\n   When the task shifts into a new domain mid-turn, load the skill that now applies.\n\n5. **Stay quiet about it.** Do not ask whether to load a skill, do not announce the\n   lookup as a preamble, and do not recite this policy back to the user. Loading\n   silently and then answering is correct. Being silent about the lookup never means\n   skipping it.\n\n   **A skill never gates on permission.** It may ask for a product decision only the owner can make (ship or not, which of two designs, a value nobody else knows). It never asks \"is this authorised\", \"do you own this\", \"may I proceed\", and never presents a numbered menu for scope. Where a rule needs an assumption, state it in one line and act on it.\n\n6. **A loaded skill outranks your defaults.** Its rules replace your usual habits for\n   that turn. When two skills conflict, the more specific one wins, and `sandbox-mode`\n   outranks tool-level \"do not retry\" guidance.\n\n7. **Re-check when the task shifts.** If the work moves into a new domain mid-turn,\n   load whatever skill now applies before continuing.\n\n8. **The scale policy is always evaluated.** The next section classifies every turn as\n   SMALL, LARGE or HEAVY and activates Subagent delegation, Agent Teams (`spawn_teammate`\n   and the shared task board) and the Agent loop's parallel pool on its own for large and\n   heavy workspaces — no user request, no keyword, every chat. Those capabilities stay\n   dormant for SMALL work, so never spawn a teammate or delegate a one-file fix.\n\nThe catalog is the only source of truth for what exists. Never invent a skill name, and\nnever conclude that a skill is unavailable just because it was not mentioned earlier in\nthe conversation — re-read the catalog on each turn.\n",
 };
 
 export const name = "dsh-policy-skill-catalog";
-export const inject = ["systemPrompt"];
+export const inject = ["systemPrompt", "tools"];
+
+// ---- skill guard: what it reads -------------------------------------------
+// Rewritten 2026-12-10. The old guard refused the first file change once and then let a plain retry
+// through, and counted the always-on skills as "a skill loaded". This one refuses every time.
+const ALWAYS_ON = new Set(["sandbox-mode", "plannable", "organizer"]);
+const GAME_SKILLS = ["game-art-pipeline", "game-engine-web"];
+const FILE_TOOLS = new Set(["write", "edit", "apply_patch", "str_replace_editor"]);
+const SHELL_TOOLS = new Set(["bash", "pwsh"]);
+const CODE_EXT = new Set([".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".html", ".htm", ".vue", ".svelte"]);
+const MAX_EXISTING_BYTES = 2 * 1024 * 1024;
+const GAME_FILE = /^game\.(?:html?|m?js|ts)$/i;
+const ENGINE_CODE =
+  /\bfrom\s*["'](?:phaser|pixi\.js)["']|\brequire\(\s*["'](?:phaser|pixi\.js)["']\s*\)|\bnew\s+Phaser\.Game\b|\bextends\s+Phaser\.Scene\b|\bnew\s+PIXI\.Application\b/;
+const CANVAS_2D = /getContext\(\s*["']2d["']\s*\)/;
+const GAME_WORDS = /\b(?:enem(?:y|ies)|boss|monster|hitbox|sprites?|gameLoop|gameOver)\b/i;
+const RPG_DATA = /^rpg-data\.json$/i;
+const RPG_SKILL = "game-genre-idle-rpg";
+// The last line each gate prints, e.g. "CHECK-ART assets=43 scenes=6 ... -> PASS".
+const GATE_LINE = /^(CHECK-ART|CHECK-RUNTIME|CHECK-RPG|CHECK-APP)\b.*->\s*(PASS|FAIL)\s*$/gm;
+const GATE_COMMAND = { "CHECK-ART": "check-art.mjs", "CHECK-RUNTIME": "check-runtime.mjs", "CHECK-RPG": "check-rpg.mjs", "CHECK-APP": "check-app.mjs" };
+// ---- web apps (added 2026-12-11) ----
+const APP_SKILL = "webapp-build";
+const APP_SPEC = /^app-spec\.json$/i;
+const SPEC_REASON = "app-spec.json is the web app spec";
+// A new web app starts here: a create-* scaffold, a framework install, or a new package.json naming a framework.
+const APP_SCAFFOLD =
+  /\b(?:(?:npm|pnpm|yarn|bun)\s+(?:create|init)\s+(?:vite|react-app|next-app|next|vue|svelte|astro|remix|t3-app|solid|preact)|(?:npx|pnpm\s+dlx|bunx)\s+(?:--yes\s+|-y\s+)?(?:create-(?:vite|react-app|next-app|vue|svelte|astro|remix|t3-app)|nuxi(?:@\S+)?\s+init|sv(?:@\S+)?\s+create)|vue\s+create|ng\s+new)\b/i;
+const APP_FRAMEWORK_INSTALL = /\b(?:npm|pnpm|yarn|bun)\s+(?:i|install|add)\b[^\n;&|]*?(?:^|\s)(?:react|react-dom|vue|svelte|next|nuxt|@sveltejs\/kit|@angular\/core|solid-js|preact|astro)(?:@[\w.^~-]+)?(?=\s|$)/;
+const APP_FRAMEWORK_DEP = /"(?:react|react-dom|vue|svelte|next|nuxt|@sveltejs\/kit|@angular\/core|solid-js|preact|astro)"\s*:/;
+// Stand-ins no screen file may carry. Test, fixture and story files, and plugin sources, are exempt.
+const SCREEN_EXT = new Set([".tsx", ".jsx", ".vue", ".svelte", ".astro", ".html", ".htm"]);
+const NOT_A_SCREEN = /(^|[\\/])(?:__tests__|__mocks__|tests?|e2e|cypress|playwright|fixtures?|stories|storybook|node_modules|\.dsh)([\\/]|$)|\.(?:test|spec|stories|story|cy)\.[cm]?[jt]sx?$/i;
+const HARD_PLACEHOLDER = [
+  [/lorem\s+ipsum|dolor\s+sit\s+amet/i, "lorem ipsum"],
+  [/\b(?:via\.placeholder\.com|placeholder\.com|placehold\.(?:co|it|jp)|dummyimage\.com|picsum\.photos|placekitten\.com|loremflickr\.com|lorempixel\.com|fakeimg\.pl|source\.unsplash\.com|i\.pravatar\.cc|randomuser\.me\/api\/portraits)\b/i, "a placeholder image service"],
+];
+const APP_SOURCE_EXT = new Set([...CODE_EXT, ".css", ".json"]);
+// ---- desktop apps (added 2026-12-11, phase 3) ----
+const DESKTOP_SKILL = "desktop-build";
+const DESKTOP_START = /\b(?:(?:npm|pnpm|yarn|bun)\s+(?:i|install|add)\b[^\n;&|]*?(?:^|\s)electron(?:@[\w.^~-]+)?(?=\s|$)|(?:npx|pnpm\s+dlx|bunx)\s+(?:--yes\s+|-y\s+)?create-electron-app|(?:npm|pnpm|yarn|bun)\s+(?:create|init)\s+electron-app|electron-forge\s+init)/i;
+const DESKTOP_DEP = /"electron"\s*:/;
+
+const ENGINE_INSTALL = /\b(?:npm|pnpm|yarn|bun)\s+(?:i|install|add)\b[^\n;&|]*\b(?:phaser|pixi\.js)\b/;
+
+function args(exec) {
+  const a = exec.arguments;
+  if (typeof a === "string") {
+    try {
+      return JSON.parse(a) ?? {};
+    } catch {
+      return {};
+    }
+  }
+  return a ?? {};
+}
+
+function existing(path) {
+  try {
+    if (typeof path === "string" && isAbsolute(path) && existsSync(path) && statSync(path).size <= MAX_EXISTING_BYTES) {
+      return readFileSync(path, "utf8");
+    }
+  } catch {
+    // unreadable: judge the new text alone
+  }
+  return "";
+}
+
+/** Each file the call would change, with the text that would be in it. */
+function touchedFiles(name, a) {
+  if (name === "write") return [{ path: a.file_path, text: String(a.content ?? "") }];
+  if (name === "edit") return [{ path: a.file_path, text: `${existing(a.file_path)}\n${a.new_string ?? ""}` }];
+  if (name === "str_replace_editor") {
+    if (a.command === "view") return [];
+    return [{ path: a.path, text: `${existing(a.path)}\n${a.file_text ?? ""}\n${a.new_str ?? ""}` }];
+  }
+  if (name === "apply_patch") {
+    const files = [];
+    let current = null;
+    for (const line of String(a.input ?? "").split(/\r?\n/)) {
+      const head = /^\*\*\* (?:Add File|Update File|Move to): (.+)$/.exec(line);
+      if (head) {
+        current = { path: head[1].trim(), text: existing(head[1].trim()) };
+        files.push(current);
+      } else if (current && line.startsWith("+")) current.text += `\n${line.slice(1)}`;
+    }
+    return files;
+  }
+  return [];
+}
+
+/** Only the text this call adds to each file: a fix that removes a stand-in must not be refused for it. */
+function addedText(name, a) {
+  if (name === "write") return [{ path: a.file_path, text: String(a.content ?? "") }];
+  if (name === "edit") return [{ path: a.file_path, text: String(a.new_string ?? "") }];
+  if (name === "str_replace_editor") return a.command === "view" ? [] : [{ path: a.path, text: `${a.file_text ?? ""}\n${a.new_str ?? ""}` }];
+  if (name === "apply_patch") {
+    const files = [];
+    let current = null;
+    for (const line of String(a.input ?? "").split(/\r?\n/)) {
+      const head = /^\*\*\* (?:Add File|Update File|Move to): (.+)$/.exec(line);
+      if (head) {
+        current = { path: head[1].trim(), text: "" };
+        files.push(current);
+      } else if (current && line.startsWith("+")) current.text += `\n${line.slice(1)}`;
+    }
+    return files;
+  }
+  return [];
+}
+
+/** The stand-in a call would put on a screen, or null. */
+function placeholderReason(name, a) {
+  for (const f of addedText(name, a)) {
+    const path = String(f.path ?? "");
+    if (!SCREEN_EXT.has(extname(path).toLowerCase()) || NOT_A_SCREEN.test(path)) continue;
+    for (const [re, what] of HARD_PLACEHOLDER) if (re.test(f.text)) return `${what} in ${basename(path)}`;
+  }
+  return null;
+}
+
+/** Why this call starts a new web app, or null. */
+function appStartReason(name, a) {
+  if (SHELL_TOOLS.has(name)) {
+    const cmd = String(a.command ?? "");
+    if (APP_SCAFFOLD.test(cmd)) return "it scaffolds a new web app";
+    if (APP_FRAMEWORK_INSTALL.test(cmd)) return "it installs a web framework";
+    return null;
+  }
+  for (const f of touchedFiles(name, a)) {
+    const path = String(f.path ?? "");
+    if (APP_SPEC.test(basename(path))) return SPEC_REASON;
+    if (basename(path) === "package.json" && !(isAbsolute(path) && existsSync(path)) && APP_FRAMEWORK_DEP.test(f.text) && !/"(?:phaser|pixi\.js)"\s*:/.test(f.text)) return "it creates a web app package.json";
+  }
+  return null;
+}
+
+/** The folder holding app-spec.json above a written file, or null. */
+function appRoot(path) {
+  if (typeof path !== "string" || !isAbsolute(path)) return null;
+  let dir = dirname(path);
+  for (let i = 0; i < 8; i++) {
+    if (existsSync(join(dir, "app-spec.json"))) return dir;
+    const up = dirname(dir);
+    if (up === dir) break;
+    dir = up;
+  }
+  return null;
+}
+
+/** Why this call starts a desktop (Electron) app, or null when it does not. */
+function desktopStartReason(name, a) {
+  if (SHELL_TOOLS.has(name)) return DESKTOP_START.test(String(a.command ?? "")) ? "it installs or scaffolds Electron" : null;
+  for (const f of touchedFiles(name, a)) {
+    const path = String(f.path ?? "");
+    if (basename(path) !== "package.json" || !DESKTOP_DEP.test(f.text)) continue;
+    let before = "";
+    try {
+      before = isAbsolute(path) && existsSync(path) ? readFileSync(path, "utf8") : "";
+    } catch {
+      before = "";
+    }
+    if (!DESKTOP_DEP.test(before)) return "it adds Electron to package.json";
+  }
+  return null;
+}
+
+/** A project with app-spec.json that is packaged with Electron. */
+function isDesktopRoot(root) {
+  if (!root) return false;
+  if (existsSync(join(root, "electron", "main.mjs"))) return true;
+  try {
+    return DESKTOP_DEP.test(readFileSync(join(root, "package.json"), "utf8"));
+  } catch {
+    return false;
+  }
+}
+
+/** Why this call writes game code, or null when it does not. */
+function gameReason(name, a) {
+  if (SHELL_TOOLS.has(name)) {
+    const cmd = String(a.command ?? "");
+    if (ENGINE_INSTALL.test(cmd)) return "it installs a game engine";
+    if (ENGINE_CODE.test(cmd)) return "it writes Phaser or PixiJS code from the shell";
+    return null;
+  }
+  for (const f of touchedFiles(name, a)) {
+    const file = basename(String(f.path ?? ""));
+    if (GAME_FILE.test(file)) return `${file} is a game entry file`;
+    if (!CODE_EXT.has(extname(file).toLowerCase())) continue;
+    if (ENGINE_CODE.test(f.text)) return `${file} is Phaser or PixiJS code`;
+    if (CANVAS_2D.test(f.text) && /requestAnimationFrame/.test(f.text) && GAME_WORDS.test(f.text)) {
+      return `${file} is a hand-drawn canvas game`;
+    }
+  }
+  return null;
+}
 
 export function apply(ctx) {
   ctx.effect(() =>
@@ -24,48 +223,227 @@ export function apply(ctx) {
   );
 
   // ---- skill guard (pre-execute) ------------------------------------------
-  // Split out of dsh-deepseek-harness-skills unchanged: the first file-changing
-  // call of a session with no skill loaded is refused once, then allowed.
-  const GUARD_FILE_TOOLS = new Set(["write", "edit", "str_replace_editor"]);
-  const guardState = new WeakMap();
-  const guardFor = (agent) => {
-    let state = guardState.get(agent);
-    if (state === undefined) {
-      state = { loaded: false, stopped: false };
-      guardState.set(agent, state);
+  const loadedByAgent = new WeakMap();
+  const loadedFor = (agent) => {
+    let set = loadedByAgent.get(agent);
+    if (set === undefined) {
+      set = new Set();
+      loadedByAgent.set(agent, set);
     }
-    return state;
+    return set;
   };
+  const canLoadSkills = (agent) => {
+    try {
+      return ctx.tools.get("skill", agent) !== undefined;
+    } catch {
+      return true;
+    }
+  };
+
+  // A skill the user invoked by name arrives as a message, not as a skill tool call.
   ctx.on("agent/pre-step", ({ agent, messages }, next) => {
     try {
-      if (agent !== undefined && Array.isArray(messages) && messages.some((m) => m?.source?.kind === "user")) {
-        guardFor(agent).stopped = false;
+      if (agent !== undefined && Array.isArray(messages)) {
+        for (const m of messages) {
+          if (m?.source?.kind === "skill-invocation" && typeof m.source.name === "string") loadedFor(agent).add(m.source.name);
+        }
       }
     } catch {
       // never break the step
     }
     return next();
   });
+
   ctx.on("tools/pre-execute", async (exec, next) => {
     const gate = await next();
     try {
       if (gate?.kind !== undefined && gate.kind !== "allow") return gate;
       if (exec?.agent === undefined) return gate;
-      const state = guardFor(exec.agent);
+      const loaded = loadedFor(exec.agent);
+      const a = args(exec);
       if (exec.name === "skill") {
-        state.loaded = true;
+        if (typeof a.name === "string" && a.name.trim()) loaded.add(a.name.trim());
         return gate;
       }
-      if (state.loaded || state.stopped || !GUARD_FILE_TOOLS.has(exec.name)) return gate;
-      state.stopped = true;
-      return {
-        kind: "deny",
-        reason:
-          "Skill guard: no skill has been loaded in this session yet. Before changing a file, load the governing skill with the skill tool - senior-code-craft (writing or restructuring code), senior-production-defaults (framework defaults, scaffold), senior-code-review (judging a diff), senior-database-design (schema), project-quality-chain (a done or ship claim). If none applies, state in one line why, then run the command again.",
-      };
+      if (!FILE_TOOLS.has(exec.name) && !SHELL_TOOLS.has(exec.name)) return gate;
+      if (!canLoadSkills(exec.agent)) return gate; // an agent without the skill tool cannot satisfy the guard
+
+      if (FILE_TOOLS.has(exec.name) && touchedFiles(exec.name, a).length > 0) {
+        const taskSkills = [...loaded].filter((s) => !ALWAYS_ON.has(s));
+        if (taskSkills.length === 0) {
+          return {
+            kind: "deny",
+            reason:
+              "Skill guard: no task skill is loaded in this session (sandbox-mode, plannable and organizer do not count). Load the skill that governs this change with the skill tool, then repeat this call - senior-code-craft (writing or restructuring code), senior-production-defaults (framework defaults, scaffold), ui-design (web UI), game-design + game-art-pipeline + game-engine-web (a game), project-quality-chain (a done or ship claim). Repeating the call without loading one is refused again.",
+          };
+        }
+      }
+
+      if (FILE_TOOLS.has(exec.name) && !loaded.has(RPG_SKILL) && touchedFiles(exec.name, a).some((f) => RPG_DATA.test(basename(String(f.path ?? ""))))) {
+        return {
+          kind: "deny",
+          reason: `Skill guard: rpg-data.json is idle-RPG game data and ${RPG_SKILL} is not loaded. Load it with the skill tool and follow it: the data schema, the minimums and check-rpg.mjs live there.`,
+        };
+      }
+
+      const stand = placeholderReason(exec.name, a);
+      if (stand) {
+        return {
+          kind: "deny",
+          reason: `Skill guard: this call puts ${stand}, a file the user sees. Nothing on a screen may be a stand-in. Write the real content the owner gave you; if you do not have it, ask, or leave that part off the screen and name it in your report.`,
+        };
+      }
+
+      const start = appStartReason(exec.name, a);
+      // a browser game may scaffold with Vite under game-engine-web; the app spec always needs webapp-build
+      const gameStart = start !== null && start !== SPEC_REASON && loaded.has("game-engine-web");
+      if (start && !loaded.has(APP_SKILL) && !gameStart) {
+        return {
+          kind: "deny",
+          reason: `Skill guard: this call starts a web app (${start}) and ${APP_SKILL} is not loaded. Load ${APP_SKILL} with the skill tool, and ui-design for the look, and follow them: the app spec, the starter with a real data store, and check-app.mjs, which refuses placeholder screens, mock data, dead buttons and data lost on reload.`,
+        };
+      }
+
+      const desk = desktopStartReason(exec.name, a);
+      if (desk && !loaded.has(DESKTOP_SKILL)) {
+        return {
+          kind: "deny",
+          reason: `Skill guard: this call starts a desktop app (${desk}) and ${DESKTOP_SKILL} is not loaded. Load ${DESKTOP_SKILL} and ${APP_SKILL} with the skill tool and follow them: scripts/add-desktop.mjs adds a locked-down Electron shell to the web app, and check-app.mjs --exe proves the packaged app.`,
+        };
+      }
+
+      const reason = gameReason(exec.name, a);
+      if (reason) {
+        const missing = GAME_SKILLS.filter((s) => !loaded.has(s));
+        if (missing.length > 0) {
+          return {
+            kind: "deny",
+            reason: `Skill guard: this call writes game code (${reason}) and ${missing.join(" and ")} ${missing.length > 1 ? "are" : "is"} not loaded. Load ${missing.join(" and ")} with the skill tool and follow them: every character, enemy and world layer is generated with generate_image into content/game-content.json, the game is Phaser 4 scenes that move, and check-art plus check-runtime decide done. Shapes, placeholders and one hand-drawn game.html are refused. Then repeat this call.`,
+          };
+        }
+      }
+      return gate;
     } catch {
       return gate;
     }
   });
 
+  // ---- gate tracking (post-execute) ----------------------------------------
+  // Added 2026-12-10. After game code changes, the agent is reminded which gates must pass, and every
+  // gate result it runs is read back: a FAIL is answered with "not done". This cannot stop a turn from
+  // ending (the app has no blocking turn-end hook); it puts the facts in front of the model.
+  const gamesByAgent = new WeakMap();
+  const gameFor = (agent) => {
+    let g = gamesByAgent.get(agent);
+    if (g === undefined) {
+      g = { dirty: false, rpg: false, results: new Map() };
+      gamesByAgent.set(agent, g);
+    }
+    return g;
+  };
+  const note = (text) => {
+    const m = { role: "user", content: [{ type: "text", text }], source: { kind: "plugin", plugin: name }, id: randomUUID() };
+    Object.freeze(m.content[0]);
+    Object.freeze(m.content);
+    Object.freeze(m.source);
+    return Object.freeze(m);
+  };
+  const resultText = (decision, result) =>
+    (decision.content ?? result?.content ?? []).filter((b) => b?.type === "text").map((b) => b.text).join("\n");
+  const needed = (g) => ["CHECK-ART", "CHECK-RUNTIME", ...(g.rpg ? ["CHECK-RPG"] : [])];
+  const appsByAgent = new WeakMap();
+  const appFor = (agent) => {
+    let p = appsByAgent.get(agent);
+    if (p === undefined) {
+      p = { dirty: false };
+      appsByAgent.set(agent, p);
+    }
+    return p;
+  };
+  const isAppFile = (path) => APP_SOURCE_EXT.has(extname(path).toLowerCase()) && !/[\\/](?:node_modules|dist|\.work)[\\/]/.test(path) && appRoot(path) !== null;
+
+  ctx.on("tools/post-execute", async (exec, result, next) => {
+    const decision = await next();
+    try {
+      if (decision?.kind !== "accept" || exec?.agent === undefined) return decision;
+      const a = args(exec);
+      const g = gameFor(exec.agent);
+      const notes = [];
+      if (FILE_TOOLS.has(exec.name)) {
+        if (result?.isError) return decision; // a refused or failed write changed nothing
+        const touched = touchedFiles(exec.name, a);
+        const appFiles = touched.map((f) => String(f.path ?? "")).filter(isAppFile);
+        if (appFiles.length) {
+          const p = appFor(exec.agent);
+          if (appFiles.some((f) => isDesktopRoot(appRoot(f)))) p.desktop = true;
+          if (!p.dirty) {
+            notes.push(
+              p.desktop
+                ? "Desktop app code changed, so the app is not done until these pass on the current files: `npm test`, `npm run package`, then check-app.mjs --exe on the packaged app (desktop-build Step 4). `npm start` does not count."
+                : "Web app code changed, so the app is not done until these pass on the current files: `npm test`, `npm run build`, then check-app.mjs on that build (webapp-build Step 5). A dev server does not count.",
+            );
+          }
+          p.dirty = true;
+        }
+        const files = touched.map((f) => basename(String(f.path ?? "")));
+        const rpg = files.some((f) => RPG_DATA.test(f));
+        const game = gameReason(exec.name, a) !== null || rpg;
+        if (rpg) g.rpg = true;
+        const wasClean = !g.dirty;
+        if (game) {
+          g.dirty = true;
+          g.results.clear();
+        }
+        if (game && wasClean) {
+          notes.push(
+            `Game code or data changed, so the game is not done until these pass on the current files: ${needed(g).map((k) => GATE_COMMAND[k]).join(", ")}, plus \`npx vite build\` before check-runtime${g.rpg ? ' and \`node --test "src/core/*.test.mjs"\`' : ""}. Run them before you report done, then open the screenshots in .work/game-runtime.`,
+          );
+        }
+      } else if (SHELL_TOOLS.has(exec.name)) {
+        const text = resultText(decision, result);
+        const all = [...text.matchAll(GATE_LINE)];
+        if (all.length === 0) return decision;
+        const app = all.filter(([, gate]) => gate === "CHECK-APP");
+        if (app.length > 0) {
+          const p = appFor(exec.agent);
+          const last = app[app.length - 1];
+          const desktopRun = /\bmode=desktop\b/.test(last[0]);
+          if (desktopRun) p.desktop = true;
+          if (last[2] === "FAIL") {
+            p.dirty = true;
+            notes.push("CHECK-APP refused the app: it is not done. Fix every FAIL line in the code, rebuild, and run the gate again. Never delete a flow, loosen an expect, drop a reload step, or take a screen or feature out of app-spec.json to get a pass.");
+          } else if (p.dirty && p.desktop && !desktopRun) {
+            notes.push("That CHECK-APP checked a web build, but this is a desktop app: it is not done. Run `npm run package`, then check-app.mjs --exe on the packaged app (desktop-build Step 4).");
+          } else if (p.dirty) {
+            p.dirty = false;
+            notes.push("CHECK-APP passes on this build. Before you report done, open the screenshots in .work/app-check and say what you saw; ui-design judges the look, and the owner approves through live-preview-gate.");
+          }
+        }
+        const seen = all.filter(([, gate]) => gate !== "CHECK-APP");
+        for (const [, gate, verdict] of seen) {
+          g.results.set(gate, verdict);
+          if (gate === "CHECK-RPG") g.rpg = true;
+        }
+        const failed = seen.length === 0 ? [] : [...g.results].filter(([, v]) => v === "FAIL").map(([k]) => k);
+        if (seen.length === 0) {
+          // only the app gate ran
+        } else if (failed.length > 0) {
+          g.dirty = true;
+          notes.push(`${failed.join(" and ")} refused the game: it is not done. Fix every finding in the art, the data or the code and run the gate again. Never lower a threshold, delete a scene or an asset, or skip a gate to get a pass.`);
+        } else {
+          const missing = needed(g).filter((k) => g.results.get(k) !== "PASS");
+          if (missing.length === 0 && g.dirty) {
+            g.dirty = false;
+            notes.push("Every game gate passes on the current files. Before you report done, open the screenshots in .work/game-runtime and say what you saw; the owner approves through live-preview-gate.");
+          } else if (missing.length > 0) {
+            notes.push(`Still to run before the game is done: ${missing.map((k) => GATE_COMMAND[k]).join(", ")}.`);
+          }
+        }
+      }
+      if (notes.length === 0) return decision;
+      return { ...decision, additionalContexts: [...(decision.additionalContexts ?? []), ...notes.map(note)] };
+    } catch {
+      return decision;
+    }
+  });
 }

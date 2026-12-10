@@ -43,6 +43,15 @@ that reviews consistently miss.
 8. **You were asked for 3D, or for the asset/import pipeline.** Wrong skill. Hand it to
    `game-client-3d` or `game-assets` and say which.
 
+## When the seven artifacts are due
+
+In a browser game (`game-engine-web`), the slice is built and proven first: the art inventory passes
+`game-art-pipeline`'s gate and the build passes `check-runtime.mjs`. The seven artifacts below are
+due before the first **release candidate**, measured on that working build — not before the first
+scene exists. Writing frame budgets for a game that does not run yet is the paperwork that leaves no
+room for the game. In an engine project (Godot, Unity) they are due as soon as movement, animation
+or input code is written, as before.
+
 ## 0 — The artifact set
 
 Artifact root = whatever `-ClientDir` points at; convention is `client/` in the repo. Templates ship
@@ -236,6 +245,8 @@ evidence block itself is `project-quality-chain`; this skill supplies the artifa
 | Ground | Owner |
 |---|---|
 | frame-time threshold, percentiles, capture method, memory ceiling, golden screenshots, CI gate | `game-quality-gate` |
+| the art itself, characters, enemies, world layers, the content inventory | `game-art-pipeline` |
+| a browser build on Phaser 4, scene motion, the runtime content gate | `game-engine-web` |
 | asset licensing, import settings, naming, atlas build, audio buses and loudness, fonts | `game-assets` |
 | 3D draw calls/triangles, units and import scale, LOD, sky/lighting, physics tick rate, collision matrix | `game-client-3d` |
 | mechanics, balance, progression, what the game *is* | `game-design` |

@@ -1,0 +1,38 @@
+{
+  "app": "REPLACE: the product name the owner uses",
+  "purpose": "REPLACE: one sentence - who uses it and what they get done",
+  "ownerAsk": "REPLACE: the owner's request, quoted, in their own words",
+  "data": "REPLACE: local (one person, one device, IndexedDB) or server (accounts, sharing, several devices, payments)",
+  "source": ["src", "index.html"],
+  "before": [],
+  "entities": [
+    {
+      "name": "REPLACE: a thing the user keeps, e.g. Booking",
+      "fields": ["REPLACE: field names, e.g. client, date, status"],
+      "actions": ["create", "list", "edit", "delete"]
+    }
+  ],
+  "features": [
+    { "id": "REPLACE-feature-id", "name": "REPLACE: a feature that is not create/list/edit/delete, e.g. Export bookings as CSV" }
+  ],
+  "screens": [
+    { "path": "/", "name": "REPLACE: the first screen" },
+    { "path": "/REPLACE-list", "name": "REPLACE: a list screen" },
+    { "path": "/REPLACE-list/:id", "name": "REPLACE: a detail screen, reached by a flow" }
+  ],
+  "flows": [
+    {
+      "id": "REPLACE-create",
+      "covers": ["REPLACE.create", "REPLACE.list"],
+      "steps": [
+        { "goto": "/REPLACE-list" },
+        { "click": "REPLACE: the button that starts a new record" },
+        { "fill": { "REPLACE: field label": "REPLACE: a realistic value" } },
+        { "click": "REPLACE: the save button" },
+        { "expectText": "REPLACE: the value you typed" },
+        { "reload": true },
+        { "expectText": "REPLACE: the value you typed" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-game-art-pipeline",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Use when a game needs characters, enemies, bosses, NPCs, props, effects or world scenes (arena, battle, city, map), or when a build shows shapes or a flat background where art should be. Generates every asset with generate_image from one art bible, keys it to a transparent PNG with scripts/key_sprite.py, records it in content/game-content.json and gates it with scripts/check-art.mjs.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-game-art-pipeline",
+    "name": "dsh-skill-game-art-pipeline",
+    "version": "1.0.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

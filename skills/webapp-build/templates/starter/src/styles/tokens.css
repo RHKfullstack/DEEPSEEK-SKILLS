@@ -1,0 +1,41 @@
+/* Design tokens: the only file with raw colour, size and radius values. ui-design decides the final
+   direction for the app and replaces these values; components and screens use the variables only. */
+:root {
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-body);
+
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 28px;
+  --text-2xl: 36px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  --ink: #1c2230;
+  --ink-muted: #5a6274;
+  --surface: #f6f5f1;
+  --surface-raised: #ffffff;
+  --line: #dcd9d0;
+  --accent: #2f4b7c;
+  --accent-ink: #ffffff;
+  --danger: #a3332b;
+  --danger-ink: #ffffff;
+  --success: #2f6b46;
+  --focus: #c9832a;
+  --scrim: rgb(18 22 30 / 0.5);
+
+  --shadow-raised: 0 8px 24px rgb(18 22 30 / 0.12);
+  --content-width: 960px;
+}

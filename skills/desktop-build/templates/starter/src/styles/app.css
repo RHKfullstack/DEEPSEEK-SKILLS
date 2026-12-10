@@ -1,0 +1,53 @@
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--font-body); font-size: var(--text-md); line-height: 1.5; color: var(--ink); background: var(--surface); }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.2; margin: 0 0 var(--space-4); }
+h1 { font-size: var(--text-2xl); }
+h2 { font-size: var(--text-lg); }
+p { margin: 0 0 var(--space-4); }
+a { color: var(--accent); }
+img { max-width: 100%; height: auto; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.skip-link { position: absolute; left: var(--space-4); top: calc(-1 * var(--space-12)); background: var(--surface-raised); padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm); }
+.skip-link:focus { top: var(--space-4); }
+
+.app-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-4) var(--space-6); background: var(--surface-raised); border-bottom: 1px solid var(--line); }
+.app-name { font-weight: 700; font-size: var(--text-lg); color: var(--ink); text-decoration: none; }
+.app-header nav { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.app-header nav a { color: var(--ink-muted); text-decoration: none; padding: var(--space-1) 0; }
+.app-header nav a[aria-current="page"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+.app-main { max-width: var(--content-width); margin: 0 auto; padding: var(--space-8) var(--space-6) var(--space-12); }
+.app-main:focus { outline: none; }
+.page { display: grid; gap: var(--space-4); }
+
+.btn { font: inherit; font-weight: 600; display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm); border: 1px solid transparent; cursor: pointer; text-decoration: none; }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-secondary { background: var(--surface-raised); color: var(--ink); border-color: var(--line); }
+.btn-danger { background: var(--danger); color: var(--danger-ink); }
+.btn-ghost { background: transparent; color: var(--accent); }
+
+.field { display: grid; gap: var(--space-1); }
+.field label { font-weight: 600; font-size: var(--text-sm); }
+.field input, .field select, .field textarea { font: inherit; padding: var(--space-2) var(--space-3); min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--ink); width: 100%; }
+.field [aria-invalid="true"] { border-color: var(--danger); }
+.field-check { grid-template-columns: auto 1fr; align-items: center; column-gap: var(--space-2); }
+.field-check input { width: auto; min-height: 0; }
+.field-hint { color: var(--ink-muted); font-size: var(--text-sm); margin: 0; }
+.field-error { color: var(--danger); font-size: var(--text-sm); margin: 0; }
+
+.dialog { border: 0; border-radius: var(--radius-lg); padding: 0; max-width: min(480px, calc(100vw - var(--space-8))); box-shadow: var(--shadow-raised); }
+.dialog::backdrop { background: var(--scrim); }
+.dialog-body { padding: var(--space-6); display: grid; gap: var(--space-4); }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); }
+
+.toasts { position: fixed; right: var(--space-4); bottom: var(--space-4); display: grid; gap: var(--space-2); z-index: 10; }
+.toast { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--ink); color: var(--surface-raised); box-shadow: var(--shadow-raised); }
+.toast-error { background: var(--danger); }
+
+.state { display: grid; justify-items: start; gap: var(--space-3); padding: var(--space-8); background: var(--surface-raised); border-radius: var(--radius-md); }
+.state-error h2 { color: var(--danger); }
+.spinner { width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }

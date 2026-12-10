@@ -1,0 +1,30 @@
+{
+  "name": "dsh-skill-webapp-build",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Use when building a web app with screens and saved data. Ships an app spec, a React starter with a tested IndexedDB store, a finished reference app, and scripts/check-app.mjs, which runs the production build in Chrome and refuses placeholder text, mock data, dead controls and data lost on reload.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "desktop",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-webapp-build",
+    "name": "dsh-skill-webapp-build",
+    "version": "1.0.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

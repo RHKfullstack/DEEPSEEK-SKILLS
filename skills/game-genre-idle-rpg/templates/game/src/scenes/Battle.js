@@ -1,0 +1,177 @@
+// The auto-battle. The core decides every hit; this scene only animates the events the core returns.
+// One class per battle scene key: screens.battle plus every chapter's own scene.
+import Phaser from "phaser";
+import { core, idx, save, persist } from "../state.js";
+import { bar, button, floatingNumber, text } from "../ui.js";
+import { FX, drawLayers, playMusic, sfx, walletHeader } from "./common.js";
+
+const ALLY_X = [500, 390, 280, 170];
+const ENEMY_X = [860, 980, 1100, 1220];
+const GROUND = 640;
+const WORLD_W = 1440;
+
+export const battleSceneKeys = () => [...new Set([idx.data.screens.battle, ...idx.data.chapters.map((c) => c.scene).filter(Boolean)])];
+
+/** The scene that stages a fight for this stage: its chapter's scene, else screens.battle. */
+export function battleSceneFor(stageId) {
+  const chapter = idx.data.chapters.find((c) => c.id === idx.stageById.get(stageId).chapter);
+  return chapter.scene ?? idx.data.screens.battle;
+}
+
+export function makeBattleScene(key) {
+  return class Battle extends Phaser.Scene {
+    constructor() {
+      super(key);
+    }
+
+    create() {
+      this.cameras.main.setBounds(0, 0, WORLD_W, 720);
+      const layers = drawLayers(this, { width: WORLD_W, parallax: [0.2, 0.5, 0.8, 1] });
+      layers.slice(1, -1).forEach((l, i) => this.tweens.add({ targets: l, y: l.y - 6, duration: 420 + i * 130, yoyo: true, repeat: -1 }));
+      this.tweens.add({ targets: this.cameras.main, scrollX: WORLD_W - 1280, duration: 9000, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      this.sparks = FX ? this.add.particles(0, 0, FX, { speed: { min: 80, max: 220 }, lifespan: 600, scale: { start: 0.5, end: 0 }, blendMode: "ADD", emitting: false }) : null;
+      this.units = new Map();
+      this.stageLabel = text(this, 640, 40, "", 36).setScrollFactor(0);
+      walletHeader(this);
+      button(this, 110, 40, "Hub", () => this.scene.start(idx.data.screens.hub), { w: 160, h: 56 }).setScrollFactor(0);
+      const speed = button(this, 110, 110, `Speed x${this.registry.get("speed")}`, () => {
+        this.registry.set("speed", this.registry.get("speed") === 1 ? 2 : 1);
+        speed.setCaption(`Speed x${this.registry.get("speed")}`);
+      }, { w: 160, h: 56 }).setScrollFactor(0);
+      this.startBattle();
+    }
+
+    startBattle() {
+      for (const u of this.units.values()) this.removeUnit(u);
+      this.units.clear();
+      for (const p of this.pets ?? []) p.destroy();
+      const s = save(this);
+      this.stageId = s.stage;
+      const stage = idx.stageById.get(this.stageId);
+      playMusic(this, stage.boss && idx.data.sounds?.bossMusic ? idx.data.sounds.bossMusic : undefined);
+      this.stageLabel.setText(`${stage.name ?? "Stage"} ${this.stageId}${stage.boss ? " - BOSS" : ""}`);
+      this.battle = core.startStageBattle(idx, s, this.stageId, (Date.now() & 0xfffff) + 1);
+      const snap = this.battle.snapshot();
+      snap.allies.forEach((u, i) => this.spawn(u, ALLY_X[i], false));
+      snap.enemies.forEach((u, i) => this.spawn(u, ENEMY_X[i], true));
+      this.pets = s.pets.slice(0, 2).map((id, i) => {
+        const pet = this.add.image(ALLY_X[0] + 70 - i * 60, GROUND + 40, idx.pets.get(id).art).setOrigin(0.5, 1).setScale(0.4);
+        this.tweens.add({ targets: pet, y: pet.y - 14, duration: 520 + i * 90, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+        return pet;
+      });
+    }
+
+    spawn(unit, x, foe, from = x) {
+      const boss = idx.enemies.get(unit.id)?.boss;
+      const img = this.add.image(from, GROUND, unit.art).setOrigin(0.5, 1).setScale(boss ? 0.9 : 0.72).setFlipX(foe);
+      if (from !== x) this.tweens.add({ targets: img, x, duration: 500, ease: "Back.out" });
+      this.tweens.add({ targets: img, scaleY: img.scaleY * 1.04, duration: 1200 + Math.random() * 400, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      const hp = bar(this, x - 50, GROUND - img.displayHeight - 18, 100, 14, unit.hp / unit.maxHp);
+      this.units.set(unit.uid, { uid: unit.uid, img, hp, homeX: x });
+    }
+
+    removeUnit(u) {
+      u.img.destroy();
+      u.hp.destroy();
+    }
+
+    syncHp(u) {
+      const snap = this.battle.snapshot();
+      const live = [...snap.allies, ...snap.enemies].find((x) => x.uid === u.uid);
+      if (live) u.hp.set(live.hp / live.maxHp);
+    }
+
+    update(_t, delta) {
+      if (!this.battle || this.battle.done) return;
+      for (const e of this.battle.step((delta / 1000) * this.registry.get("speed"))) this.play(e);
+    }
+
+    play(e) {
+      const src = this.units.get(e.source);
+      const dst = this.units.get(e.target);
+      const above = (u) => u.img.y - u.img.displayHeight;
+      switch (e.type) {
+        case "attack": {
+          if (!src || !dst) break;
+          const dir = Math.sign(dst.homeX - src.homeX);
+          this.tweens.add({ targets: src.img, x: src.homeX + dir * 60, duration: 110, yoyo: true, ease: "Quad.out" });
+          break;
+        }
+        case "damage": {
+          if (!dst) break;
+          dst.img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+          this.time.delayedCall(80, () => dst.img.active && dst.img.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
+          const dir = src ? Math.sign(dst.homeX - src.homeX) : 1;
+          this.tweens.add({ targets: dst.img, x: dst.homeX + dir * 14, duration: 70, yoyo: true });
+          floatingNumber(this, dst.img.x, above(dst), e.crit ? `${e.amount}!` : `${e.amount}`, e.crit ? "#ffd84a" : "#ffffff", e.crit ? 38 : 28);
+          sfx(this, e.crit ? "crit" : "hit", e.crit ? 0.8 : 0.5);
+          if (e.crit) this.cameras.main.shake(100, 0.004);
+          this.syncHp(dst);
+          break;
+        }
+        case "heal":
+          if (dst) {
+            floatingNumber(this, dst.img.x, above(dst), `+${e.amount}`, "#7dff9a");
+            sfx(this, "heal", 0.5);
+            this.syncHp(dst);
+          }
+          break;
+        case "shield":
+          if (dst) floatingNumber(this, dst.img.x, above(dst), "Shield", "#8fd3ff", 24);
+          break;
+        case "buff":
+          if (dst) floatingNumber(this, dst.img.x, above(dst), `ATK +${Math.round(e.pct * 100)}%`, "#ffb35c", 22);
+          break;
+        case "skill": {
+          if (!src) break;
+          sfx(this, "skill", 0.6);
+          const icon = this.add.image(src.img.x, above(src) - 50, idx.skills.get(e.skill).icon).setDisplaySize(56, 56);
+          this.tweens.add({ targets: icon, y: icon.y - 30, alpha: 0, duration: 700, onComplete: () => icon.destroy() });
+          this.tweens.add({ targets: src.img, scale: src.img.scale * 1.08, duration: 120, yoyo: true });
+          break;
+        }
+        case "death":
+          if (dst) {
+            this.sparks?.explode(20, dst.img.x, dst.img.y - 40);
+            sfx(this, "death", 0.6);
+            dst.hp.destroy();
+            this.tweens.add({ targets: dst.img, alpha: 0, scale: 0.3, duration: 400 });
+          }
+          break;
+        case "wave":
+          if (e.wave > 1) {
+            for (const [uid, u] of this.units) {
+              if (!uid.startsWith("e")) continue;
+              this.removeUnit(u);
+              this.units.delete(uid);
+            }
+            this.battle.snapshot().enemies.forEach((u, i) => this.spawn(u, ENEMY_X[i], true, ENEMY_X[i] + 320));
+          }
+          break;
+        case "end":
+          this.finish(e.won);
+          break;
+        default:
+          break;
+      }
+    }
+
+    finish(won) {
+      const s = save(this);
+      const stage = idx.stageById.get(this.stageId);
+      const out = core.applyResult(idx, s, { stageId: this.stageId, won, seconds: this.battle.seconds }, Date.now() & 0xfffff);
+      persist(this.registry);
+      const gains = Object.entries(stage.reward ?? {}).map(([c, n]) => `+${n} ${c}`).join(", ");
+      const msg = won ? `Victory! ${gains}${out.drops.length ? `, ${out.drops.length} drop(s)` : ""}` : "Defeat - level up your heroes";
+      if (won) sfx(this, "coin");
+      const banner = text(this, 640, 300, msg, 44, { color: won ? "#ffe27a" : "#ff8a8a" }).setScrollFactor(0).setScale(0.6);
+      this.tweens.add({ targets: banner, scale: 1, duration: 300, ease: "Back.out" });
+      this.time.delayedCall(1600, () => {
+        banner.destroy();
+        const next = battleSceneFor(save(this).stage);
+        if (next !== this.scene.key) this.scene.start(next);
+        else this.startBattle();
+      });
+    }
+  };
+}

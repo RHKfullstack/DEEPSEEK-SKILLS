@@ -119,7 +119,9 @@ const counts = {
   senior: seniorSkills.length,
   core: coreFiles.length,
 };
-const total = counts.folder + counts.core; // senior-* folders are part of `folder`
+// senior-* and the three core skills are folders under skills/, so they are already part of `folder`;
+// adding counts.core again counted sandbox-mode, plannable and organizer twice.
+const total = counts.folder;
 
 const readmes = ["README.md", "INSTALL.md"].filter((f) => existsSync(join(ROOT, f)));
 for (const f of readmes) {
@@ -147,7 +149,7 @@ for (const id of [...cited].sort()) {
 }
 
 // ---- report -----------------------------------------------------------------
-const summary = `checked ${counts.folder} folder + ${counts.senior} senior + ${counts.core} core = ${total} skills; ${cited.size} distinct citations`;
+const summary = `checked ${total} skills (${counts.senior} senior and ${counts.core} core among them); ${cited.size} distinct citations`;
 if (errors.length) {
   console.error(`FAIL - ${errors.length} error(s)\n${errors.map((e) => `  ${e}`).join("\n")}\n${summary}`);
   process.exit(1);

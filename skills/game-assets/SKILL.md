@@ -96,6 +96,7 @@ and every custom label.
 | `purchased` | not required | required | `licenseHolder` required |
 | `commissioned` | not required | required | `licenseHolder` required |
 | `in-house` | not required | not required | `sourceUrl` is exactly `in-house`; `author` is the team |
+| `generated` | not required | required | `licenseHolder` is the image provider; `sourceUrl` is the provider's terms page |
 
 - **A public repository is not a licence.** Visibility grants nothing; the right to use comes from
   a LICENSE file naming a copyright holder. A repo with no LICENSE, a single import commit with a
@@ -115,6 +116,10 @@ and every custom label.
   string exists.
 - **Purchased / commissioned** keeps the instrument in the repository, named in `licenseFile`, with
   the grantor in `licenseHolder`. An invoice in an inbox is not a repo artifact.
+- **Generated** (made with `generate_image` by `game-art-pipeline`) keeps a copy of the image
+  provider's terms in the repository as `licenseFile`, names the provider in `licenseHolder`, and
+  records the terms page as `sourceUrl`. Whether those terms allow this distribution is the owner's
+  call, written down like any other review; the prompt and model live in `content/game-content.json`.
 - **CC-BY-SA / GPL - do not adapt without a review.** `legalReview.reference` is a file in the repo
   that says what the share-alike obligation means for this distribution model. Unmodified
   distribution keeps the licence and attribution with the asset. If the review does not exist, the
@@ -299,7 +304,9 @@ Stop and report; do not guess, do not import, do not "temporarily" widen a field
 
 ## Not this skill
 
-- How a sprite is drawn, packed into an atlas at runtime, or animated: `game-client-2d`.
+- Making the art itself - characters, enemies, world layers - from an art bible: `game-art-pipeline`.
+- How a sprite is drawn, packed into an atlas at runtime, or animated: `game-client-2d`, and in a
+  browser game `game-engine-web`.
 - Model import scale, LOD, lighting, draw calls: `game-client-3d`.
 - Transitions, video and GIF output: `motion-and-video`.
 - Layout, RTL implementation, UI craft: `game-client-2d` and `ui-design`.
@@ -309,7 +316,8 @@ Stop and report; do not guess, do not import, do not "temporarily" widen a field
 
 ## Sources - live 2026-12-10 (HTTP 200, checked with `Invoke-WebRequest -Method Head`)
 
-- [Kenney assets](https://kenney.nl/assets) - CC0 packs, the safe default for placeholders.
+- [Kenney assets](https://kenney.nl/assets) - CC0 packs; each file is recorded like any other asset. A
+  pack never stands in for art the game's inventory says to generate (`game-art-pipeline`).
 - [OpenGameArt](https://opengameart.org/) - mixed licences; each asset states its own.
 - [Creative Commons licenses](https://creativecommons.org/licenses/) - what CC0, CC-BY and
   CC-BY-SA require.

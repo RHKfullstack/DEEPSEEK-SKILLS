@@ -211,6 +211,21 @@ branch merges red is a dashboard.
 **EVIDENCE:** the saved payload with the context listed, and a pull request whose red check blocks the
 merge button.
 
+## Browser games
+
+A Phaser or other web build follows the same gate:
+
+- **The packaged build is the `npx vite build` output (`dist/`), served as static files.** The Vite dev
+  server is the editor here, and a capture from it is refused like any editor capture (`S07`).
+- **During development, `game-engine-web`'s runtime gate prints frame-time p50 and p95 for each
+  scene.** Those come from headless Chrome on a software renderer, so they run slower than a player's
+  machine and are never a pass or a fail. Read them only as a smoke signal: a scene that is far
+  slower than its neighbours deserves a look.
+- **Before a release, capture on the target hardware**, in a normal Chrome window with GPU
+  acceleration, playing the fixed benchmark scene (for an idle RPG, a boss fight at speed x1). Record
+  per-frame `requestAnimationFrame` deltas to the CSV that sections 2 and 3 require; the thresholds,
+  the percentile method and the refusals are unchanged.
+
 ## What this gate guarantees, and what it does not
 
 | Claim | Enforced by | Not enforced |
@@ -298,6 +313,7 @@ A game is done when those five hold. The `done / ship` evidence block itself is
 | frame-time threshold, percentile method, capture contract, memory/build-size/load ceiling rule, golden record, regression, CI barrier | **this skill** |
 | 3D draw calls, triangles, texture memory, LOD, lighting, physics tick, collision matrix | `game-client-3d` |
 | 2D feel, input buffering, camera, tilemaps, pixel-perfect | `game-client-2d` |
+| a browser game's runtime gate: art on screen, motion, controls, sound, smoke frame numbers | `game-engine-web` |
 | asset licence, import settings, atlas, audio buses, fonts | `game-assets` |
 | mechanics, balance, progression | `game-design` |
 | the done / ship evidence block | `project-quality-chain` |

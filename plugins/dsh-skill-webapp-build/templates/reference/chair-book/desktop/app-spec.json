@@ -1,0 +1,229 @@
+{
+  "app": "Chair Book",
+  "purpose": "A barbershop owner books clients in for services, sees the day's chairs at a glance and keeps a client list.",
+  "ownerAsk": "I need an app for my barbershop: a client list, bookings with client, service, date and time, a view of today's bookings, mark them done or cancelled, filter and search them, and export them to CSV for my accountant.",
+  "data": "local",
+  "source": ["src", "index.html"],
+  "entities": [
+    { "name": "Client", "fields": ["name", "phone"], "actions": ["create", "list", "delete"] },
+    { "name": "Booking", "fields": ["client", "service", "date", "time", "status", "notes"], "actions": ["create", "list", "view", "edit", "complete", "cancel", "delete"] }
+  ],
+  "features": [
+    { "id": "today", "name": "Today's bookings in time order" },
+    { "id": "filter-status", "name": "Filter bookings by status" },
+    { "id": "search-client", "name": "Search bookings by client" },
+    { "id": "export-csv", "name": "Export bookings as CSV" },
+    { "id": "client-guard", "name": "A client with bookings cannot be deleted" }
+  ],
+  "screens": [
+    { "path": "/", "name": "Today" },
+    { "path": "/bookings", "name": "Bookings" },
+    { "path": "/bookings/new", "name": "New booking" },
+    { "path": "/bookings/:id", "name": "Booking detail" },
+    { "path": "/clients", "name": "Clients" }
+  ],
+  "flows": [
+    {
+      "id": "add-client",
+      "covers": ["Client.create", "Client.list"],
+      "steps": [
+        { "goto": "/clients" },
+        { "fill": { "Name": "Ramon Dizon", "Phone": "0917 482 1934" } },
+        { "click": "Add client" },
+        { "expectText": ["Ramon Dizon", "0917 482 1934"] },
+        { "reload": true },
+        { "expectText": "Ramon Dizon" }
+      ]
+    },
+    {
+      "id": "delete-client",
+      "covers": ["Client.delete"],
+      "steps": [
+        { "goto": "/clients" },
+        { "fill": { "Name": "Lito Cruz" } },
+        { "click": "Add client" },
+        { "click": { "name": "Delete", "within": "Lito Cruz" } },
+        { "click": "Delete client" },
+        { "expectNoText": "Lito Cruz" },
+        { "reload": true },
+        { "expectNoText": "Lito Cruz" }
+      ]
+    },
+    {
+      "id": "book-a-client",
+      "covers": ["Booking.create", "Booking.view", "Booking.list"],
+      "steps": [
+        { "goto": "/clients" },
+        { "fill": { "Name": "Ramon Dizon" } },
+        { "click": "Add client" },
+        { "expectText": "Ramon Dizon" },
+        { "goto": "/bookings" },
+        { "click": "New booking" },
+        { "select": { "Client": "Ramon Dizon", "Service": "Beard trim" } },
+        { "fill": { "Date": "2026-12-18", "Time": "14:30", "Notes": "Prefers a short fade" } },
+        { "click": "Save booking" },
+        { "expectText": "Booking saved" },
+        { "expectUrl": "/bookings/" },
+        { "reload": true },
+        { "expectText": ["Ramon Dizon · Beard trim", "14:30", "Prefers a short fade"] },
+        { "goto": "/bookings" },
+        { "expectText": ["Ramon Dizon", "Beard trim"] }
+      ]
+    },
+    {
+      "id": "edit-booking",
+      "covers": ["Booking.edit"],
+      "steps": [
+        { "goto": "/clients" },
+        { "fill": { "Name": "Ramon Dizon" } },
+        { "click": "Add client" },
+        { "expectText": "Ramon Dizon" },
+        { "goto": "/bookings/new" },
+        { "select": { "Client": "Ramon Dizon", "Service": "Beard trim" } },
+        { "click": "Save booking" },
+        { "expectUrl": "/bookings/" },
+        { "click": "Edit" },
+        { "select": { "Service": "Hot towel shave" } },
+        { "fill": { "Time": "16:15" } },
+        { "click": "Save changes" },
+        { "expectText": "Changes saved" },
+        { "reload": true },
+        { "expectText": ["Ramon Dizon · Hot towel shave", "16:15"] }
+      ]
+    },
+    {
+      "id": "complete-booking",
+      "covers": ["Booking.complete"],
+      "steps": [
+        { "goto": "/clients" },
+        { "fill": { "Name": "Ramon Dizon" } },
+        { "click": "Add client" },
+        { "expectText": "Ramon Dizon" },
+        { "goto": "/bookings/new" },
+        { "select": { "Client": "Ramon Dizon" } },
+        { "click": "Save booking" },
+        { "click": "Mark done" },
+        { "expectText": "Marked as done" },
+        { "reload": true },
+        { "expectText": "Status Done" }
+      ]
+    },
+    {
+      "id": "cancel-booking",
+      "covers": ["Booking.cancel"],
+      "steps": [
+        { "goto": "/clients" },
+        { "fill": { "Name": "Ramon Dizon" } },
+        { "click": "Add client" },
+        { "expectText": "Ramon Dizon" },
+        { "goto": "/bookings/new" },
+        { "select": { "Client": "Ramon Dizon" } },
+        { "click": "Save booking" },
+        { "click": "Cancel booking" },
+        { "expectText": "Booking cancelled" },
+        { "reload": true },
+        { "expectText": "Status Cancelled" }
+      ]
+    },
+    {
+      "id": "delete-booking",
+      "covers": ["Booking.delete"],
+      "steps": [
+        { "goto": "/clients" },
+        { "fill": { "Name": "Ramon Dizon" } },
+        { "click": "Add client" },
+        { "expectText": "Ramon Dizon" },
+        { "goto": "/bookings/new" },
+        { "select": { "Client": "Ramon Dizon", "Service": "Kids haircut" } },
+        { "click": "Save booking" },
+        { "click": "Delete" },
+        { "click": "Delete booking" },
+        { "expectText": ["Booking deleted", "No bookings yet"] },
+        { "reload": true },
+        { "expectNoText": "Kids haircut" }
+      ]
+    },
+    {
+      "id": "today",
+      "covers": ["feature:today"],
+      "steps": [
+        { "goto": "/clients" },
+        { "fill": { "Name": "Ramon Dizon" } },
+        { "click": "Add client" },
+        { "expectText": "Ramon Dizon" },
+        { "goto": "/bookings/new" },
+        { "select": { "Client": "Ramon Dizon", "Service": "Haircut and beard" } },
+        { "fill": { "Time": "10:45" } },
+        { "click": "Save booking" },
+        { "expectUrl": "/bookings/" },
+        { "click": "Today" },
+        { "expectText": ["1 still to come today", "Ramon Dizon", "Haircut and beard", "10:45"] }
+      ]
+    },
+    {
+      "id": "filter-and-search",
+      "covers": ["feature:filter-status", "feature:search-client"],
+      "steps": [
+        { "goto": "/clients" },
+        { "fill": { "Name": "Ramon Dizon" } },
+        { "click": "Add client" },
+        { "fill": { "Name": "Lito Cruz" } },
+        { "click": "Add client" },
+        { "expectText": ["Ramon Dizon", "Lito Cruz"] },
+        { "goto": "/bookings/new" },
+        { "select": { "Client": "Ramon Dizon", "Service": "Beard trim" } },
+        { "click": "Save booking" },
+        { "click": "Mark done" },
+        { "expectText": "Marked as done" },
+        { "goto": "/bookings/new" },
+        { "select": { "Client": "Lito Cruz", "Service": "Kids haircut" } },
+        { "click": "Save booking" },
+        { "expectUrl": "/bookings/" },
+        { "goto": "/bookings" },
+        { "select": { "Status": "Done" } },
+        { "expectText": "Beard trim" },
+        { "expectNoText": "Kids haircut" },
+        { "select": { "Status": "All" } },
+        { "fill": { "Search by client": "lito" } },
+        { "expectText": "Kids haircut" },
+        { "expectNoText": "Beard trim" }
+      ]
+    },
+    {
+      "id": "export-csv",
+      "covers": ["feature:export-csv"],
+      "steps": [
+        { "goto": "/clients" },
+        { "fill": { "Name": "Ramon Dizon" } },
+        { "click": "Add client" },
+        { "expectText": "Ramon Dizon" },
+        { "goto": "/bookings/new" },
+        { "select": { "Client": "Ramon Dizon" } },
+        { "click": "Save booking" },
+        { "expectUrl": "/bookings/" },
+        { "goto": "/bookings" },
+        { "click": "Export CSV" },
+        { "expectText": "Saved 1 booking" },
+        { "expectFile": { "name": "bookings-*.csv", "contains": ["Date,Time,Client,Service,Status,Notes", "Ramon Dizon"] } }
+      ]
+    },
+    {
+      "id": "client-guard",
+      "covers": ["feature:client-guard"],
+      "steps": [
+        { "goto": "/clients" },
+        { "fill": { "Name": "Ramon Dizon" } },
+        { "click": "Add client" },
+        { "expectText": "Ramon Dizon" },
+        { "goto": "/bookings/new" },
+        { "select": { "Client": "Ramon Dizon" } },
+        { "click": "Save booking" },
+        { "expectUrl": "/bookings/" },
+        { "goto": "/clients" },
+        { "click": { "name": "Delete", "within": "Ramon Dizon" } },
+        { "click": "Delete client" },
+        { "expectText": "Ramon Dizon has 1 booking. Delete those bookings first." }
+      ]
+    }
+  ]
+}

@@ -194,6 +194,7 @@ placeholders are instructions to invent, and the gate treats them as such.
 | `senior-quality-gate` | making a gate exist and making it fail | the command it installs |
 | `senior-work-audit`, `senior-code-review` | the audit method and its findings | the verdict and the `checked:` list |
 | `senior-release-gate` | the go/no-go and the rollback plan | the `release` row |
+| `webapp-build` | a web app's spec and `check-app.mjs`, which runs the production build in a browser | its `CHECK-APP ... -> PASS` line as the project gate for a web app (`CHECK-APP mode=desktop` on the packaged app for a desktop app) |
 
 Duplicating any of them here is the defect this table exists to prevent: the order and the evidence are
 this skill's ground, and nothing else is.

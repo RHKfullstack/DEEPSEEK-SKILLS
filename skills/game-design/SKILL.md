@@ -26,10 +26,16 @@ of them.
 | `game-backend` | accounts, persistence, inventory and currency ledgers, sharding | this skill says the server owns currency; the ledger and storage are theirs |
 | `game-quality-gate` | frame-time percentiles, memory ceiling, the measurement method | this skill sets session length; the frame budget is theirs |
 | `game-assets` | licence record, credits, the asset pipeline | mechanics are studied and reimplemented; the licence record is theirs |
+| `game-art-pipeline` | the art bible, every character, enemy, boss, NPC, prop and world layer, the content inventory | this pack names the systems and content counts; the pictures and scenes are theirs |
+| `game-engine-web` | a browser game on Phaser 4: scenes, world motion, battle beats, the runtime gate | this pack decides what the slice proves; the build that proves it is theirs |
+| `game-genre-idle-rpg` | idle and auto-battler RPG systems: a tested core, the game data, the save, screens, an economy simulation | this pack names the loop and the content counts; the core, the numbers it runs and the simulation that tunes them are theirs |
 | `casino-game-math` | RTP, paytable certification, volatility simulation | a casino title's numbers go there; this pack never carries RTP |
 
 Load this skill first when the ask is "build a game". It decides what the game is before a scene
-exists. When two skills could fire, this table decides.
+exists. When two skills could fire, this table decides. A game the player will see also loads
+`game-art-pipeline` (the art and the scenes) and, for a browser game, `game-engine-web` (the build)
+in the same turn: a design pack with no art is a validated document, and a build with no art is the
+placeholder game.
 
 ## What ships
 

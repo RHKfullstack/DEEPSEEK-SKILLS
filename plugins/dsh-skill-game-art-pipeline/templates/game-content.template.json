@@ -1,0 +1,44 @@
+{
+  "schemaVersion": "1.0",
+  "game": "REPLACE: the game's own title",
+  "artBible": {
+    "stylePrefix": "REPLACE: one sentence every prompt starts with - medium, rendering, proportions, line weight, lighting and mood, e.g. the look of a hand-painted 2D mobile RPG with soft cel shading",
+    "palette": ["REPLACE", "REPLACE", "REPLACE", "REPLACE", "REPLACE"],
+    "proportions": "REPLACE: e.g. chibi, head 40% of total height, 2.5 heads tall, short limbs",
+    "outline": "REPLACE: e.g. clean dark-brown 3 px outline on every silhouette",
+    "lighting": "REPLACE: e.g. warm key light from upper left, soft rim light",
+    "negative": "REPLACE: e.g. text, letters, watermark, signature, frame, border, extra limbs, blurry",
+    "keyColor": "#ff00ff"
+  },
+  "generator": {
+    "tool": "generate_image",
+    "provider": "REPLACE: evomap (PNG out) or bitdeer (JPEG out)",
+    "model": "REPLACE: the model id the tool reports"
+  },
+  "assets": [
+    {
+      "id": "REPLACE",
+      "kind": "character",
+      "description": "REPLACE: who it is, outfit, colours, weapon, expression - at least 40 characters",
+      "source": "generated",
+      "model": "REPLACE",
+      "prompt": "REPLACE: paste the output of check-art.mjs --prompt <id>",
+      "raw": "art/raw/REPLACE.png",
+      "file": "public/assets/characters/REPLACE.png"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "REPLACE",
+      "kind": "battle",
+      "description": "REPLACE: what the player sees, and what moves - at least 40 characters",
+      "layers": ["REPLACE_sky", "REPLACE_far", "REPLACE_ground"],
+      "actors": ["REPLACE_hero", "REPLACE_enemy"],
+      "ambient": [
+        { "id": "REPLACE", "kind": "parallax", "targets": ["REPLACE_far"], "note": "REPLACE: what moves and how" }
+      ],
+      "minAnimated": 3
+    }
+  ],
+  "codeWaivers": []
+}

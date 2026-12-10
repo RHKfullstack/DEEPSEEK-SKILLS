@@ -122,6 +122,9 @@ Judging an artifact someone else made is in scope: put the proof renders they su
 
 ### Desktop app - Electron, Tauri, native window
 
+Building and packaging the app is `desktop-build` (the Electron shell, native dialogs, the `--exe` gate);
+these rules are the look.
+
 - **Window controls are the OS's job.** macOS traffic lights sit left, Windows caption buttons right;
   pad for both or use the native titlebar. Never redraw OS controls that do not behave like the OS.
 - **Drag regions**: `-webkit-app-region: drag` on the bar, `no-drag` on every button, input and menu

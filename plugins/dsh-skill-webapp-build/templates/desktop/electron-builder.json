@@ -1,0 +1,20 @@
+{
+  "appId": "REPLACE",
+  "productName": "REPLACE",
+  "directories": { "output": "release", "buildResources": "build" },
+  "files": ["dist/**/*", "electron/**/*", "package.json"],
+  "asar": true,
+  "electronFuses": {
+    "runAsNode": false,
+    "enableCookieEncryption": true,
+    "enableNodeOptionsEnvironmentVariable": false,
+    "enableNodeCliInspectArguments": false,
+    "enableEmbeddedAsarIntegrityValidation": true,
+    "onlyLoadAppFromAsar": true,
+    "grantFileProtocolExtraPrivileges": false
+  },
+  "win": { "target": ["nsis"], "icon": "build/icon.png" },
+  "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "deleteAppDataOnUninstall": false },
+  "mac": { "target": ["dmg"], "icon": "build/icon.png", "category": "public.app-category.productivity" },
+  "linux": { "target": ["AppImage"], "icon": "build/icon.png", "category": "Office" }
+}

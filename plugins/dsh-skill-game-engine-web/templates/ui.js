@@ -177,6 +177,44 @@ function keyboardNav(scene) {
   });
 }
 
+/** CSS px per game unit on each axis, or null before the canvas has a layout to measure. */
+function cssScale(scene) {
+  const rect = scene.game.canvas.getBoundingClientRect();
+  const scale = scene.game.scale;
+  if (!(rect.width > 0) || !(rect.height > 0) || !(scale.width > 0) || !(scale.height > 0)) return null;
+  return { sx: rect.width / scale.width, sy: rect.height / scale.height };
+}
+
+/**
+ * A control's game-unit box as page CSS pixels. The two sizes are different: Phaser's scale.width is
+ * the game size in game units (ScaleManager#width returns gameSize.width, the config size), while the
+ * canvas rectangle is the CSS display size, so the ratio between them is CSS px per game unit. A
+ * 30-unit button on a 640x360 game shown in a 1280x720 canvas therefore measures 60 CSS px, not 30.
+ * Measured per call, so a resized window reports the size the player is touching right now.
+ */
+export function hudRect(scene, node, w, h) {
+  const rect = scene.game.canvas.getBoundingClientRect();
+  const { sx, sy } = cssScale(scene) || { sx: 1, sy: 1 };
+  const cam = scene.cameras.main;
+  const bounds = node.getBounds();
+  const px = (bounds.centerX - cam.scrollX * (node.scrollFactorX ?? 1) - cam.width / 2) * cam.zoom + cam.width / 2 + cam.x;
+  const py = (bounds.centerY - cam.scrollY * (node.scrollFactorY ?? 1) - cam.height / 2) * cam.zoom + cam.height / 2 + cam.y;
+  return { x: rect.left + px * sx, y: rect.top + py * sy, w: w * cam.zoom * sx, h: h * cam.zoom * sy };
+}
+
+/**
+ * A declared control size as the CSS px a thumb actually hits, together with the unit it measured.
+ * Before layout there is no rectangle, so the declared game units are the only measurement there is
+ * and the caller says so rather than passing them off as CSS px.
+ */
+function targetSize(scene, w, h) {
+  const placement = cssScale(scene);
+  if (!placement) return { w: Number(w), h: Number(h), unit: "game px", sx: 1, sy: 1 };
+  return { w: Number(w) * placement.sx, h: Number(h) * placement.sy, unit: "CSS px", sx: placement.sx, sy: placement.sy };
+}
+
+const roundPx = (value) => Math.round(value * 10) / 10;
+
 /**
  * A nine-slice button with all five states. default, hover, pressed and focus are pointer or keyboard
  * driven; disabled dims the frame with the ink token and never fires the handler. The row it records
@@ -184,8 +222,13 @@ function keyboardNav(scene) {
  */
 export function button(scene, x, y, label, onClick, { w = 220, h = 64, icon = null, size = "button", disabled = false } = {}) {
   if (typeof onClick !== "function") throw new Error(`button "${label}" has no handler`);
-  if (!(Number(w) >= MIN_TARGET_PX) || !(Number(h) >= MIN_TARGET_PX)) {
-    throw new Error(`button "${label}" is ${w}x${h}; every interactive target is at least ${MIN_TARGET_PX} CSS px on both axes`);
+  // The floor is 44 CSS px, and game units stop being CSS px once the canvas is scaled: a 44-unit
+  // control on a 0.5x canvas is 22 CSS px. So the size is measured the way hudRect() measures it,
+  // and the message names the unit it really measured when the two differ.
+  const sized = targetSize(scene, w, h);
+  if (!(sized.w >= MIN_TARGET_PX) || !(sized.h >= MIN_TARGET_PX)) {
+    const game = sized.unit === "CSS px" && (sized.sx !== 1 || sized.sy !== 1) ? ` (${w}x${h} game units)` : "";
+    throw new Error(`button "${label}" is ${roundPx(sized.w)}x${roundPx(sized.h)} ${sized.unit}${game}; every interactive target is at least ${MIN_TARGET_PX} ${sized.unit} on both axes`);
   }
   const ring = scene.add.nineslice(0, 0, UI.panel, undefined, w + FOCUS_RING_PX * 2, h + FOCUS_RING_PX * 2, UI.slice, UI.slice, UI.slice, UI.slice);
   ring.setTint(inkTint).setVisible(false);
@@ -201,19 +244,7 @@ export function button(scene, x, y, label, onClick, { w = 220, h = 64, icon = nu
   bg.setData("label", label);
   const to = (scale, duration) => scene.tweens.add({ targets: c, scale, duration });
   const entry = { label: String(label), x: 0, y: 0, w, h, states: BUTTON_STATES.slice() };
-  const place = () => {
-    const cam = scene.cameras.main;
-    const canvas = scene.game.canvas.getBoundingClientRect();
-    const sx = canvas.width / scene.game.scale.width;
-    const sy = canvas.height / scene.game.scale.height;
-    const bounds = c.getBounds();
-    const px = (bounds.centerX - cam.scrollX * c.scrollFactorX - cam.width / 2) * cam.zoom + cam.width / 2 + cam.x;
-    const py = (bounds.centerY - cam.scrollY * c.scrollFactorY - cam.height / 2) * cam.zoom + cam.height / 2 + cam.y;
-    entry.x = canvas.left + px * sx;
-    entry.y = canvas.top + py * sy;
-    entry.w = w * cam.zoom * sx;
-    entry.h = h * cam.zoom * sy;
-  };
+  const place = () => Object.assign(entry, hudRect(scene, c, w, h));
   Object.defineProperty(entry, "node", { value: c });
   Object.defineProperty(entry, "place", { value: place });
   hudRegistry(scene).push(entry);

@@ -2,9 +2,22 @@
 // one complete and one per refusal class. Synthetic gradients stand in for art; they exercise the
 // gate only and never ship in a game.
 
-import { mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { encodePng } from "../lib/png.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const KIT_FILE = join(HERE, "kit.js");
+const UI_TEMPLATE = join(HERE, "..", "..", "templates", "ui.js");
+// The six Phaser members templates/ui.js touches; the pack itself has no Phaser dependency.
+const PHASER_STUB = `// Stub Phaser surface for the UI kit fixture: templates/ui.js uses only these members.
+export default {
+  Display: { Color: { HexStringToColor: (value) => ({ color: parseInt(String(value).replace("#", ""), 16) }) } },
+  Input: { Keyboard: { KeyCodes: { TAB: 9, ENTER: 13, SPACE: 32, SHIFT: 16 } } },
+  Math: { Clamp: (value, min, max) => Math.min(max, Math.max(min, value)) },
+};
+`;
 
 function seeded(seed) {
   let s = seed >>> 0;
@@ -34,16 +47,23 @@ const ASSETS = [
   { id: "slime", kind: "enemy", w: 110, h: 96, a: [80, 180, 100], b: [30, 90, 60], cut: true },
 ];
 
-// mode flags read by the page: shapes, still, broken, error
+// mode flags read by the page: shapes, still, broken, error, hanggoto, slowgoto, kit, kitfail, scale
 const GAME_JS = `// Fixture page: a canvas scene that reports honestly through window.__game.
 const MODE = new URL(import.meta.url).searchParams.get("m") || document.body.dataset.mode;
 const cfg = await (await fetch("./scene.json")).json();
-const cv = document.createElement("canvas"); cv.width = 1280; cv.height = 720; document.body.appendChild(cv);
+const VIEW = { w: 1280, h: 720 };
+// A scaled fixture is the honest shape of a Phaser.Scale.FIT game: the backing store is the game size
+// in game units, the element is displayed at VIEW in CSS px, and the browser upscales or downscales it.
+const GAME = { w: (cfg.scale && cfg.scale.width) || VIEW.w, h: (cfg.scale && cfg.scale.height) || VIEW.h };
+const cv = document.createElement("canvas");
+cv.width = GAME.w; cv.height = GAME.h;
+cv.style.width = VIEW.w + "px"; cv.style.height = VIEW.h + "px"; cv.style.display = "block";
+document.body.appendChild(cv);
 const ctx = cv.getContext("2d");
 const img = {}; const failed = new Set();
 await Promise.all(cfg.assets.map((a) => new Promise((ok) => { const i = new Image(); i.onload = () => { img[a.id] = i; ok(); }; i.onerror = () => { failed.add(a.id); ok(); }; i.src = a.src; })));
 const objs = cfg.objects.map((o) => ({ ...o, dx: 0, dy: 0, s: 1 }));
-const HUD = cfg.hud || [];
+const HUD = (cfg.hud || []).slice();
 const pointer = { x: -1, y: -1 };
 cv.addEventListener("pointermove", (e) => { pointer.x = e.offsetX; pointer.y = e.offsetY; });
 let frame = { textures: new Set(), images: 0, shapes: 0 };
@@ -51,6 +71,10 @@ const last = new Map();
 const ui = { clicks: 0 };
 const BTN = { x: 1180, y: 60, w: 160, h: 60 };
 if (MODE !== "deadbutton") cv.addEventListener("pointerup", (e) => { if (Math.abs(e.offsetX - BTN.x) < BTN.w / 2 && Math.abs(e.offsetY - BTN.y) < BTN.h / 2) ui.clicks++; });
+// The kit cases mount the pack's real templates/ui.js: kit.js is copied in byte for byte, and the
+// scaled cases measure their control with that module's own hudRect() conversion.
+let KIT = null;
+if (cfg.kit) { const kit = await import("./kit.js"); KIT = kit.mount(cfg.kit, cv); if (KIT.row) HUD.push(KIT.row); }
 let t0 = performance.now();
 function over(c) {
   const x = c.x - c.w / 2, y = c.y - c.h / 2;
@@ -59,7 +83,8 @@ function over(c) {
 function draw(now) {
   const t = (now - t0) / 1000;
   frame = { textures: new Set(), images: 0, shapes: 0 };
-  ctx.fillStyle = "#120c18"; ctx.fillRect(0, 0, 1280, 720);
+  ctx.setTransform(cv.width / VIEW.w, 0, 0, cv.height / VIEW.h, 0, 0);
+  ctx.fillStyle = "#120c18"; ctx.fillRect(0, 0, VIEW.w, VIEW.h);
   for (const o of objs) {
     if (MODE !== "still") { o.dx = o.layer ? Math.sin(t * 0.5) * 20 * o.depth : 0; o.dy = Math.sin(t * 3 + o.x) * 6; o.s = 1 + Math.sin(t * 2 + o.y) * 0.03; }
     const w = o.w * o.s, h = o.h * o.s, x = o.x + o.dx - w / 2, y = o.y + o.dy - h / 2;
@@ -69,8 +94,10 @@ function draw(now) {
   }
   if (MODE !== "nobuttons" && img.hero) { ctx.drawImage(img.hero, BTN.x - BTN.w / 2, BTN.y - BTN.h / 2, BTN.w, BTN.h); frame.textures.add("hero"); frame.images++; }
   // The HUD is UI, not world art: it never enters the image and shape counters. Each control's face
-  // is opaque so its hover crop can be compared against its own default crop.
+  // is opaque so its hover crop can be compared against its own default crop. A row that carries a
+  // place() is measured again every frame, exactly as probe.js hud() does.
   for (const c of HUD) {
+    if (c.place) c.place();
     const x = c.x - c.w / 2, y = c.y - c.h / 2;
     ctx.fillStyle = "#2a2233"; ctx.fillRect(x, y, c.w, c.h);
     if (img.hero) ctx.drawImage(img.hero, x, y, c.w, c.h);
@@ -83,10 +110,15 @@ if (MODE === "error") console.error("fixture: asset manager crashed");
 if (MODE !== "nocontract") {
   window.__game = {
     scenes: () => [cfg.scene],
-    goto: async (k) => k,
+    goto: (k) => {
+      if (MODE === "hanggoto") return new Promise(() => {});
+      if (MODE === "throwgoto") return new Promise((ok, bad) => bad(new Error("scene '" + cfg.scene + "' is not in the scene manager")));
+      if (MODE === "slowgoto") return new Promise((ok) => setTimeout(() => ok(k), 1200));
+      return Promise.resolve(k);
+    },
     buttons: () => (MODE === "nobuttons" ? [] : [{ scene: cfg.scene, label: "Speed", x: BTN.x, y: BTN.y }]),
-    hud: () => HUD.map((c) => ({ label: c.label, x: c.x, y: c.y, w: c.w, h: c.h, states: c.states })),
-    state: () => ({ clicks: ui.clicks }),
+    hud: () => HUD.filter((c) => !(c.node && c.node.disabled)).map((c) => { if (c.place) c.place(); return { label: c.label, x: c.x, y: c.y, w: c.w, h: c.h, states: c.states }; }),
+    state: () => (KIT ? { clicks: ui.clicks, kit: KIT.state } : { clicks: ui.clicks }),
     probe: () => {
       let animated = 0;
       for (const o of objs) { const sig = [o.dx, o.dy, o.s].map((v) => v.toFixed(2)).join("|"); if (last.has(o) && last.get(o) !== sig) animated++; last.set(o, sig); }
@@ -142,6 +174,26 @@ const NINTH_FLAT_HUD = [
   { label: "C8", x: 480, y: 480, w: 64, h: 64, states: HUD_STATES },
   { label: "C9", x: 760, y: 480, w: 64, h: 64, states: HUD_STATES, flat: true },
 ];
+// The scaled pairs. Both declare the control in game units and let the kit measure it in CSS px: 30
+// units is 60 CSS px at 2x, so button() must accept it, and 44 units is 22 CSS px at 0.5x, so
+// button() must refuse it even though 44 game units passes a game-unit floor. The 0.5x page also
+// reports a 30-unit row (15 CSS px) so R13 proves the gate measures the same CSS size the kit does.
+const SCALED_AT = { x: 320, y: 600, units: 30 };
+const SCALED_FLOOR_UNITS = 44;
+const SCALED_2X = { width: 640, height: 360 };
+const SCALED_HALF = { width: 2560, height: 1440 };
+
+function scaledSpec(scale, extra) {
+  return {
+    gameW: scale.width,
+    gameH: scale.height,
+    units: SCALED_AT.units,
+    cx: Math.round((SCALED_AT.x * scale.width) / 1280),
+    cy: Math.round((SCALED_AT.y * scale.height) / 720),
+    label: "Go",
+    ...extra,
+  };
+}
 
 export const CASES = [
   { name: "pass", mode: "ok", expectExit: 0, expectCodes: [] },
@@ -163,6 +215,19 @@ export const CASES = [
   { name: "fail-numeric-colour", mode: "ok", src: LOOK_NUMERIC_SRC, expectExit: 1, expectCodes: ["R15"] },
   { name: "fail-css-fn-colour", mode: "ok", src: LOOK_RGB_SRC, expectExit: 1, expectCodes: ["R15"] },
   { name: "fail-ninth-hud-flat", mode: "ok", hud: NINTH_FLAT_HUD, expectExit: 1, expectCodes: ["R14"] },
+  // 2x: a 30-unit control is 60 CSS px, so button() must build it and R13 must stay silent.
+  { name: "pass-scaled-2x", mode: "ok", hud: [], scale: SCALED_2X, kit: scaledSpec(SCALED_2X, { kind: "scaled-button" }), expectExit: 0, expectCodes: [] },
+  // 0.5x: a 44-unit control is 22 CSS px and must be refused; a 30-unit row is 15 CSS px, so R13 fires.
+  { name: "fail-scaled-half", mode: "ok", hud: [], scale: SCALED_HALF, kit: scaledSpec(SCALED_HALF, { kind: "scaled", gw: SCALED_AT.units, gh: SCALED_AT.units, floorUnits: SCALED_FLOOR_UNITS }), expectExit: 1, expectCodes: ["R13"] },
+  // The real templates/ui.js, mounted on the stub scene: five states, the 44 px throw, the disabled path.
+  { name: "pass-kit", mode: "ok", hud: [], kit: { kind: "kit", gameW: 1280, gameH: 720, x: 320, y: 600, w: 220, h: 64, label: "Go" }, expectExit: 0, expectCodes: [] },
+  // The same page with one expectation inverted, so a failed fact is proven to reach the gate as R01.
+  { name: "fail-kit-assertion", mode: "ok", hud: [], kit: { kind: "kitfail", gameW: 1280, gameH: 720, x: 320, y: 600, w: 220, h: 64, label: "Go", invertStateCount: true }, expectExit: 1, expectCodes: ["R01"] },
+  // goto: 1200 ms answers inside a 800 ms budget only on the retry; a goto that never answers must still be R03.
+  { name: "pass-goto-retry", mode: "slowgoto", hud: [], args: ["--goto-timeout", "800"], expectExit: 0, expectCodes: [] },
+  { name: "fail-goto-timeout", mode: "hanggoto", hud: [], args: ["--goto-timeout", "800"], expectExit: 1, expectCodes: ["R03"] },
+  // A goto that throws is a real failure: it is not retried, so it costs one budget and still says R03.
+  { name: "fail-goto-throw", mode: "throwgoto", hud: [], args: ["--goto-timeout", "800"], expectExit: 1, expectCodes: ["R03"] },
 ];
 
 export function buildCase(root, kase) {
@@ -177,10 +242,16 @@ export function buildCase(root, kase) {
     { key: "slime", x: 880, y: 580, w: 220, h: 192 },
   ];
   const assets = ASSETS.map((a) => ({ id: a.id, src: kase.mode === "broken" && a.id === "slime" ? "assets/slime_missing.png" : `assets/${a.id}.png` }));
-  write(join(dir, "dist", "scene.json"), JSON.stringify({ scene: "ArenaBattle", assets, objects, hud: kase.hud ?? PLAY_HUD }));
+  write(join(dir, "dist", "scene.json"), JSON.stringify({ scene: "ArenaBattle", assets, objects, hud: kase.hud ?? PLAY_HUD, scale: kase.scale ?? null, kit: kase.kit ?? null }));
   for (const [name, body] of Object.entries(kase.src || {})) write(join(dir, "src", ...name.split("/")), body);
+  if (kase.kit) {
+    write(join(dir, "dist", "phaser.js"), PHASER_STUB);
+    write(join(dir, "dist", "ui.js"), readFileSync(UI_TEMPLATE));
+    write(join(dir, "dist", "kit.js"), readFileSync(KIT_FILE));
+  }
   write(join(dir, "dist", "game.js"), GAME_JS);
-  write(join(dir, "dist", "index.html"), `<!doctype html><html><head><meta charset="utf-8"><title>fixture</title><style>body{margin:0;background:#000}</style></head><body data-mode="${kase.mode}"><script type="module" src="./game.js"></script></body></html>`);
+  const importMap = kase.kit ? '<script type="importmap">{"imports":{"phaser":"./phaser.js"}}</script>' : "";
+  write(join(dir, "dist", "index.html"), `<!doctype html><html><head><meta charset="utf-8"><title>fixture</title><style>body{margin:0;background:#000}canvas{display:block}</style>${importMap}</head><body data-mode="${kase.mode}"><script type="module" src="./game.js"></script></body></html>`);
   const doc = {
     schemaVersion: "1.0",
     game: "Runtime Gate Fixture",

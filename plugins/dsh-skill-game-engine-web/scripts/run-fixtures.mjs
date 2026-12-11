@@ -24,7 +24,7 @@ const root = keep || mkdtempSync(join(tmpdir(), "runtime-gate-"));
 let mismatches = 0;
 for (const kase of CASES) {
   const dir = buildCase(root, kase);
-  const run = spawnSync(process.execPath, [gate, "--root", dir, "--dist", "dist", "--gap", "500", "--settle", "800", "--json", ...browser], { encoding: "utf8", timeout: CASE_TIMEOUT_MS });
+  const run = spawnSync(process.execPath, [gate, "--root", dir, "--dist", "dist", "--gap", "500", "--settle", "800", "--json", ...(kase.args || []), ...browser], { encoding: "utf8", timeout: CASE_TIMEOUT_MS });
   let codes;
   try {
     codes = [...new Set(JSON.parse(run.stdout).findings.map((f) => f.code))].sort();

@@ -6,7 +6,7 @@
 // Usage:
 //   node check-runtime.mjs --root <project> (--dist <dir> | --url <http://127.0.0.1:...>)
 //                          [--content content/game-content.json] [--out <dir>] [--browser <exe>]
-//                          [--settle 1500] [--gap 700] [--json]
+//                          [--settle 1500] [--gap 700] [--goto-timeout 15000] [--json]
 // Exit: 0 pass, 1 findings, 2 usage error or no browser.
 
 import { readFileSync, existsSync, mkdirSync, writeFileSync, statSync, readdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -20,7 +20,11 @@ import { decodePng, encodePng, imageStats, changedFraction } from "./lib/png.mjs
 const VIEW_W = 1280;
 const VIEW_H = 720;
 const CONTRACT_TIMEOUT_MS = 20000;
+// A goto on a busy software renderer can miss the first answer window without anything being wrong
+// with the scene, so the first budget gets exactly one retry at double it. A goto that throws is a
+// real failure and is never retried; both end in R03, with a message that says which one happened.
 const GOTO_TIMEOUT_MS = 15000;
+const GOTO_ATTEMPTS = 2;
 const MAX_SHAPE_SHARE = 0.2;
 const MIN_SCREEN_COLOURS = 256;
 const MAX_SCREEN_DOMINANT = 0.45;
@@ -82,16 +86,18 @@ const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/jav
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function parseArgs(argv) {
-  const a = { root: null, dist: null, url: null, content: "content/game-content.json", out: null, browser: null, settle: 1500, gap: 700, json: false };
+  const a = { root: null, dist: null, url: null, content: "content/game-content.json", out: null, browser: null, settle: 1500, gap: 700, json: false, gotoTimeout: 0 };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--json") a.json = true;
     else if (["--root", "--dist", "--url", "--content", "--out", "--browser"].includes(k)) a[k.slice(2)] = argv[++i];
     else if (k === "--settle" || k === "--gap") a[k.slice(2)] = Number(argv[++i]);
+    else if (k === "--goto-timeout") a.gotoTimeout = Number(argv[++i]);
     else return { error: `unknown argument ${k}` };
   }
   if (!a.root) return { error: "--root <project> is required" };
   if (!a.dist === !a.url) return { error: "give exactly one of --dist <dir> or --url <url>" };
+  if (a.gotoTimeout && !(Number.isFinite(a.gotoTimeout) && a.gotoTimeout > 0)) return { error: "--goto-timeout <ms> must be a positive number" };
   return a;
 }
 
@@ -186,9 +192,35 @@ async function evaluate(cdp, expression, timeoutMs = GOTO_TIMEOUT_MS) {
     cdp.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }),
     sleep(timeoutMs).then(() => ({ timeout: true })),
   ]);
-  if (res.timeout) throw new Error(`timed out after ${timeoutMs} ms: ${expression}`);
+  if (res.timeout) {
+    // Tagged so a caller can tell "the page never answered" (a busy renderer) from "the page threw"
+    // (a scene that really is broken), which is what decides whether a retry is honest.
+    const err = new Error(`timed out after ${timeoutMs} ms: ${expression}`);
+    err.timedOut = true;
+    throw err;
+  }
   if (res.exceptionDetails) throw new Error(res.exceptionDetails.exception?.description || res.exceptionDetails.text);
   return res.result.value;
+}
+
+/**
+ * goto() with one bounded retry at double the budget. A busy renderer answers on the second attempt
+ * and the retry is recorded as evidence; a goto that throws is a real failure and is returned at
+ * once, because retrying it would only delay the finding. Returns null on success, the reason on
+ * failure - and the caller still fails R03 either way.
+ */
+async function gotoScene(cdp, key, budgetMs, report) {
+  for (let attempt = 1; attempt <= GOTO_ATTEMPTS; attempt++) {
+    const timeoutMs = budgetMs * attempt;
+    try {
+      await evaluate(cdp, `window.__game.goto(${JSON.stringify(key)})`, timeoutMs);
+      if (attempt > 1) report.retries.push({ scene: key, attempts: attempt, firstBudgetMs: budgetMs, answeredWithinMs: timeoutMs, note: `the first goto timed out at ${budgetMs} ms; the retry answered within ${timeoutMs} ms` });
+      return null;
+    } catch (e) {
+      if (e.timedOut !== true) return `the page threw: ${e.message}`;
+    }
+  }
+  return `the page did not answer within ${budgetMs} ms (attempt 1), then ${budgetMs * 2} ms (attempt 2) - a busy or blocked renderer, not a missing scene`;
 }
 
 async function click(cdp, x, y) {
@@ -198,16 +230,15 @@ async function click(cdp, x, y) {
 }
 
 /** Clicks every control in every inventory scene; a click that changes nothing is a dead button. */
-async function checkButtons(cdp, doc, declared, report, fail) {
+async function checkButtons(cdp, doc, declared, report, fail, gotoBudget) {
   const worldIds = new Set((doc.scenes || []).map((s) => s.id));
   const ownButtons = async (id) => (await evaluate(cdp, "window.__game.buttons()")).filter((b) => b.scene === id || !worldIds.has(b.scene));
   for (const sc of doc.scenes || []) {
     if (!declared.includes(sc.id)) continue;
     const entry = report.scenes.find((s) => s.id === sc.id);
-    try {
-      await evaluate(cdp, `window.__game.goto(${JSON.stringify(sc.id)})`);
-    } catch (e) {
-      fail("R03", `scenes[${sc.id}]`, `goto failed while checking controls: ${e.message}`);
+    const enterFailure = await gotoScene(cdp, sc.id, gotoBudget, report);
+    if (enterFailure) {
+      fail("R03", `scenes[${sc.id}]`, `goto failed while checking controls: ${enterFailure}`);
       continue;
     }
     await sleep(CLICK_SETTLE_MS);
@@ -217,10 +248,9 @@ async function checkButtons(cdp, doc, declared, report, fail) {
     const dead = [];
     for (let i = 0; i < Math.min(first.length, MAX_BUTTONS); i++) {
       if (i > 0) {
-        try {
-          await evaluate(cdp, `window.__game.goto(${JSON.stringify(sc.id)})`);
-        } catch (e) {
-          fail("R03", `scenes[${sc.id}]`, `goto failed after clicking "${first[i - 1].label}": ${e.message}`);
+        const againFailure = await gotoScene(cdp, sc.id, gotoBudget, report);
+        if (againFailure) {
+          fail("R03", `scenes[${sc.id}]`, `goto failed after clicking "${first[i - 1].label}": ${againFailure}`);
           break;
         }
         await sleep(CLICK_SETTLE_MS);
@@ -377,7 +407,9 @@ async function checkHud(cdp, sc, state, entry, out, fail) {
     fail("R14", where, "hud() did not return an array - probe.js maps scene.__hud to plain objects");
     return;
   }
-  const hud = { controls: controls.length, tapFail: 0, stateFail: 0, hovered: 0, unjudged: [] };
+  // boxes is evidence, not a rule: it records the CSS size R13 judged, so a scaled canvas can be
+  // checked against the size the code claims instead of against the finding's absence.
+  const hud = { controls: controls.length, tapFail: 0, stateFail: 0, hovered: 0, unjudged: [], boxes: [] };
   entry.hud = hud;
   let crops = 0;
   for (const c of controls) {
@@ -395,6 +427,7 @@ async function checkHud(cdp, sc, state, entry, out, fail) {
       hud.tapFail++;
       fail("R13", where, `control "${label}" is ${Math.round(w)}x${Math.round(h)} px - every control is at least ${MIN_TAP_PX} CSS px on both axes so a thumb can hit it`);
     }
+    hud.boxes.push({ label, x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
     const states = Array.isArray(c.states) ? c.states.map((v) => String(v).trim().toLowerCase()) : [];
     const missing = HUD_STATES.filter((v) => !states.includes(v));
     if (missing.length) {
@@ -477,7 +510,8 @@ export async function checkRuntime(opts) {
     }
     if (m.method === "Network.loadingFailed" && !m.params.canceled) pageErrors.push(`load failed: ${m.params.errorText}`);
   });
-  const report = { url, browser: exe, look, scenes: [] };
+  const report = { url, browser: exe, look, scenes: [], retries: [] };
+  const gotoBudget = opts.gotoTimeout || GOTO_TIMEOUT_MS;
   try {
     await cdp.send("Runtime.enable");
     await cdp.send("Network.enable");
@@ -511,10 +545,9 @@ export async function checkRuntime(opts) {
           fail("R03", `scenes[${sc.id}]`, `the engine has no scene "${sc.id}" (it has ${declared.join(", ")}) - scene keys must equal inventory ids`);
           continue;
         }
-        try {
-          await evaluate(cdp, `window.__game.goto(${JSON.stringify(sc.id)})`);
-        } catch (e) {
-          fail("R03", `scenes[${sc.id}]`, `goto failed: ${e.message}`);
+        const gotoFailure = await gotoScene(cdp, sc.id, gotoBudget, report);
+        if (gotoFailure) {
+          fail("R03", `scenes[${sc.id}]`, `goto failed: ${gotoFailure}`);
           continue;
         }
         await sleep(opts.settle);
@@ -568,7 +601,7 @@ export async function checkRuntime(opts) {
         }
         await checkHud(cdp, sc, hudState, entry, out, fail);
       }
-      await checkButtons(cdp, doc, declared, report, fail);
+      await checkButtons(cdp, doc, declared, report, fail, gotoBudget);
     }
   } finally {
     cdp.close();
@@ -604,10 +637,12 @@ async function main() {
       if (s.hud) console.log(`HUD ${s.id}: controls=${s.hud.controls} under-44=${s.hud.tapFail} incomplete=${s.hud.stateFail} hover-checked=${s.hud.hovered} unjudged=${s.hud.unjudged.length}`);
     }
     if (res.report.look && res.report.look.dir) console.log(`SOURCE ${res.report.look.dir}: files=${res.report.look.files} literal-look=${res.report.look.findings}`);
+    // A retry that rescued a slow page is printed, not hidden: a recovered flake is still a fact.
+    for (const r of res.report.retries) console.log(`GOTO-RETRY ${r.scene}: ${r.note}`);
     for (const f of res.findings) console.log(`FAIL ${f.code} ${f.where}: ${f.msg}`);
     // A control the gate skipped is visible on the summary line, so a busy renderer can never hide one.
     const hudUnjudged = res.report.scenes.reduce((n, s) => n + (s.hud ? s.hud.unjudged.length : 0), 0);
-    console.log(`CHECK-RUNTIME scenes=${res.report.scenes.length} findings=${res.findings.length} hud-unjudged=${hudUnjudged} shots=${res.out} -> ${res.findings.length ? "FAIL" : "PASS"}`);
+    console.log(`CHECK-RUNTIME scenes=${res.report.scenes.length} findings=${res.findings.length} hud-unjudged=${hudUnjudged} goto-retries=${res.report.retries.length} shots=${res.out} -> ${res.findings.length ? "FAIL" : "PASS"}`);
   }
   process.exit(res.findings.length ? 1 : 0);
 }

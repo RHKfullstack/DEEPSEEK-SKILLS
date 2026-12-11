@@ -30,6 +30,7 @@ export class Heroes extends Phaser.Scene {
         const cost = core.heroLevelCost(idx, s, id);
         info.setText(`${hero.role}  Lv ${s.heroes[id].level}  Power ${core.unitPower(stats)}`);
         levelUp.setCaption(cost ? `Level up - ${cost.amount} gold` : "Max level");
+        levelUp.setDisabled(!cost);
       };
       refresh();
     });

@@ -1,14 +1,29 @@
 // Owns the UI kit: panels, buttons, bars, slots and toasts, all drawn from inventory art. Every text
 // style comes from the game's art bible, so the HUD uses that game's font, ink, paper and type scale.
-// A button without a handler throws, and a missing art-bible token throws instead of falling back to a
-// built-in look.
+// A button without a handler throws, a target under 44 CSS px throws, and a missing art-bible token
+// throws instead of falling back to a built-in look.
+//
+// Every button implements the same five states - default, hover, pressed, focus and disabled - and
+// records its rectangle in scene.__hud so the runtime gate can measure it (probe.js hud()).
 import Phaser from "phaser";
 
 export const UI = { panel: "ui_panel", button: "ui_button", barFrame: "ui_bar_frame", barFill: "ui_bar_fill", slice: 24 };
+/** The states every control implements, in the order the runtime gate lists them. */
+export const BUTTON_STATES = ["default", "hover", "pressed", "focus", "disabled"];
+/** Every interactive target is at least this many CSS px on both axes. */
+export const MIN_TARGET_PX = 44;
 const ROLES = ["caption", "body", "button", "toast", "title", "display"];
 const HEX = /^#[0-9a-f]{6}$/i;
+const FOCUS_RING_PX = 6; // how far the focus ring stands outside the control
+const FOCUS_SCALE = 1.03; // the focused control grows a little, on top of the ring
+const HOVER_SCALE = 1.05;
+const PRESS_SCALE = 0.94;
+const TWEEN_MS = { hover: 90, press: 60 };
+const DISABLED_ALPHA = 0.45; // a disabled control sits in the 40-50% band
+const KEY_GUARD_MS = 120; // one key press, one effect
 let clickSound = null;
 let hud = null;
+let inkTint = 0xffffff;
 
 function fail(message) {
   throw new Error(`ui: ${message}`);
@@ -54,6 +69,7 @@ export function setArtBible(artBible) {
     paper: colour(artBible, "paper"),
     scale: Object.freeze(scale),
   });
+  inkTint = Phaser.Display.Color.HexStringToColor(hud.ink).color;
   return hud;
 }
 
@@ -92,29 +108,162 @@ export function panel(scene, x, y, w, h, key = UI.panel) {
   return scene.add.nineslice(x, y, key, undefined, w, h, UI.slice, UI.slice, UI.slice, UI.slice);
 }
 
-export function button(scene, x, y, label, onClick, { w = 220, h = 64, icon = null, size = "button" } = {}) {
+/**
+ * The per-scene HUD registry, reset when the scene shuts down so a restart cannot pile up stale rows.
+ * probe.js hud() reads it; one row is { label, x, y, w, h, states } in page CSS pixels.
+ */
+function hudRegistry(scene) {
+  if (!Array.isArray(scene.__hud)) {
+    scene.__hud = [];
+    scene.events.once("shutdown", () => {
+      scene.__hud = [];
+      scene.__hudKeys = false;
+    });
+  }
+  return scene.__hud;
+}
+
+/** TAB and Shift+TAB move focus, ENTER or SPACE activates it: focus is the keyboard ring, not the pointer. */
+function keyboardNav(scene) {
+  if (scene.__hudKeys || !scene.input || !scene.input.keyboard) return;
+  const keys = scene.input.keyboard;
+  scene.__hudKeys = true;
+  const captured = [
+    keys.addKey(Phaser.Input.Keyboard.KeyCodes.TAB, true, false),
+    keys.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER, false, false),
+    keys.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE, false, false),
+  ];
+  const shift = keys.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT, false, false);
+  const live = () => (scene.__hud || []).map((row) => row.node).filter((node) => node && !node.disabled);
+  const step = (delta) => {
+    const list = live();
+    if (!list.length) return;
+    const at = list.findIndex((node) => node.focused);
+    const next = at === -1 ? 0 : (at + delta + list.length) % list.length;
+    list.forEach((node, i) => node.setFocus(i === next));
+  };
+  const activateFocused = () => {
+    const node = live().find((x) => x.focused);
+    if (node) node.activate();
+  };
+  // One press, one effect: a held key repeats and the browser can deliver more than one event per press,
+  // so a repeat flag and a short guard window collapse them. Focus moves and activation are separate.
+  const guard = { tab: 0, enter: 0, space: 0 };
+  const ready = (slot, event) => {
+    if (event && event.repeat) return false;
+    const now = scene.game.loop.time;
+    if (now - guard[slot] < KEY_GUARD_MS) return false;
+    guard[slot] = now;
+    return true;
+  };
+  const onTab = (event) => {
+    if (ready("tab", event)) step(shift.isDown ? -1 : 1);
+  };
+  const onActivate = (slot) => (event) => {
+    if (ready(slot, event)) activateFocused();
+  };
+  const onEnter = onActivate("enter");
+  const onSpace = onActivate("space");
+  keys.addCapture([Phaser.Input.Keyboard.KeyCodes.TAB, Phaser.Input.Keyboard.KeyCodes.ENTER, Phaser.Input.Keyboard.KeyCodes.SPACE]);
+  keys.on("keydown-TAB", onTab);
+  keys.on("keydown-ENTER", onEnter);
+  keys.on("keydown-SPACE", onSpace);
+  scene.events.once("shutdown", () => {
+    keys.off("keydown-TAB", onTab);
+    keys.off("keydown-ENTER", onEnter);
+    keys.off("keydown-SPACE", onSpace);
+    keys.removeCapture([Phaser.Input.Keyboard.KeyCodes.TAB, Phaser.Input.Keyboard.KeyCodes.ENTER, Phaser.Input.Keyboard.KeyCodes.SPACE]);
+    for (const key of [...captured, shift]) keys.removeKey(key);
+  });
+}
+
+/**
+ * A nine-slice button with all five states. default, hover, pressed and focus are pointer or keyboard
+ * driven; disabled dims the frame with the ink token and never fires the handler. The row it records
+ * in scene.__hud carries the states it really implements, so the runtime gate measures the real thing.
+ */
+export function button(scene, x, y, label, onClick, { w = 220, h = 64, icon = null, size = "button", disabled = false } = {}) {
   if (typeof onClick !== "function") throw new Error(`button "${label}" has no handler`);
+  if (!(Number(w) >= MIN_TARGET_PX) || !(Number(h) >= MIN_TARGET_PX)) {
+    throw new Error(`button "${label}" is ${w}x${h}; every interactive target is at least ${MIN_TARGET_PX} CSS px on both axes`);
+  }
+  const ring = scene.add.nineslice(0, 0, UI.panel, undefined, w + FOCUS_RING_PX * 2, h + FOCUS_RING_PX * 2, UI.slice, UI.slice, UI.slice, UI.slice);
+  ring.setTint(inkTint).setVisible(false);
   const bg = scene.add.nineslice(0, 0, UI.button, undefined, w, h, UI.slice, UI.slice, UI.slice, UI.slice);
-  const parts = [bg];
+  const parts = [ring, bg];
   if (icon) parts.push(scene.add.image(-w / 2 + h / 2 + 4, 0, icon).setDisplaySize(h - 18, h - 18));
   const caption = text(scene, icon ? h / 4 : 0, 0, label, size);
   parts.push(caption);
   const c = scene.add.container(x, y, parts);
+  c.disabled = false;
+  c.focused = false;
   bg.setInteractive({ useHandCursor: true });
   bg.setData("label", label);
   const to = (scale, duration) => scene.tweens.add({ targets: c, scale, duration });
-  bg.on("pointerover", () => to(1.05, 90));
-  bg.on("pointerout", () => to(1, 90));
-  bg.on("pointerdown", () => to(0.94, 60));
-  bg.on("pointerup", () => {
-    to(1.05, 60);
+  const entry = { label: String(label), x: 0, y: 0, w, h, states: BUTTON_STATES.slice() };
+  const place = () => {
+    const cam = scene.cameras.main;
+    const canvas = scene.game.canvas.getBoundingClientRect();
+    const sx = canvas.width / scene.game.scale.width;
+    const sy = canvas.height / scene.game.scale.height;
+    const bounds = c.getBounds();
+    const px = (bounds.centerX - cam.scrollX * c.scrollFactorX - cam.width / 2) * cam.zoom + cam.width / 2 + cam.x;
+    const py = (bounds.centerY - cam.scrollY * c.scrollFactorY - cam.height / 2) * cam.zoom + cam.height / 2 + cam.y;
+    entry.x = canvas.left + px * sx;
+    entry.y = canvas.top + py * sy;
+    entry.w = w * cam.zoom * sx;
+    entry.h = h * cam.zoom * sy;
+  };
+  Object.defineProperty(entry, "node", { value: c });
+  Object.defineProperty(entry, "place", { value: place });
+  hudRegistry(scene).push(entry);
+  keyboardNav(scene);
+  place();
+
+  c.setFocus = (flag = true) => {
+    c.focused = !!flag && !c.disabled;
+    ring.setVisible(c.focused);
+    c.setScale(c.focused ? FOCUS_SCALE : 1);
+    return c;
+  };
+  c.setDisabled = (flag = true) => {
+    c.disabled = !!flag;
+    if (c.disabled) {
+      bg.disableInteractive();
+      c.setFocus(false);
+      c.setAlpha(DISABLED_ALPHA);
+      bg.setTint(inkTint);
+    } else {
+      bg.setInteractive({ useHandCursor: true });
+      c.setAlpha(1);
+      bg.clearTint();
+    }
+    return c;
+  };
+  c.activate = () => {
+    if (c.disabled) return;
+    to(HOVER_SCALE, TWEEN_MS.press);
     if (clickSound && scene.cache.audio.exists(clickSound)) scene.sound.play(clickSound, { volume: 0.6 });
     onClick();
-  });
+  };
   c.setCaption = (s) => {
     caption.setText(s);
     bg.setData("label", s);
+    entry.label = String(s);
   };
+  bg.on("pointerover", () => {
+    if (c.disabled) return;
+    c.setFocus(false); // the pointer never leaves a ring behind: focus belongs to the keyboard
+    to(HOVER_SCALE, TWEEN_MS.hover);
+  });
+  bg.on("pointerout", () => {
+    if (!c.disabled) to(1, TWEEN_MS.hover);
+  });
+  bg.on("pointerdown", () => {
+    if (!c.disabled) to(PRESS_SCALE, TWEEN_MS.press);
+  });
+  bg.on("pointerup", () => c.activate());
+  if (disabled) c.setDisabled(true);
   return c;
 }
 

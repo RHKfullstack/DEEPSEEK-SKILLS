@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Owns the runtime content gate: opens the built game in headless Chrome or Edge, visits every
-// inventory scene through window.__game, and proves the art is on screen and the world moves.
+// inventory scene through window.__game, and proves the art is on screen, the world moves, and the
+// HUD is a designed control surface: 44 px targets, declared states, tokens instead of literals.
 //
 // Usage:
 //   node check-runtime.mjs --root <project> (--dist <dir> | --url <http://127.0.0.1:...>)
@@ -8,13 +9,13 @@
 //                          [--settle 1500] [--gap 700] [--json]
 // Exit: 0 pass, 1 findings, 2 usage error or no browser.
 
-import { readFileSync, existsSync, mkdirSync, writeFileSync, statSync, mkdtempSync, rmSync } from "node:fs";
+import { readFileSync, existsSync, mkdirSync, writeFileSync, statSync, readdirSync, mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
-import { join, resolve, extname, normalize } from "node:path";
+import { join, resolve, extname, normalize, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { decodePng, imageStats, changedFraction } from "./lib/png.mjs";
+import { decodePng, encodePng, imageStats, changedFraction } from "./lib/png.mjs";
 
 const VIEW_W = 1280;
 const VIEW_H = 720;
@@ -27,6 +28,34 @@ const MIN_CHANGED = 0.003;
 const INTERNAL = new Set(["__DEFAULT", "__WHITE", "__NORMAL"]);
 const CONTRACT = ["scenes", "goto", "probe", "buttons", "state"];
 const MAX_BUTTONS = 24;
+// The HUD is a designed control surface: a 44 px floor, four mandatory states, and no literal look.
+const MIN_TAP_PX = 44;
+const HUD_STATES = ["default", "hover", "pressed", "focus"];
+// A bound on screenshot work, not a design rule: it sits above MAX_BUTTONS, so every HUD the gate
+// would otherwise accept is judged. A control skipped by the cap is a finding, never a pass.
+const MAX_HOVER_CROPS = 32;
+const STILL_SETTLE_MS = 140;
+const HOVER_SETTLE_MS = 300;
+const HOVER_TRIES = 5;
+const MIN_STABLE_SHARE = 0.05;
+const SHOT_TIMEOUT_MS = 8000;
+const LOOK_EXTENSIONS = new Set([".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".jsx", ".tsx", ".css", ".scss", ".sass", ".less"]);
+const LOOK_STYLES = new Set([".css", ".scss", ".sass", ".less"]);
+const LOOK_SKIP_DIRS = new Set(["node_modules", "dist", "build", ".git", "coverage"]);
+const LOOK_MAX_BYTES = 512 * 1024;
+const LOOK_MAX_PER_FILE = 3;
+const LOOK_MAX = 30;
+const LOOK_COMMENT = /^\s*(?:\/\/|\/\*|\*|<!--|#)/;
+const HEX_COLOUR = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/;
+// Phaser writes a colour as a number, and ui.js itself converts ink to that form, so 0xff0000 is the
+// idiom a game actually ships; rgb()/rgba() is the third spelling. A "#rrggbb" test alone missed both.
+const NUMERIC_COLOUR = /\b0[xX](?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6})\b/;
+const CSS_COLOUR_FN = /\brgba?\s*\([^)]{0,60}\)/i;
+const FONT_LITERAL = /\bfont-?family\s*[:=]\s*(['"`])([^'"`]{1,80})\1/i;
+const FONT_BARE_CSS = /\bfont-family\s*:\s*([A-Za-z][\w -]*(?:,\s*[\w -]+)*)/i;
+// Only the exact file the template installs is the HUD module. Matching the basename exempted
+// src/scenes/ui.js too, so a second ui.js could carry every literal the gate looks for.
+const UI_MODULE_PATH = "src/ui.js";
 // Frame times are reported, never judged: headless Chrome on a software renderer is not the player's
 // machine. The release numbers come from game-quality-gate on real hardware.
 const FRAME_SAMPLE_MS = 1000;
@@ -206,9 +235,212 @@ async function checkButtons(cdp, doc, declared, report, fail) {
   }
 }
 
-async function screenshot(cdp) {
-  const { data } = await cdp.send("Page.captureScreenshot", { format: "png" });
-  return Buffer.from(data, "base64");
+/** R15: the look comes from setArtBible() and hudTokens(); a literal colour or font in src is a default. */
+function scanLiteralLook(root, fail) {
+  const srcDir = resolve(root, "src");
+  const files = [];
+  const walk = (dir) => {
+    let items;
+    try {
+      items = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const it of items) {
+      if (it.isDirectory()) {
+        if (!LOOK_SKIP_DIRS.has(it.name)) walk(join(dir, it.name));
+        continue;
+      }
+      const file = join(dir, it.name);
+      const rel = relative(resolve(root), file).split("\\").join("/");
+      if (LOOK_EXTENSIONS.has(extname(it.name).toLowerCase()) && rel !== UI_MODULE_PATH) files.push(file);
+    }
+  };
+  if (existsSync(srcDir)) walk(srcDir);
+  files.sort();
+  const look = { dir: existsSync(srcDir) ? "src" : null, files: files.length, findings: 0 };
+  let total = 0;
+  for (const file of files) {
+    let text;
+    try {
+      if (statSync(file).size > LOOK_MAX_BYTES) continue;
+      text = readFileSync(file, "utf8");
+    } catch {
+      continue;
+    }
+    const shown = relative(resolve(root), file).split("\\").join("/");
+    const stylesheet = LOOK_STYLES.has(extname(file).toLowerCase());
+    let perFile = 0;
+    for (const [i, line] of text.split(/\r?\n/).entries()) {
+      if (perFile >= LOOK_MAX_PER_FILE || total >= LOOK_MAX) break;
+      if (LOOK_COMMENT.test(line)) continue;
+      const colour = line.match(HEX_COLOUR) || line.match(NUMERIC_COLOUR) || line.match(CSS_COLOUR_FN);
+      const font = line.match(FONT_LITERAL) || (stylesheet ? line.match(FONT_BARE_CSS) : null);
+      if (!colour && !font) continue;
+      perFile++;
+      total++;
+      if (colour) fail("R15", `${shown}:${i + 1}`, `"${colour[0]}" is a literal colour - take it from setArtBible() or hudTokens(), so retuning the palette is one file`);
+      else fail("R15", `${shown}:${i + 1}`, `"${String(font[2] ?? font[1]).trim()}" is a literal font family - take it from setArtBible() or hudTokens()`);
+    }
+  }
+  look.findings = total;
+  return look;
+}
+
+/** Crops a decoded screenshot to an absolute rectangle in CSS px; null when it misses the page. */
+function cropRegion(img, rect) {
+  const x0 = Math.max(0, Math.round(rect.x));
+  const y0 = Math.max(0, Math.round(rect.y));
+  const x1 = Math.min(img.width, Math.round(rect.x + rect.w));
+  const y1 = Math.min(img.height, Math.round(rect.y + rect.h));
+  const w = x1 - x0;
+  const h = y1 - y0;
+  if (w < 1 || h < 1) return null;
+  const data = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const from = ((y0 + y) * img.width + x0) * 4;
+    img.data.copy(data, y * w * 4, from, from + w * 4);
+  }
+  return { width: w, height: h, data };
+}
+
+function sameCrop(a, b) {
+  return a.width === b.width && a.height === b.height && a.data.equals(b.data);
+}
+
+/** Counts the pixels two default crops agree on, and how many of those the hovered crop changed. */
+function stableDiff(d1, d2, hover) {
+  if (d1.width !== d2.width || d1.height !== d2.height || d1.width !== hover.width || d1.height !== hover.height) return { pixels: 0, stable: 0, changed: 0 };
+  const pixels = d1.width * d1.height;
+  let stable = 0;
+  let changed = 0;
+  for (let i = 0; i < pixels * 4; i += 4) {
+    if (d1.data[i] !== d2.data[i] || d1.data[i + 1] !== d2.data[i + 1] || d1.data[i + 2] !== d2.data[i + 2] || d1.data[i + 3] !== d2.data[i + 3]) continue;
+    stable++;
+    if (d1.data[i] !== hover.data[i] || d1.data[i + 1] !== hover.data[i + 1] || d1.data[i + 2] !== hover.data[i + 2]) changed++;
+  }
+  return { pixels, stable, changed };
+}
+
+async function shotCrop(cdp, rect) {
+  const shot = await screenshot(cdp, SHOT_TIMEOUT_MS);
+  return shot ? cropRegion(decodePng(shot), rect) : null;
+}
+
+/** Hovers a control's point, gives a tween time to finish, and diffs the settled crop against the default. */
+async function hoverCropDiff(cdp, rect, point, away) {
+  if (rect.w < 8 || rect.h < 8) return { judged: false };
+  await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: Math.round(away.x), y: Math.round(away.y) });
+  await sleep(STILL_SETTLE_MS);
+  const before = await shotCrop(cdp, rect);
+  if (!before) return { judged: false };
+  await sleep(STILL_SETTLE_MS);
+  const still = await shotCrop(cdp, rect);
+  if (!still) return { judged: false };
+  await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: Math.round(point.x), y: Math.round(point.y) });
+  let after = null;
+  let prev = null;
+  for (let i = 0; i < HOVER_TRIES; i++) {
+    await sleep(HOVER_SETTLE_MS);
+    after = await shotCrop(cdp, rect);
+    if (!after) return { judged: false };
+    if (prev && sameCrop(prev, after)) break;
+    prev = after;
+  }
+  return { judged: true, whole: sameCrop(before, after), ...stableDiff(before, still, after), before, after };
+}
+
+function saveCrops(out, id, i, v) {
+  const name = `${id}-hud${i}`;
+  writeFileSync(join(out, `${name}-default.png`), encodePng(v.before.width, v.before.height, v.before.data));
+  writeFileSync(join(out, `${name}-hover.png`), encodePng(v.after.width, v.after.height, v.after.data));
+}
+
+/** R13/R14: every control is at least 44 px, declares its states, and looks different when hovered. */
+async function checkHud(cdp, sc, state, entry, out, fail) {
+  const where = `scenes[${sc.id}]`;
+  let controls;
+  try {
+    if (!(await evaluate(cdp, "typeof window.__game.hud === 'function'"))) {
+      if (!state.missing) {
+        state.missing = true;
+        fail("R14", "window.__game", "no hud() - copy templates/probe.js from game-engine-web and record every control in scene.__hud");
+      }
+      return;
+    }
+    controls = await evaluate(cdp, "window.__game.hud()");
+  } catch (e) {
+    fail("R14", where, `hud() failed: ${e.message}`);
+    return;
+  }
+  if (!Array.isArray(controls)) {
+    fail("R14", where, "hud() did not return an array - probe.js maps scene.__hud to plain objects");
+    return;
+  }
+  const hud = { controls: controls.length, tapFail: 0, stateFail: 0, hovered: 0, unjudged: [] };
+  entry.hud = hud;
+  let crops = 0;
+  for (const c of controls) {
+    const label = String(c.label ?? "(unlabelled)");
+    const x = Number(c.x);
+    const y = Number(c.y);
+    const w = Number(c.w);
+    const h = Number(c.h);
+    if (![x, y, w, h].every((v) => Number.isFinite(v)) || w <= 0 || h <= 0) {
+      hud.tapFail++;
+      fail("R13", where, `control "${label}" has no measured box (x=${c.x} y=${c.y} w=${c.w} h=${c.h}) - probe.hud() reports CSS px`);
+      continue;
+    }
+    if (w < MIN_TAP_PX || h < MIN_TAP_PX) {
+      hud.tapFail++;
+      fail("R13", where, `control "${label}" is ${Math.round(w)}x${Math.round(h)} px - every control is at least ${MIN_TAP_PX} CSS px on both axes so a thumb can hit it`);
+    }
+    const states = Array.isArray(c.states) ? c.states.map((v) => String(v).trim().toLowerCase()) : [];
+    const missing = HUD_STATES.filter((v) => !states.includes(v));
+    if (missing.length) {
+      hud.stateFail++;
+      fail("R14", where, `control "${label}" declares ${states.length ? states.join("/") : "no states"} - it must declare ${HUD_STATES.join(", ")} so a disabled or focused control is designed`);
+    }
+    if (!states.includes("hover")) continue;
+    if (crops >= MAX_HOVER_CROPS) {
+      hud.unjudged.push(label);
+      fail("R14", where, `control "${label}" was not judged: ${MAX_HOVER_CROPS} hover crops is the gate's bound, and a control the gate could not judge is not a pass - split the HUD so every control is judged`);
+      continue;
+    }
+    crops++;
+    const away = { x: x > VIEW_W / 2 ? 12 : VIEW_W - 12, y: y > VIEW_H / 2 ? 12 : VIEW_H - 12 };
+    const verdict = await hoverCropDiff(cdp, { x: x - w / 2, y: y - h / 2, w, h }, { x, y }, away);
+    if (!verdict.judged) {
+      hud.unjudged.push(label);
+      continue;
+    }
+    if (verdict.whole) {
+      saveCrops(out, sc.id, crops, verdict);
+      fail("R14", where, `control "${label}" hover crop is byte-identical to its default crop - probe.hud() reports the control centre, as buttons() does, and hovering must change the button`);
+      continue;
+    }
+    if (verdict.stable < Math.max(16, Math.round(verdict.pixels * MIN_STABLE_SHARE))) {
+      hud.unjudged.push(label);
+      continue;
+    }
+    if (verdict.changed === 0) {
+      saveCrops(out, sc.id, crops, verdict);
+      fail("R14", where, `control "${label}" changes only where the world is already animating - hovering must change the control itself`);
+      continue;
+    }
+    hud.hovered++;
+  }
+}
+
+/** A screenshot, or null when the renderer is too busy to answer in time (the caller calls it unjudged). */
+async function screenshot(cdp, timeoutMs = 0) {
+  const shot = cdp.send("Page.captureScreenshot", { format: "png" });
+  if (!timeoutMs) {
+    const { data } = await shot;
+    return Buffer.from(data, "base64");
+  }
+  const res = await Promise.race([shot, sleep(timeoutMs).then(() => null)]);
+  return res ? Buffer.from(res.data, "base64") : null;
 }
 
 export async function checkRuntime(opts) {
@@ -222,6 +454,7 @@ export async function checkRuntime(opts) {
 
   const exe = opts.browser || BROWSERS.find((b) => existsSync(b));
   if (!exe || !existsSync(exe)) return { usage: "no Chrome or Edge found; pass --browser <path>" };
+  const look = scanLiteralLook(root, fail);
 
   let server = null;
   let url = opts.url;
@@ -244,7 +477,7 @@ export async function checkRuntime(opts) {
     }
     if (m.method === "Network.loadingFailed" && !m.params.canceled) pageErrors.push(`load failed: ${m.params.errorText}`);
   });
-  const report = { url, browser: exe, scenes: [] };
+  const report = { url, browser: exe, look, scenes: [] };
   try {
     await cdp.send("Runtime.enable");
     await cdp.send("Network.enable");
@@ -270,6 +503,7 @@ export async function checkRuntime(opts) {
       report.engineScenes = declared;
       const sounds = (doc.assets || []).filter((a) => a.kind === "music" || a.kind === "sfx").map((a) => a.id);
       let soundsChecked = false;
+      const hudState = { missing: false };
       for (const sc of doc.scenes || []) {
         const entry = { id: sc.id };
         report.scenes.push(entry);
@@ -332,6 +566,7 @@ export async function checkRuntime(opts) {
             }
           }
         }
+        await checkHud(cdp, sc, hudState, entry, out, fail);
       }
       await checkButtons(cdp, doc, declared, report, fail);
     }
@@ -366,9 +601,13 @@ async function main() {
   else {
     for (const s of res.report.scenes) {
       if (s.probe) console.log(`SCENE ${s.id}: images=${s.probe.images} shapes=${s.probe.shapes} animated=${s.probe.animated} colours=${s.screen.colours} changed=${(s.screen.changed * 100).toFixed(2)}%${s.frames ? ` frame-p50=${s.frames.p50}ms p95=${s.frames.p95}ms` : ""}`);
+      if (s.hud) console.log(`HUD ${s.id}: controls=${s.hud.controls} under-44=${s.hud.tapFail} incomplete=${s.hud.stateFail} hover-checked=${s.hud.hovered} unjudged=${s.hud.unjudged.length}`);
     }
+    if (res.report.look && res.report.look.dir) console.log(`SOURCE ${res.report.look.dir}: files=${res.report.look.files} literal-look=${res.report.look.findings}`);
     for (const f of res.findings) console.log(`FAIL ${f.code} ${f.where}: ${f.msg}`);
-    console.log(`CHECK-RUNTIME scenes=${res.report.scenes.length} findings=${res.findings.length} shots=${res.out} -> ${res.findings.length ? "FAIL" : "PASS"}`);
+    // A control the gate skipped is visible on the summary line, so a busy renderer can never hide one.
+    const hudUnjudged = res.report.scenes.reduce((n, s) => n + (s.hud ? s.hud.unjudged.length : 0), 0);
+    console.log(`CHECK-RUNTIME scenes=${res.report.scenes.length} findings=${res.findings.length} hud-unjudged=${hudUnjudged} shots=${res.out} -> ${res.findings.length ? "FAIL" : "PASS"}`);
   }
   process.exit(res.findings.length ? 1 : 0);
 }

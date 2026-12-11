@@ -23,7 +23,7 @@ export class Bag extends Phaser.Scene {
       core.autoEquip(idx, s);
       persist(this.registry);
       toast(this, "Best gear equipped");
-    }, { w: 280 });
+    }, { w: 280, disabled: s.bag.length === 0 });
   }
 
   update(_t, delta) {

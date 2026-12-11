@@ -1,5 +1,5 @@
 // Owns the runtime contract the content gate reads: window.__game.scenes(), goto(key), probe(),
-// buttons() and state().
+// buttons(), hud() and state().
 import Phaser from "phaser";
 
 const INTERNAL_TEXTURES = new Set(["__DEFAULT", "__WHITE", "__NORMAL"]);
@@ -96,6 +96,18 @@ export function installProbe(game, { overlays = [], state } = {}) {
           const y = (b.centerY - cam.scrollY * top.scrollFactorY - cam.height / 2) * cam.zoom + cam.height / 2 + cam.y;
           const label = (o.getData && o.getData("label")) || o.name || o.type;
           out.push({ scene: s.scene.key, label: String(label), x: rect.left + x * sx, y: rect.top + y * sy });
+        }
+      }
+      return out;
+    },
+    /** Every HUD control with its rectangle in page CSS pixels and the states it implements. */
+    hud: () => {
+      const out = [];
+      for (const s of game.scene.getScenes(true)) {
+        for (const b of s.__hud || []) {
+          if (b.node && b.node.disabled) continue; // a disabled control is not a target
+          if (b.place) b.place(); // re-read the camera and the canvas, so a resize cannot go stale
+          out.push({ label: b.label, x: b.x, y: b.y, w: b.w, h: b.h, states: b.states });
         }
       }
       return out;

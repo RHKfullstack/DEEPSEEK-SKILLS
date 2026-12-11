@@ -29,7 +29,8 @@ Every `scripts/` path below resolves against the base directory the loader repor
 
 | Ground | Owner |
 |---|---|
-| project setup, scenes, world motion, battle choreography, HUD, the runtime gate | **this skill** |
+| project setup, scenes, world motion, battle choreography, the HUD drawn on the canvas, the runtime gate | **this skill** |
+| the HUD's craft rules: the state list, the 44 px floor, tokens, contrast and the rejection list | `ui-design` |
 | the art bible, every image, the inventory, the static gate | `game-art-pipeline` |
 | what the game is: loop, systems, balance numbers the battle uses | `game-design` |
 | idle and auto-battler RPG systems: core, data, save, screens, economy simulation | `game-genre-idle-rpg` |
@@ -51,7 +52,7 @@ content/game-content.json       written by game-art-pipeline
 public/assets/...               written by game-art-pipeline (key_sprite.py output)
 src/main.js                     game config and scene list - nothing else
 src/probe.js                    copied verbatim from <base>/templates/probe.js (the runtime contract)
-src/ui.js                       copied from <base>/templates/ui.js (HUD bound to the art bible tokens)
+src/ui.js                       copied from <base>/templates/ui.js (HUD bound to the tokens, five states)
 src/scenes/Preload.js           loads the inventory, then installs the probe
 src/scenes/<SceneId>.js         one class per inventory scene, key = inventory id
 src/scenes/Hud.js               optional overlay scene, passed to installProbe as an overlay
@@ -124,6 +125,7 @@ The contract `templates/probe.js` installs, and the runtime gate reads:
 | `goto(key)` | starts that scene, resolves on its `CREATE` event |
 | `probe()` | active scenes, texture keys on screen, image and shape counts, how many objects moved since the last call, and `audio`: loaded sound keys, the keys playing, whether the sound manager is locked |
 | `buttons()` | every enabled interactive object with its label and its centre in page coordinates |
+| `hud()` | every enabled HUD control with `label`, `x`, `y`, `w`, `h` in page CSS pixels and the `states` it implements |
 | `state()` | what the player owns and sees as plain JSON - by default everything in `game.registry` |
 
 Keep game state in `this.registry` (the save, the speed toggle, the last toast) so `state()` sees
@@ -180,12 +182,42 @@ font. The kit draws only inventory art, so the inventory needs four `ui` assets 
 | `setArtBible(artBible)` | binds the HUD to the art bible tokens; call once in `Preload.create()` |
 | `panel(scene, x, y, w, h)` | a nine-slice frame from `ui_panel` |
 | `text(scene, x, y, value, size)` | a text object; `size` is a typeScale role (`caption`, `body`, `button`, `toast`, `title`, `display`) or px |
-| `button(scene, x, y, label, onClick, { w, h, icon })` | nine-slice button with hover, press and release tweens; **throws without a handler** |
+| `button(scene, x, y, label, onClick, { w, h, icon, disabled })` | nine-slice button with all five states; `setCaption()`, `setDisabled()`, `setFocus()` and `activate()` on the returned container; **throws without a handler or under 44 CSS px** |
 | `bar(scene, x, y, w, h, ratio)` | HP or progress bar: `ui_bar_frame` plus the `ui_bar_fill` art cropped with `setCrop` - no rectangle, no waiver |
 | `slot(scene, x, y, icon)` | an item or skill icon in a frame |
 | `setClickSound(key)` | the `sfx` asset every button plays on release (call once in Preload) |
 | `toast(scene, message)` | a short message, counted in the registry so the gate sees the click did something |
 | `floatingNumber(scene, x, y, value, colour)` | damage, heal and buff numbers |
+
+### The five states, and the floor under them
+
+A HUD control is not finished when it draws. Every control implements the same five states, and the kit
+owns them so a screen cannot forget one:
+
+| State | What the player sees | Driven by |
+|---|---|---|
+| `default` | the nine-slice frame at rest, caption in the ink token | nothing |
+| `hover` | the control grows to 1.05, no layout movement | pointer over |
+| `pressed` | the control shrinks to 0.94 | pointer down |
+| `focus` | a ring outside the frame, tinted from the art bible's ink token, plus a 1.03 lift | TAB or Shift+TAB; ENTER or SPACE activates |
+| `disabled` | frame and caption at 45%, frame tinted with the ink token | `setDisabled(true)`; the handler never fires |
+
+The rules a screen keeps:
+
+- **Every interactive target is at least 44 CSS px on both axes.** `button()` throws below that rather
+  than shipping a control a thumb cannot hit, and the runtime gate measures the rectangle it rendered
+  (`R13`). A control that cannot be tapped is not a smaller design, it is a missing one.
+- **Tokens only.** Colours, fonts and the type scale come from `setArtBible(content.artBible)`. A hex
+  colour or a `font-family` in the game's `src/**` outside `ui.js` is a default, not a decision (`R15`).
+- **A disabled control never fires its handler.** It also leaves `buttons()` and `hud()` until it is
+  enabled again, so a disabled control is never counted as a dead one (`R10`) and never hovered by the
+  gate (`R14`). Disable from the game's own data - a maxed hero, an empty bag - never from a mood.
+- **Every control declares the states it implements.** `button()` writes all five into `scene.__hud`,
+  which `hud()` reports; the gate refuses a control whose list omits default, hover, pressed or focus, or
+  whose hover frame is byte-identical to its default frame (`R14`).
+- `ui-design` owns the craft behind these numbers: the state matrix, the 44 px floor, the contrast pair,
+  the type scale and the rejection list. Read it before inventing a look for a screen; this skill owns
+  only how that look is drawn on a canvas.
 
 Rules every screen keeps:
 
@@ -202,6 +234,9 @@ Rules every screen keeps:
   restored at boot.
 - A destructive action (reset, sell all) asks twice: the first click changes the caption to
   "Tap again to ...", the second acts.
+- A control the game cannot act on right now is disabled, not a toast that says "no": the Shop chest
+  stays enabled because "Not enough gold" is a real answer, while a bag with nothing in it disables
+  "Equip best".
 
 ## Step 6 - the gate
 
@@ -230,6 +265,9 @@ each inventory scene with `__game.goto`, probes twice 700 ms apart, and writes
 | R10 | a control was clicked and neither the active scenes, `state()` nor the set of controls changed |
 | R11 | a hub, town, city, map or menu scene has no control at all |
 | R12 | a music or sfx asset is not in the audio cache, or a scene's `music` is not playing after it opens |
+| R13 | a control whose rendered `w` or `h` is under 44 CSS px |
+| R14 | a control whose `states` omits default, hover, pressed or focus, or whose hover frame is identical to its default frame |
+| R15 | a hex colour or a `font-family` in the game's `src/**` outside `src/ui.js` |
 
 Each `SCENE` line also prints frame-time p50 and p95 from a one-second sample. These are report-only:
 headless software rendering is slower than a player's machine, so they never pass or fail a build.
@@ -238,7 +276,8 @@ Release frame numbers come from `game-quality-gate` on real hardware.
 Then open the screenshots. A gate pass proves art is on screen and moving; only eyes prove it looks
 good. The owner approves through `live-preview-gate`.
 
-Proof the gate still refuses: `node <base>/scripts/run-fixtures.mjs` -> `CASES 9 | MISMATCH 0`.
+Proof the gate still refuses: `node <base>/scripts/run-fixtures.mjs` -> `CASES <n> | MISMATCH 0`, where
+`<n>` is the number of cases in `scripts/fixtures/build.mjs`.
 
 ## Stop conditions
 

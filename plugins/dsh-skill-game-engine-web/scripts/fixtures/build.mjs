@@ -43,12 +43,19 @@ const ctx = cv.getContext("2d");
 const img = {}; const failed = new Set();
 await Promise.all(cfg.assets.map((a) => new Promise((ok) => { const i = new Image(); i.onload = () => { img[a.id] = i; ok(); }; i.onerror = () => { failed.add(a.id); ok(); }; i.src = a.src; })));
 const objs = cfg.objects.map((o) => ({ ...o, dx: 0, dy: 0, s: 1 }));
+const HUD = cfg.hud || [];
+const pointer = { x: -1, y: -1 };
+cv.addEventListener("pointermove", (e) => { pointer.x = e.offsetX; pointer.y = e.offsetY; });
 let frame = { textures: new Set(), images: 0, shapes: 0 };
 const last = new Map();
 const ui = { clicks: 0 };
 const BTN = { x: 1180, y: 60, w: 160, h: 60 };
 if (MODE !== "deadbutton") cv.addEventListener("pointerup", (e) => { if (Math.abs(e.offsetX - BTN.x) < BTN.w / 2 && Math.abs(e.offsetY - BTN.y) < BTN.h / 2) ui.clicks++; });
 let t0 = performance.now();
+function over(c) {
+  const x = c.x - c.w / 2, y = c.y - c.h / 2;
+  return pointer.x >= x && pointer.x <= x + c.w && pointer.y >= y && pointer.y <= y + c.h;
+}
 function draw(now) {
   const t = (now - t0) / 1000;
   frame = { textures: new Set(), images: 0, shapes: 0 };
@@ -61,6 +68,14 @@ function draw(now) {
     else frame.textures.add("__MISSING");
   }
   if (MODE !== "nobuttons" && img.hero) { ctx.drawImage(img.hero, BTN.x - BTN.w / 2, BTN.y - BTN.h / 2, BTN.w, BTN.h); frame.textures.add("hero"); frame.images++; }
+  // The HUD is UI, not world art: it never enters the image and shape counters. Each control's face
+  // is opaque so its hover crop can be compared against its own default crop.
+  for (const c of HUD) {
+    const x = c.x - c.w / 2, y = c.y - c.h / 2;
+    ctx.fillStyle = "#2a2233"; ctx.fillRect(x, y, c.w, c.h);
+    if (img.hero) ctx.drawImage(img.hero, x, y, c.w, c.h);
+    if (!c.flat && over(c)) { ctx.fillStyle = "rgba(255, 236, 200, 0.45)"; ctx.fillRect(x, y, c.w, c.h); }
+  }
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
@@ -70,6 +85,7 @@ if (MODE !== "nocontract") {
     scenes: () => [cfg.scene],
     goto: async (k) => k,
     buttons: () => (MODE === "nobuttons" ? [] : [{ scene: cfg.scene, label: "Speed", x: BTN.x, y: BTN.y }]),
+    hud: () => HUD.map((c) => ({ label: c.label, x: c.x, y: c.y, w: c.w, h: c.h, states: c.states })),
     state: () => ({ clicks: ui.clicks }),
     probe: () => {
       let animated = 0;
@@ -86,6 +102,47 @@ function write(path, body) {
   writeFileSync(path, body);
 }
 
+const HUD_STATES = ["default", "hover", "pressed", "focus", "disabled"];
+// Every case gets this HUD unless it carries its own: 64 px, all five states, a visible hover.
+const PLAY_HUD = [{ label: "Play", x: 240, y: 636, w: 64, h: 64, states: HUD_STATES }];
+const SMALL_HUD = [{ label: "Mute", x: 240, y: 636, w: 30, h: 30, states: HUD_STATES }];
+const NO_FOCUS_HUD = [{ label: "Play", x: 240, y: 636, w: 64, h: 64, states: ["default", "hover", "pressed", "disabled"] }];
+const FLAT_HUD = [{ label: "Play", x: 240, y: 636, w: 64, h: 64, states: HUD_STATES, flat: true }];
+const LOOK_CLEAN_SRC = {
+  "ui.js": '// The one module allowed to name the art bible literals.\nexport const TOKENS = { ink: "#120c18", paper: "#f4e9d8", fontFamily: "Cinzel, serif" };\n',
+  "scenes/Hub.js": 'import { button, text, hudTokens } from "../ui.js";\nexport function hub(scene) {\n  const tokens = hudTokens();\n  text(scene, 240, 580, "Play", "button").setColor(tokens.ink);\n  button(scene, 240, 636, "Play", () => {}, { w: 64, h: 64 });\n}\n',
+};
+const LOOK_DIRTY_SRC = {
+  "scenes/Arena.js": '// A literal colour that should have come from the art bible.\nexport function paint(scene) {\n  scene.cameras.main.setBackgroundColor("#ff0000");\n}\n',
+};
+// A second ui.js in a scene folder is game code: the exemption belongs to the exact src/ui.js the
+// template installs, never to the basename.
+const LOOK_NESTED_UI_SRC = {
+  "scenes/ui.js": '// A scene folder ui.js: the gate reads it like any other file.\nexport const LOOK = { ink: "#ff0000" };\nexport const FACE = { fontFamily: "Trebuchet MS" };\n',
+};
+// Phaser takes colour as a number and ui.js converts ink to that form, so this is the idiom a game
+// actually writes; a "#rrggbb" scan alone never sees it.
+const LOOK_NUMERIC_SRC = {
+  "scenes/Arena.js": '// A numeric colour literal that should have come from the art bible.\nexport function paint(scene) {\n  scene.cameras.main.setBackgroundColor(0xff0000);\n}\n',
+};
+// The third spelling of the same default: a CSS colour function.
+const LOOK_RGB_SRC = {
+  "scenes/Hud.js": '// CSS colour functions are literals too.\nexport function chip(el) {\n  el.style.background = "rgb(200, 10, 10)";\n  el.style.borderColor = "rgba(200, 10, 10, 0.5)";\n}\n',
+};
+// Nine controls: C1-C8 answer the hover, C9 does not. The old cap of eight never cropped C9, so this
+// HUD reported unjudged:["C9"] and passed.
+const NINTH_FLAT_HUD = [
+  { label: "C1", x: 200, y: 200, w: 64, h: 64, states: HUD_STATES },
+  { label: "C2", x: 480, y: 200, w: 64, h: 64, states: HUD_STATES },
+  { label: "C3", x: 760, y: 200, w: 64, h: 64, states: HUD_STATES },
+  { label: "C4", x: 200, y: 340, w: 64, h: 64, states: HUD_STATES },
+  { label: "C5", x: 480, y: 340, w: 64, h: 64, states: HUD_STATES },
+  { label: "C6", x: 760, y: 340, w: 64, h: 64, states: HUD_STATES },
+  { label: "C7", x: 200, y: 480, w: 64, h: 64, states: HUD_STATES },
+  { label: "C8", x: 480, y: 480, w: 64, h: 64, states: HUD_STATES },
+  { label: "C9", x: 760, y: 480, w: 64, h: 64, states: HUD_STATES, flat: true },
+];
+
 export const CASES = [
   { name: "pass", mode: "ok", expectExit: 0, expectCodes: [] },
   { name: "fail-shapes", mode: "shapes", expectExit: 1, expectCodes: ["R04", "R05"] },
@@ -96,6 +153,16 @@ export const CASES = [
   { name: "fail-dead-button", mode: "deadbutton", expectExit: 1, expectCodes: ["R10"] },
   { name: "fail-menu-dead-end", mode: "nobuttons", kind: "menu", expectExit: 1, expectCodes: ["R11"] },
   { name: "fail-silent-scene", mode: "silent", expectExit: 1, expectCodes: ["R12"] },
+  { name: "pass-hud-states", mode: "ok", expectExit: 0, expectCodes: [] },
+  { name: "pass-token-look", mode: "ok", src: LOOK_CLEAN_SRC, expectExit: 0, expectCodes: [] },
+  { name: "fail-tap-target", mode: "ok", hud: SMALL_HUD, expectExit: 1, expectCodes: ["R13"] },
+  { name: "fail-no-focus-state", mode: "ok", hud: NO_FOCUS_HUD, expectExit: 1, expectCodes: ["R14"] },
+  { name: "fail-hover-flat", mode: "ok", hud: FLAT_HUD, expectExit: 1, expectCodes: ["R14"] },
+  { name: "fail-literal-look", mode: "ok", src: LOOK_DIRTY_SRC, expectExit: 1, expectCodes: ["R15"] },
+  { name: "fail-nested-ui-literals", mode: "ok", src: LOOK_NESTED_UI_SRC, expectExit: 1, expectCodes: ["R15"] },
+  { name: "fail-numeric-colour", mode: "ok", src: LOOK_NUMERIC_SRC, expectExit: 1, expectCodes: ["R15"] },
+  { name: "fail-css-fn-colour", mode: "ok", src: LOOK_RGB_SRC, expectExit: 1, expectCodes: ["R15"] },
+  { name: "fail-ninth-hud-flat", mode: "ok", hud: NINTH_FLAT_HUD, expectExit: 1, expectCodes: ["R14"] },
 ];
 
 export function buildCase(root, kase) {
@@ -110,7 +177,8 @@ export function buildCase(root, kase) {
     { key: "slime", x: 880, y: 580, w: 220, h: 192 },
   ];
   const assets = ASSETS.map((a) => ({ id: a.id, src: kase.mode === "broken" && a.id === "slime" ? "assets/slime_missing.png" : `assets/${a.id}.png` }));
-  write(join(dir, "dist", "scene.json"), JSON.stringify({ scene: "ArenaBattle", assets, objects }));
+  write(join(dir, "dist", "scene.json"), JSON.stringify({ scene: "ArenaBattle", assets, objects, hud: kase.hud ?? PLAY_HUD }));
+  for (const [name, body] of Object.entries(kase.src || {})) write(join(dir, "src", ...name.split("/")), body);
   write(join(dir, "dist", "game.js"), GAME_JS);
   write(join(dir, "dist", "index.html"), `<!doctype html><html><head><meta charset="utf-8"><title>fixture</title><style>body{margin:0;background:#000}</style></head><body data-mode="${kase.mode}"><script type="module" src="./game.js"></script></body></html>`);
   const doc = {

@@ -187,10 +187,10 @@ Rules for these lists:
   | Event | Animation |
   |---|---|
   | `attack` | lunge |
-  | `damage` | white flash, knockback, floating number (yellow and larger on a crit), screen shake on a crit, HP bar |
-  | `heal` | green number |
-  | `shield` | blue label |
-  | `buff` | orange label |
+  | `damage` | flash in the brighter HUD token, knockback, floating number (larger and marked `!` on a crit), screen shake on a crit, HP bar |
+  | `heal` | `+n` number |
+  | `shield` | `Shield` label |
+  | `buff` | `ATK +n%` label |
   | `skill` | icon pop |
   | `death` | spark burst and fade |
   | `wave` | the next enemies slide in |

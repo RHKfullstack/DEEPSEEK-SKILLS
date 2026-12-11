@@ -45,7 +45,7 @@ result; the reference film below was produced with them unchanged.
 |---|---|---|
 | `timings.py` | per-line `.vtt` -> `timings.json` (words, delay applied once) | 2 lines / 6 words, +46 ms |
 | `compose.py` | capture -> eased camera, designed cursor, click ripples -> encoded shot, no PNG on disk | 360 frames in 29 s |
-| `captions.py` | `timings.json` -> `.ass` karaoke + `.srt`, `--check` proves identical text | PASS 36 chars |
+| `captions.py` | `timings.json` -> `.ass` karaoke + `.srt`; the face and both colours are required token inputs; `--check` proves identical text | PASS 36 chars |
 | `gate.ps1` | 35 assertions, non-zero exit | PASSED, exit 0 |
 
 Reference run (2026-12-10, this machine): 2560x1440 capture, 1920x1080 out, 6.0 s, 360 frames,
@@ -179,16 +179,25 @@ Gate: re-run the frame-count assertion on the assembled file.
 ## Phase 7 - Captions from one source
 
 `timings.json` is the only source. The shipped script emits both outputs from it, so they cannot
-drift:
+drift. The face and the ink are the project's tokens - the same `tokens.css` `ui-design` writes:
+`--font-display` for the face, `--text` for the fill and `--bg` for the outline. The script has no
+default face and no default white; given no values it exits 1 and names the missing flag.
 
 ```powershell
-python scripts/captions.py --timings voice/timings.json --ass out/film.ass --srt out/film.srt
+# tokens.css from the product's source tree (ui-design writes it next to the entry point)
+$css        = Get-Content -LiteralPath tokens.css -Raw
+$fontFamily = [regex]::Match($css, '--font-display:\s*("[^"]+"|[^;,]+)').Groups[1].Value.Trim().Trim('"')
+$ink        = [regex]::Match($css, '--text:\s*(#[0-9A-Fa-f]{6})').Groups[1].Value
+$outline    = [regex]::Match($css, '--bg:\s*(#[0-9A-Fa-f]{6})').Groups[1].Value
+python scripts/captions.py --timings voice/timings.json --ass out/film.ass --srt out/film.srt `
+  --font $fontFamily --ink $ink --outline $outline
 python scripts/captions.py --ass out/film.ass --srt out/film.srt --check
 ```
 
 Burn with `-vf ass=out/film.ass`. The `--check` form must print PASS before the gate is run.
 
-Boxless style: white fill, outline 2.5-3, soft shadow, no background box. Max ~54 chars at 16:9 and
+Boxless style: the fill is the project's `--text` token and the outline its `--bg` token, outline
+2.5-3, soft shadow, no background box. Max ~54 chars at 16:9 and
 ~40 at 9:16, never orphan a single word, never hold a caption across a cut.
 
 Gate: srt text equals ass text; readability sampled on the brightest and darkest frame under each

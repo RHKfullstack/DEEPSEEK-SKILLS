@@ -53,7 +53,12 @@ const LOOK_COMMENT = /^\s*(?:\/\/|\/\*|\*|<!--|#)/;
 const HEX_COLOUR = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/;
 // Phaser writes a colour as a number, and ui.js itself converts ink to that form, so 0xff0000 is the
 // idiom a game actually ships; rgb()/rgba() is the third spelling. A "#rrggbb" test alone missed both.
-const NUMERIC_COLOUR = /\b0[xX](?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6})\b/;
+const NUMERIC_COLOUR = /\b0[xX][0-9a-fA-F]{6}\b/;
+// An eight-digit 0x literal is a 32-bit constant first - an FNV seed, a mulberry32 step, a hash
+// multiplier - and the idle-rpg core ships five of them. It counts as a colour only when the same
+// line hands it to a colour call, so the deterministic core is not refused for its arithmetic.
+const NUMERIC_COLOUR_32 = /\b0[xX][0-9a-fA-F]{8}\b/;
+const COLOUR_CALL = /\b(?:set)?(?:tint|fill|stroke|lineStyle|colou?r|background)\w*/i;
 const CSS_COLOUR_FN = /\brgba?\s*\([^)]{0,60}\)/i;
 const FONT_LITERAL = /\bfont-?family\s*[:=]\s*(['"`])([^'"`]{1,80})\1/i;
 const FONT_BARE_CSS = /\bfont-family\s*:\s*([A-Za-z][\w -]*(?:,\s*[\w -]+)*)/i;
@@ -304,7 +309,11 @@ function scanLiteralLook(root, fail) {
     for (const [i, line] of text.split(/\r?\n/).entries()) {
       if (perFile >= LOOK_MAX_PER_FILE || total >= LOOK_MAX) break;
       if (LOOK_COMMENT.test(line)) continue;
-      const colour = line.match(HEX_COLOUR) || line.match(NUMERIC_COLOUR) || line.match(CSS_COLOUR_FN);
+      const colour =
+        line.match(HEX_COLOUR) ||
+        line.match(NUMERIC_COLOUR) ||
+        (COLOUR_CALL.test(line) ? line.match(NUMERIC_COLOUR_32) : null) ||
+        line.match(CSS_COLOUR_FN);
       const font = line.match(FONT_LITERAL) || (stylesheet ? line.match(FONT_BARE_CSS) : null);
       if (!colour && !font) continue;
       perFile++;

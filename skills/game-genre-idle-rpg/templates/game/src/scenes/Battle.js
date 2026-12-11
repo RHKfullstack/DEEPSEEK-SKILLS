@@ -2,13 +2,25 @@
 // One class per battle scene key: screens.battle plus every chapter's own scene.
 import Phaser from "phaser";
 import { core, idx, save, persist } from "../state.js";
-import { bar, button, floatingNumber, text } from "../ui.js";
+import { bar, button, floatingNumber, hudTokens, text } from "../ui.js";
 import { FX, drawLayers, playMusic, sfx, walletHeader } from "./common.js";
 
 const ALLY_X = [500, 390, 280, 170];
 const ENEMY_X = [860, 980, 1100, 1220];
 const GROUND = 640;
 const WORLD_W = 1440;
+
+/**
+ * The hit flash fills the sprite with the brighter of the two HUD tokens, so it reads on any art and
+ * a palette change retunes it. Floating numbers and banners use the ink through ui.js: a kind of event
+ * is told apart by its label and size, never by a colour typed into a scene.
+ */
+function flashTint() {
+  const { ink, paper } = hudTokens();
+  const [a, b] = [ink, paper].map((hex) => Phaser.Display.Color.HexStringToColor(hex));
+  const light = (c) => 0.2126 * c.red + 0.7152 * c.green + 0.0722 * c.blue;
+  return (light(a) >= light(b) ? a : b).color;
+}
 
 export const battleSceneKeys = () => [...new Set([idx.data.screens.battle, ...idx.data.chapters.map((c) => c.scene).filter(Boolean)])];
 
@@ -99,11 +111,11 @@ export function makeBattleScene(key) {
         }
         case "damage": {
           if (!dst) break;
-          dst.img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+          dst.img.setTint(flashTint()).setTintMode(Phaser.TintModes.FILL);
           this.time.delayedCall(80, () => dst.img.active && dst.img.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
           const dir = src ? Math.sign(dst.homeX - src.homeX) : 1;
           this.tweens.add({ targets: dst.img, x: dst.homeX + dir * 14, duration: 70, yoyo: true });
-          floatingNumber(this, dst.img.x, above(dst), e.crit ? `${e.amount}!` : `${e.amount}`, e.crit ? "#ffd84a" : "#ffffff", e.crit ? 38 : 28);
+          floatingNumber(this, dst.img.x, above(dst), e.crit ? `${e.amount}!` : `${e.amount}`, null, e.crit ? 38 : 28);
           sfx(this, e.crit ? "crit" : "hit", e.crit ? 0.8 : 0.5);
           if (e.crit) this.cameras.main.shake(100, 0.004);
           this.syncHp(dst);
@@ -111,16 +123,16 @@ export function makeBattleScene(key) {
         }
         case "heal":
           if (dst) {
-            floatingNumber(this, dst.img.x, above(dst), `+${e.amount}`, "#7dff9a");
+            floatingNumber(this, dst.img.x, above(dst), `+${e.amount}`);
             sfx(this, "heal", 0.5);
             this.syncHp(dst);
           }
           break;
         case "shield":
-          if (dst) floatingNumber(this, dst.img.x, above(dst), "Shield", "#8fd3ff", 24);
+          if (dst) floatingNumber(this, dst.img.x, above(dst), "Shield", null, 24);
           break;
         case "buff":
-          if (dst) floatingNumber(this, dst.img.x, above(dst), `ATK +${Math.round(e.pct * 100)}%`, "#ffb35c", 22);
+          if (dst) floatingNumber(this, dst.img.x, above(dst), `ATK +${Math.round(e.pct * 100)}%`, null, 22);
           break;
         case "skill": {
           if (!src) break;
@@ -164,7 +176,7 @@ export function makeBattleScene(key) {
       const gains = Object.entries(stage.reward ?? {}).map(([c, n]) => `+${n} ${c}`).join(", ");
       const msg = won ? `Victory! ${gains}${out.drops.length ? `, ${out.drops.length} drop(s)` : ""}` : "Defeat - level up your heroes";
       if (won) sfx(this, "coin");
-      const banner = text(this, 640, 300, msg, 44, { color: won ? "#ffe27a" : "#ff8a8a" }).setScrollFactor(0).setScale(0.6);
+      const banner = text(this, 640, 300, msg, 44, { font: "display" }).setScrollFactor(0).setScale(0.6);
       this.tweens.add({ targets: banner, scale: 1, duration: 300, ease: "Back.out" });
       this.time.delayedCall(1600, () => {
         banner.destroy();

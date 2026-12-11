@@ -157,6 +157,16 @@ const LOOK_NESTED_UI_SRC = {
 const LOOK_NUMERIC_SRC = {
   "scenes/Arena.js": '// A numeric colour literal that should have come from the art bible.\nexport function paint(scene) {\n  scene.cameras.main.setBackgroundColor(0xff0000);\n}\n',
 };
+// The idle-rpg core's own arithmetic: FNV and mulberry32 constants are eight-digit 0x literals that
+// no colour call ever sees, so R15 must leave them alone or every game built on that core fails.
+const LOOK_HASH_SRC = {
+  "core/rng.mjs": 'export function createRng(seed) {\n  let s = seed >>> 0 || 0x9e3779b9;\n  return () => {\n    s = (s + 0x6d2b79f5) >>> 0;\n    return s / 4294967296;\n  };\n}\n',
+  "core/save.mjs": 'export function checksum(text) {\n  let h = 0x811c9dc5;\n  for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;\n  return h;\n}\n',
+};
+// The same eight-digit spelling handed to a colour call is a colour, and still refused.
+const LOOK_NUMERIC_32_SRC = {
+  "scenes/Arena.js": '// An ARGB number passed to a colour call.\nexport function paint(scene) {\n  scene.cameras.main.setBackgroundColor(0xff102030);\n}\n',
+};
 // The third spelling of the same default: a CSS colour function.
 const LOOK_RGB_SRC = {
   "scenes/Hud.js": '// CSS colour functions are literals too.\nexport function chip(el) {\n  el.style.background = "rgb(200, 10, 10)";\n  el.style.borderColor = "rgba(200, 10, 10, 0.5)";\n}\n',
@@ -214,6 +224,8 @@ export const CASES = [
   { name: "fail-nested-ui-literals", mode: "ok", src: LOOK_NESTED_UI_SRC, expectExit: 1, expectCodes: ["R15"] },
   { name: "fail-numeric-colour", mode: "ok", src: LOOK_NUMERIC_SRC, expectExit: 1, expectCodes: ["R15"] },
   { name: "fail-css-fn-colour", mode: "ok", src: LOOK_RGB_SRC, expectExit: 1, expectCodes: ["R15"] },
+  { name: "pass-hash-constants", mode: "ok", src: LOOK_HASH_SRC, expectExit: 0, expectCodes: [] },
+  { name: "fail-numeric-colour-32", mode: "ok", src: LOOK_NUMERIC_32_SRC, expectExit: 1, expectCodes: ["R15"] },
   { name: "fail-ninth-hud-flat", mode: "ok", hud: NINTH_FLAT_HUD, expectExit: 1, expectCodes: ["R14"] },
   // 2x: a 30-unit control is 60 CSS px, so button() must build it and R13 must stay silent.
   { name: "pass-scaled-2x", mode: "ok", hud: [], scale: SCALED_2X, kit: scaledSpec(SCALED_2X, { kind: "scaled-button" }), expectExit: 0, expectCodes: [] },

@@ -139,9 +139,9 @@ command. Never claim a tool from memory - the version command is the only proof.
 
 ## Phase 3 - The ffmpeg recipes
 
-Copy these, run them, and quote the real invocation. The probe, crossfade and caption recipes were
-run on ffmpeg 8.1 here on 2026-12-10; the others are standard invocations and are not claimed as
-verified - run one before relying on it.
+Copy these, run them, and quote the real invocation. The probe and crossfade recipes were run on
+ffmpeg 8.1 here on 2026-12-10, the parameterised caption recipe on 2026-12-11; the others are
+standard invocations and are not claimed as verified - run one before relying on it.
 
 ```powershell
 # probe first, always: duration, counted frames, fps, size, codecs, stream durations
@@ -160,10 +160,37 @@ ffmpeg -y -i a.mp4 -i b.mp4 -filter_complex "[0:v][1:v]xfade=transition=fade:dur
 # scale to 1080p, keep aspect, even numbers
 ffmpeg -y -i "$in" -vf "scale=-2:1080" -c:v libx264 -crf 20 -pix_fmt yuv420p "$out.mp4"
 
-# a caption that fades in over 1.0-1.4s and out over 4.0-4.4s.
-# fontfile is NOT optional here: this Windows build has no fontconfig default, and drawtext without it
-# crashes ffmpeg with an access violation (0xC0000005) instead of failing. Escape the drive colon.
-ffmpeg -y -i "$in" -vf "drawtext=fontfile='C\:/Windows/Fonts/arial.ttf':text='Sample':fontsize=48:fontcolor=white:x=(w-text_w)/2:y=h-140:alpha='if(lt(t,1),0,if(lt(t,1.4),(t-1)/0.4,if(lt(t,4),1,if(lt(t,4.4),(4.4-t)/0.4,0))))'" "$out.mp4"
+# a caption that fades in over 1.0-1.4s and out over 4.0-4.4s, in the project's own face and ink.
+# The face and the ink are tokens, not literals: --font-display is the face, --text the fill and
+# --bg the outline, read from the same tokens.css ui-design writes. No font name and no "white"
+# appears here, so a rebrand re-renders the video without editing this recipe.
+$css        = Get-Content -LiteralPath design/tokens.css -Raw
+$fontFamily = [regex]::Match($css, '--font-display:\s*("[^"]+"|[^;,]+)').Groups[1].Value.Trim().Trim('"')
+$ink        = [regex]::Match($css, '--text:\s*(#[0-9A-Fa-f]{6})').Groups[1].Value
+$outline    = [regex]::Match($css, '--bg:\s*(#[0-9A-Fa-f]{6})').Groups[1].Value
+if (-not ($fontFamily -and $ink -and $outline)) { throw 'tokens.css has no --font-display, --text or --bg' }
+
+# fontfile is NOT optional: this build has no fontconfig default and drawtext without it crashes
+# ffmpeg with an access violation (0xC0000005) instead of failing. Resolve the token family to its
+# real file through the Windows font registry, then escape the drive colon for the filtergraph.
+$familyKey = $fontFamily -replace '\s*\((TrueType|OpenType)\)$', ''
+$fontFile  = $null
+foreach ($hive in @(
+    @{ Key = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts'; Dir = "$env:WINDIR\Fonts" },
+    @{ Key = 'HKCU:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts'; Dir = "$env:LOCALAPPDATA\Microsoft\Windows\Fonts" })) {
+  if (-not (Test-Path $hive.Key)) { continue }
+  $hit = (Get-ItemProperty $hive.Key).PSObject.Properties |
+    Where-Object { ($_.Name -replace '\s*\((TrueType|OpenType)\)$', '') -eq $familyKey } |
+    Select-Object -First 1
+  if ($hit) { $fontFile = [IO.Path]::Combine($hive.Dir, [IO.Path]::GetFileName($hit.Value)); break }
+}
+if (-not $fontFile -or -not (Test-Path -LiteralPath $fontFile)) {
+  throw "font '$fontFamily' is not installed for this user - install it and re-run"
+}
+$fontPath = ($fontFile -replace '\\', '/') -replace ':', '\:'
+$fill     = $ink -replace '^#', '0x'
+$edge     = $outline -replace '^#', '0x'
+ffmpeg -y -i "$in" -vf "drawtext=fontfile='$fontPath':text='Sample':fontsize=48:fontcolor=${fill}:bordercolor=${edge}:borderw=2:x=(w-text_w)/2:y=h-140:alpha='if(lt(t,1),0,if(lt(t,1.4),(t-1)/0.4,if(lt(t,4),1,if(lt(t,4.4),(4.4-t)/0.4,0))))'" "$out.mp4"
 
 # high-quality GIF: palette first, then map it (the two-pass is not optional)
 ffmpeg -y -i "$in" -vf "fps=15,scale=640:-1:flags=lanczos,palettegen" palette.png
@@ -175,6 +202,12 @@ ffmpeg -y -i "$in" -vf "fps=0.5,scale=320:-1,tile=4x3" sheet.png
 # record the screen on Windows (gdigrab), 30fps, capped at 20s
 ffmpeg -y -f gdigrab -framerate 30 -i desktop -t 20 -c:v libx264 -crf 20 -pix_fmt yuv420p "$out.mp4"
 ```
+
+**The caption face and the ink are the project's tokens.** The `drawtext` recipe reads
+`--font-display`, `--text` and `--bg` from the project's `tokens.css` - the same tokens `ui-design`
+writes - never a family name or `white` typed into the recipe. For karaoke `.ass` captions from one
+timing source, `ad-video-engineering`'s `captions.py` takes the same three values as `--font`,
+`--ink` and `--outline`, and refuses to run without them.
 
 Rules that prevent the usual damage:
 

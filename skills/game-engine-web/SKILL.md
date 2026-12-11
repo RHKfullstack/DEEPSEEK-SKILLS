@@ -267,7 +267,7 @@ each inventory scene with `__game.goto`, probes twice 700 ms apart, and writes
 | R12 | a music or sfx asset is not in the audio cache, or a scene's `music` is not playing after it opens |
 | R13 | a control whose rendered `w` or `h` is under 44 CSS px |
 | R14 | a control whose `states` omits default, hover, pressed or focus, or whose hover frame is identical to its default frame |
-| R15 | a hex colour or a `font-family` in the game's `src/**` outside `src/ui.js` |
+| R15 | a colour literal (`#rrggbb`, `0xrrggbb`, `rgb()`) or a `font-family` in the game's `src/**` outside `src/ui.js`; an eight-digit `0x` constant counts only on a line that passes it to a colour call, so hash and RNG seeds are not colours |
 
 Each `SCENE` line also prints frame-time p50 and p95 from a one-second sample. These are report-only:
 headless software rendering is slower than a player's machine, so they never pass or fail a build.

@@ -1,6 +1,6 @@
 {
     "name":  "dsh-deepseek-skills",
-    "version":  "2.7.0",
+    "version":  "2.8.0",
     "description":  "DeepSeek Harness skills: 60 packages (56 skill packages, 3 policy plugins and the gametools MCP server plugin).",
     "type":  "module",
     "main":  "./index.js",
@@ -27,7 +27,7 @@
     "dsh":  {
                 "id":  "dsh-deepseek-skills",
                 "name":  "DeepSeek Skills (design + senior engineering + workspace)",
-                "version":  "2.7.0",
+                "version":  "2.8.0",
                 "permissions":  "system-prompt injection",
                 "bundle":  {
                                "patch":  "./cordis.patch.yml"

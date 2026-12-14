@@ -1,5 +1,6 @@
-# Blueprint only: values marked with ${...} must be supplied by the compose environment.
-name: game-online-nakama-1
+# Template config for the verified local module. Docker compose path remains unverified.
+# Values marked with ${...} are supplied by the compose environment; never commit real secrets.
+name: game-nakama-1
 logger:
   level: INFO
   stdout: true
@@ -14,10 +15,8 @@ socket:
   max_request_size_bytes: 4096
 database:
   address:
-    - postgres:5432
-  username: nakama
-  password: ${POSTGRES_PASSWORD}
-  name: nakama
+    - postgres://nakama:${POSTGRES_PASSWORD}@postgres:5432/nakama?sslmode=disable
 runtime:
   path: /nakama/data/modules
+  js_entrypoint: main.js
   http_key: ${NAKAMA_HTTP_KEY}

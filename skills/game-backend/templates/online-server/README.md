@@ -19,15 +19,16 @@ exports stay out of git.
 | State export + gate | **PASSED** | `check-state-model.ps1` → `CHECKS: 39 passed, 0 failed`, `STATE MODEL CHECK: PASS` |
 | Online backup | **PASSED locally** | `node scripts/snapshot-db.mjs` → `integrity=ok`, sha256 printed |
 | Authority/failure rows | **PASSED within gate** | 10 authority + 7 failure rows; `check-netcode.mjs` validates them and reports only the intentionally absent realtime `netconfig.json` |
-| Docker/Caddy deployment files | **IMPLEMENTED, NOT EXECUTED** | Docker is absent on the build host; compose/Caddyfile not started |
-| Nakama + PostgreSQL blueprint | **PLANNED / UNVERIFIED** | `deploy/nakama/` has compose/config only; no game rules wired, no runtime proof |
-| Public deployment | **NOT DONE BY DESIGN** | No host, domain or spend chosen; owner decision required |
-| Economy correction runner | **IMPLEMENTED, TESTED locally** | `scripts/economy-correction.mjs`; `node --test tests/economy-correction.test.mjs` + file-backed CLI evidence; `--approver` is only an operator-asserted label (not authenticated); production-host drill and verified identity/signed approval integration still pending |
+| Docker/Caddy deployment files | **IMPLEMENTED, NOT EXECUTED** | Docker is absent on the build host; compose/Caddyfile not started. `ops/managed-deployment.mjs` and `.test.mjs` cover the process lifecycle; local loopback HTTPS was tested with pinned self-signed cert |
+| Nakama + PostgreSQL runtime | **VERIFIED SUBSET on real Nakama 3.42 + PostgreSQL 18.7** | `deploy/nakama/modules/main.js`; `tests/nakama/proof.mjs`; auth, versioned save, 12 quests, intents, exactly-once ledger claims and restart persistence proven. Not parity: see [docs/NAKAMA.md](docs/NAKAMA.md) |
+| Public deployment | **NOT PERFORMED** | Need owner-supplied durable host/domain/DNS/firewall/cert; host lacks Docker/Caddy/Tailscale and env has no domain/provider credentials. Existing owner cloudflared untouched |
+| Economy correction + launch controls | **IMPLEMENTED, TESTED locally** | `scripts/economy-correction.mjs` direct label is asserted only; `ops/approval-tool.mjs` + `ops/approved-correction.mjs` add Ed25519 signed tickets. `ops/payment-webhook.mjs`, `recovery-email.mjs`, `fraud-review.mjs`, `restore-drill.mjs` are tested offline; live provider/SMTP credentials and route wiring are still pending. See [docs/OPERATIONS.md](docs/OPERATIONS.md) |
 | Realtime netcode (`netconfig.json`) | **NOT APPLICABLE, NOT FABRICATED** | This is an HTTPS request/response backend; no tick/snapshot/rewind channel exists |
 
-The verified implementation uses SQLite (`node:sqlite`), not PostgreSQL. See
-[docs/RUNBOOK.md](docs/RUNBOOK.md) for deployment and [backend/live-ops.md](backend/live-ops.md) for the
-runbook that matches the `live_ops` export.
+The complete reference implementation uses SQLite (`node:sqlite`); the real Nakama runtime subset uses
+PostgreSQL 18.7. See [docs/RUNBOOK.md](docs/RUNBOOK.md) for deployment, [docs/NAKAMA.md](docs/NAKAMA.md)
+for the proven Nakama subset, [docs/OPERATIONS.md](docs/OPERATIONS.md) for launch controls and
+[backend/live-ops.md](backend/live-ops.md) for the runbook that matches the `live_ops` export.
 
 ## Quick start
 
@@ -362,14 +363,18 @@ are present.
   [deploy/.env.example](deploy/.env.example), [Dockerfile](Dockerfile): **not executed** on this host
   because Docker is absent. They describe one non-root API container with read-only rootfs, dropped
   capabilities, named SQLite volume, and Caddy TLS on 80/443 only.
-- [deploy/nakama/README.md](deploy/nakama/README.md): **unverified blueprint** for Nakama 3.42 +
-  PostgreSQL 16. It contains no rule implementation and must not be launched as a finished game server.
+- [deploy/nakama/README.md](deploy/nakama/README.md) and [docs/NAKAMA.md](docs/NAKAMA.md): real verified
+  Nakama 3.42 JavaScript runtime subset on PostgreSQL 18.7. Docker compose remains unexecuted; missing
+  features are listed in the runtime summary and below.
+- [docs/OPERATIONS.md](docs/OPERATIONS.md) and `ops/`: signed correction approval, payment webhook
+  verifier, SMTP recovery adapter, fraud review CLI, restore drill and managed local deployment.
 
 ## Known limits and residual gaps
 
-- **No Nakama runtime proof.** Nakama 3.42 is available locally as a Windows binary, but this template
-  does not embed JavaScript rules into it or run its compose stack. PostgreSQL grants and Nakama RPC
-  port are pre-launch work.
+- **Nakama runtime is a verified subset, not parity.** Auth, versioned save, quests, intents, chest/
+  level/battle hooks and restart persistence are proven. State export/gate integration, corrections,
+  rate limits, fraud signals, leaderboard, chat, shop/craft, offline income and multi-day rollover on
+  Nakama are not yet ported. Docker compose is still unexecuted.
 - **No PostgreSQL runtime for the reference server.** SQLite is a single-writer single-node database.
   Multi-replica API, shard handoff and horizontal scaling are not implemented; package marks handoff
   and matchmaking not applicable for this topology.
@@ -377,19 +382,21 @@ are present.
 - **Correction runner lacks a production-host drill.** It is tested on a file-backed local database and
   wrapped by CLI evidence, but operators must still rehearse dry-run/apply/reversal on a copy of the
   chosen production database before paid or competitive launch.
-- **Correction approval identity is not verified.** `--approver` is an operator-asserted CLI label, not
-  authenticated identity. Production must enforce verified OS/service identity or a signed approval
-  ticket before `--apply`; this template does not implement that enforcement.
+- **Correction approval.** Direct `scripts/economy-correction.mjs --approver` is only an operator-asserted
+  label. Production should go through `ops/approved-correction.mjs` with an Ed25519 signed ticket from
+  `ops/approval-tool.mjs`; both are tested locally, but host service identity and production secret
+  custody remain operator work.
 - **Quest gameplay hooks are deliberately simple sample rules.** Chest loot, level cost, hero power and
   three deterministic battle stages are reference server logic, not a full combat/economy simulation;
   replace them with real server-validated gameplay events calling the same progress recorder. Quest
   claim rate/anti-abuse beyond fixed-window limits and fraud review remain operator-owned.
-- **No real-money payments.** `gem` exists as a hard currency with exponent 0 but only verified rewards
-  or future provider receipts should mint it; no payment provider integration is included.
-- **Recovery is a stub.** `POST /v1/recovery/request` returns a uniform support handoff; email sending
-  and identity verification are out of scope and must be implemented with a real provider.
-- **Fraud reviews are manual/not implemented as a UI/script.** Empty reviews are exported until a
-  reviewer record is added; anomaly rules are policy/query definitions, not a running alert daemon.
+- **No live payments.** `ops/payment-webhook.mjs` verifies an HMAC webhook boundary in local tests but
+  reports `payment_provider_unconfigured` without owner credentials; no live checkout, provider receipt
+  lookup or wallet posting is claimed.
+- **Recovery email is not wired live.** `ops/recovery-email.mjs` implements SMTP protocol tests against a
+  loopback mock; actual environment reports `smtp_unconfigured`, and HTTP route integration remains.
+- **Fraud review is a CLI, not a UI or alert daemon.** `ops/fraud-review.mjs` records filtered reviews
+  append-only with no auto-ban; anomaly rules remain policy/query definitions.
 - **Realtime netcode not applicable.** No `netconfig.json` or drill log is fabricated. If realtime
   gameplay is added, implement prediction/reconciliation and run the real impairment drill.
 - **One character per account, one process per SQLite file.** Starter simplification, not a final MMO

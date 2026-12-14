@@ -115,15 +115,24 @@ The file-backed export passes all 39 state-model checks, and a local
 immutability with `BEFORE UPDATE`/`BEFORE DELETE` triggers; a PostgreSQL port must add the `REVOKE
 UPDATE, DELETE, TRUNCATE` and insert-only grants named above.
 
-Read `templates/online-server/README.md` before claiming it is production-ready. Its Caddy/Compose
-files and Nakama + PostgreSQL blueprint are **not executed** where Docker is absent; real Nakama runtime
-integration is not provided. The scripted economy-correction runner ships in `scripts/economy-correction.mjs`
-and must still be drilled on the owner's chosen production host before paid/competitive launch. Its
-`--approver game-operations-lead` value is only an operator-asserted CLI label, not authenticated identity;
-production must enforce verified OS/service identity or signed approval-ticket verification before
-`--apply`. Recovery email delivery is a stub, and realtime netcode is not claimed: authority/failure rows
-export cleanly, but `net/netconfig.json` is intentionally absent because no realtime tick/snapshot/rewind
-channel exists. Never fill those numbers without a real drill.
+Read `templates/online-server/README.md`, `docs/NAKAMA.md` and `docs/OPERATIONS.md` before claiming it is
+production-ready. Its Docker/Caddy Compose files are **not executed** where Docker is absent. A real
+Nakama 3.42 JavaScript runtime module now lives in `deploy/nakama/modules/main.js` and was started on
+PostgreSQL 18.7 with real custom/email auth, versioned save, 12-quest board, server-decided chest/level/
+battle intents, exactly-once claimed ledger rewards, replay refusal and restart persistence. That is a
+verified subset, not parity: Nakama has no state-package export, corrections, rate limits, leaderboard,
+chat, shop/craft, offline income or multi-day clock-rollover proof yet. The Node 24 + SQLite reference
+remains the complete tested state-package target.
+
+The scripted economy-correction runner ships in `scripts/economy-correction.mjs`; its direct `--approver`
+is only an asserted label. `ops/approval-tool.mjs` and `ops/approved-correction.mjs` add Ed25519 signed
+ticket verification for production use. Payment webhook verification and recovery email adapters live
+under `ops/` but report `payment_provider_unconfigured` / `smtp_unconfigured` until the owner supplies
+real credentials; no live payment or email delivery is claimed. Fraud review CLI records the existing
+append-only policy without auto-ban. Local loopback HTTPS and restore drill are tested; public hosting,
+DNS/TLS, live provider posting, multi-shard handoff and realtime netcode are not claimed. `net/netconfig.json`
+is intentionally absent because no realtime tick/snapshot/rewind channel exists; never fill its numbers
+without a real impairment drill.
 
 ## Phase 1 - Identity: account, character, session
 

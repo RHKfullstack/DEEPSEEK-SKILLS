@@ -1,6 +1,6 @@
-# UNVERIFIED BLUEPRINT: never started in this workspace (Docker unavailable).
-# It contains no game rules; port the reference core to Nakama RPCs before using it.
-name: game-online-nakama-blueprint
+# Docker compose path is still unverified (Docker unavailable on the proof host).
+# The runtime module in ./modules is verified against Nakama 3.42 + PostgreSQL 18.7 on the host.
+name: game-online-nakama
 
 services:
   postgres:
@@ -32,12 +32,13 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/nakama/.env}
     volumes:
       - ./nakama.yml:/nakama/data/nakama.yml:ro
+      - ./modules:/nakama/data/modules:ro
     command:
       - "/bin/sh"
       - "-ec"
       - >-
-        /nakama/nakama migrate up --database.address "nakama:${POSTGRES_PASSWORD}@postgres:5432/nakama" &&
-        exec /nakama/nakama --config /nakama/data/nakama.yml --database.address "nakama:${POSTGRES_PASSWORD}@postgres:5432/nakama"
+        /nakama/nakama migrate up --database.address "postgres://nakama:${POSTGRES_PASSWORD}@postgres:5432/nakama?sslmode=disable" &&
+        exec /nakama/nakama --config /nakama/data/nakama.yml --database.address "postgres://nakama:${POSTGRES_PASSWORD}@postgres:5432/nakama?sslmode=disable"
     expose:
       - "7349"
       - "7350"

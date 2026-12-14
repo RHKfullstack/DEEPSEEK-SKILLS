@@ -189,7 +189,7 @@ export function makeBattleScene(key) {
     finish(won) {
       const s = save(this);
       const stage = idx.stageById.get(this.stageId);
-      const out = core.applyResult(idx, s, { stageId: this.stageId, won, seconds: this.battle.seconds }, Date.now() & 0xfffff);
+      const out = core.applyResult(idx, s, { stageId: this.stageId, won, seconds: this.battle.seconds }, Date.now() & 0xfffff, Date.now());
       persist(this.registry);
       const gains = Object.entries(stage.reward ?? {}).map(([c, n]) => `+${n} ${c}`).join(", ");
       const msg = won ? `Victory! ${gains}${out.drops.length ? `, ${out.drops.length} drop(s)` : ""}` : "Defeat - level up your heroes";

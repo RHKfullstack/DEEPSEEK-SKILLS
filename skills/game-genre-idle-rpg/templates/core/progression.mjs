@@ -8,6 +8,7 @@ import { nextStageId } from "./data.mjs";
 import { earn, spend, upgradeCost } from "./economy.mjs";
 import { rollTable } from "./loot.mjs";
 import { SAVE_VERSION } from "./save.mjs";
+import { newQuestState, recordQuestEvent } from "./quests.mjs";
 
 export function newSave(idx, now) {
   const start = [...idx.heroes.values()].filter((h) => h.unlock === "start").map((h) => h.id);
@@ -29,6 +30,7 @@ export function newSave(idx, now) {
     pity: {},
     nextUid: 1,
     totals: { battles: 0, playSeconds: 0, earned: {}, spent: {} },
+    quests: newQuestState(now),
   };
   for (const [c, n] of Object.entries(idx.data.startWallet ?? {})) earn(save, c, n);
   return save;
@@ -92,7 +94,7 @@ export function grantDrops(save, drops) {
   }
 }
 
-export function applyResult(idx, save, result, seed) {
+export function applyResult(idx, save, result, seed, now = save.lastSeen) {
   save.totals.battles++;
   save.totals.playSeconds += result.seconds;
   if (!result.won) return { drops: [], firstClear: null };
@@ -112,6 +114,14 @@ export function applyResult(idx, save, result, seed) {
     if (firstClear.pet && !save.pets.includes(firstClear.pet)) save.pets.push(firstClear.pet);
   }
   if (save.stage === stage.id) save.stage = nextStageId(idx, stage.id) ?? stage.id;
+  recordQuestEvent(idx, save, "wins", "any", 1, now);
+  recordQuestEvent(idx, save, "stage", stage.id, 1, now);
+  if (stage.boss) {
+    const lastWave = stage.waves?.at(-1) ?? [];
+    for (const enemyId of lastWave) {
+      if (idx.enemies.get(enemyId)?.boss) recordQuestEvent(idx, save, "boss", enemyId, 1, now);
+    }
+  }
   return { drops, firstClear };
 }
 
@@ -122,10 +132,11 @@ export function heroLevelCost(idx, save, heroId) {
   return { currency: curve.currency, amount: upgradeCost(curve, level) };
 }
 
-export function levelUpHero(idx, save, heroId) {
+export function levelUpHero(idx, save, heroId, now = save.lastSeen) {
   const cost = heroLevelCost(idx, save, heroId);
   if (!cost || !spend(save, cost.currency, cost.amount)) return false;
   save.heroes[heroId].level++;
+  recordQuestEvent(idx, save, "level", heroId, 1, now);
   return true;
 }
 
@@ -162,10 +173,11 @@ export function autoEquip(idx, save) {
   }
 }
 
-export function buyChest(idx, save, seed) {
+export function buyChest(idx, save, seed, now = save.lastSeen) {
   const chest = idx.data.shop?.chest;
   if (!chest || !spend(save, chest.currency, chest.price)) return null;
   const drops = rollTable(idx, chest.table, createRng(seed), save);
   grantDrops(save, drops);
+  recordQuestEvent(idx, save, "chest", "any", 1, now);
   return drops;
 }

@@ -13,6 +13,9 @@ export { rollTable } from "./loot.mjs";
 export { SAVE_VERSION, SaveError, checksum, serialize, deserialize, createStore } from "./save.mjs";
 export { offlineGains } from "./offline.mjs";
 export {
+  newQuestState, questPeriodKeys, syncQuests, recordQuestEvent, questStatus, claimQuest, claimReadyQuests,
+} from "./quests.mjs";
+export {
   newSave, canFight, heroUnitStats, teamUnits, stageWaves, startStageBattle, fightStage, grantDrops,
   applyResult, heroLevelCost, levelUpHero, equip, autoEquip, buyChest,
 } from "./progression.mjs";

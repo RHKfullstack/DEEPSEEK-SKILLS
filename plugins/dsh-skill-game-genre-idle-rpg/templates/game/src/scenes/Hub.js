@@ -7,6 +7,7 @@ import { battleSceneFor } from "./Battle.js";
 
 const NAV = [
   ["Battle", "battle"],
+  ["Quests", "quests"],
   ["Heroes", "heroes"],
   ["Bag", "bag"],
   ["Shop", "shop"],
@@ -15,8 +16,8 @@ const NAV = [
 
 /** Where a way out of the hub stands: in a row on top, or under the thumb on a phone, with the fight as the big one. */
 function navAt(i) {
-  if (!SCREEN.tall) return { x: 160 + i * 240, y: 130 };
-  return i === 0 ? { x: MID, y: 1104, w: 420, h: 104 } : { x: 96 + (i - 1) * 176, y: 1216, w: 168, h: 88 };
+  if (!SCREEN.tall) return { x: 128 + i * 205, y: 130, w: 194, h: 64 };
+  return i === 0 ? { x: MID, y: 1104, w: 420, h: 104 } : { x: 78 + (i - 1) * 141, y: 1216, w: 132, h: 88 };
 }
 
 export class Hub extends Phaser.Scene {

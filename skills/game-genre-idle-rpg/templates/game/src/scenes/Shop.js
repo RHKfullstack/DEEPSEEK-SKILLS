@@ -19,7 +19,7 @@ export class Shop extends Phaser.Scene {
     this.tweens.add({ targets: preview, angle: { from: -4, to: 4 }, duration: 900, yoyo: true, repeat: -1 });
     text(this, MID, AT.words, "Gear chest: one random item", 28);
     button(this, MID, AT.button, `Open - ${chest.price} ${currency.name}`, () => {
-      const drops = core.buyChest(idx, save(this), Date.now() & 0xfffff);
+      const drops = core.buyChest(idx, save(this), Date.now() & 0xfffff, Date.now());
       if (!drops) return toast(this, `Not enough ${currency.name}`);
       persist(this.registry);
       sfx(this, "coin");

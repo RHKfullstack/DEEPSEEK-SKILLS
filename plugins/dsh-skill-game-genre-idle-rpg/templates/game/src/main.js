@@ -9,6 +9,7 @@ import { Heroes } from "./scenes/Heroes.js";
 import { Bag } from "./scenes/Bag.js";
 import { Shop } from "./scenes/Shop.js";
 import { Settings } from "./scenes/Settings.js";
+import { Quest } from "./scenes/Quest.js";
 import { SCREEN } from "./scenes/common.js";
 
 // The owner chooses how the characters live. 2D: they have `puppet`, bones inside their own picture. 3D: a scene
@@ -26,5 +27,5 @@ new Phaser.Game({
   transparent: living.size > 0,
   ...(living.size ? {} : { backgroundColor: content.artBible.paper }), // the art bible's backing colour, never a literal
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [Preload, hub, ...battles, Heroes, Bag, Shop, Settings],
+  scene: [Preload, hub, ...battles, Heroes, Bag, Shop, Settings, Quest],
 });

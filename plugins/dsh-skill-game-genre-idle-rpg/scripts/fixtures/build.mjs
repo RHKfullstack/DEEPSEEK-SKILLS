@@ -117,7 +117,24 @@ export function passData() {
     shop: { chest: { currency: "gems", price: 30, table: "table_chest" } },
     upgrades: { heroLevel: { currency: "gold", base: 10, growth: 1.15, maxLevel: 200 } },
     offline: { capHours: 8, rate: 0.5, secondsPerClear: 30 },
-    screens: { hub: "Hub", battle: "BattleArena", heroes: "Heroes", bag: "Bag", shop: "Shop", settings: "Settings" },
+    quests: {
+      main: [
+        { id: "main_first_win", name: "First Victory", event: "stage", target: "1-1", count: 1, reward: { gold: 25 } },
+        { id: "main_meadow_boss", name: "Slime King Falls", event: "boss", target: "boss_slime_king", count: 1, reward: { gems: 10 } },
+        { id: "main_bone_lord", name: "Bone Lord Falls", event: "boss", target: "boss_bone_lord", count: 1, reward: { gems: 10 } },
+      ],
+      daily: [
+        { id: "daily_wins", name: "Daily Drills", event: "wins", target: "any", count: 2, reward: { gold: 20 } },
+      ],
+      weekly: [
+        { id: "weekly_boss", name: "Weekly Boss Hunt", event: "boss", target: "boss_slime_king", count: 1, reward: { gems: 5 } },
+      ],
+      achievements: [
+        { id: "ach_wins", name: "Veteran", event: "wins", target: "any", count: 5, reward: { gems: 10 } },
+        { id: "ach_chest", name: "Treasure Hunter", event: "chest", target: "any", count: 1, reward: { gems: 5 } },
+      ],
+    },
+    screens: { hub: "Hub", battle: "BattleArena", heroes: "Heroes", bag: "Bag", shop: "Shop", settings: "Settings", quests: "Quest" },
     sounds: { crit: "sfx_crit", coin: "sfx_coin", levelup: "sfx_levelup", click: "sfx_click", heal: "sfx_heal", bossMusic: "music_boss" },
   };
 }
@@ -146,6 +163,7 @@ export function contentFor(data) {
     { id: "Bag", kind: "menu" },
     { id: "Shop", kind: "menu" },
     { id: "Settings", kind: "menu" },
+    { id: "Quest", kind: "menu" },
   ];
   return { schemaVersion: "1.0", game: "Idle RPG gate fixture", assets, scenes };
 }
@@ -270,6 +288,38 @@ export const CASES = [
     },
   },
   {
+    name: "fail-quest-target",
+    expectExit: 1,
+    expectCodesInclude: ["P17"],
+    mutate: (d) => {
+      d.quests.main[0].target = "missing-stage";
+    },
+  },
+  {
+    name: "fail-quest-unending",
+    expectExit: 1,
+    expectCodes: ["P17"],
+    mutate: (d) => {
+      d.quests.main[0].count = 999999;
+    },
+  },
+  {
+    name: "fail-quest-nothing",
+    expectExit: 1,
+    expectCodesInclude: ["P17"],
+    mutate: (d) => {
+      d.quests.daily[0].reward = { gold: 0 };
+    },
+  },
+  {
+    name: "fail-quest-double-pay",
+    expectExit: 1,
+    expectCodesInclude: ["P17"],
+    core: (files) => {
+      files["quests.mjs"] = files["quests.mjs"].replace("if (slot.claimed[def.id] || progressOf(slot, def) < def.count) return null;", "if (progressOf(slot, def) < def.count) return null;");
+    },
+  },
+  {
     name: "fail-raw-template",
     expectExit: 1,
     expectCodesInclude: ["P02", "P03", "P04"],
@@ -319,4 +369,3 @@ export function buildCase(root, kase) {
   }
   return dir;
 }
-

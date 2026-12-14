@@ -59,6 +59,20 @@
   "shop": { "chest": { "currency": "gems", "price": 30, "table": "table_chest" } },
   "upgrades": { "heroLevel": { "currency": "gold", "base": 10, "growth": 1.15, "maxLevel": 200 } },
   "offline": { "capHours": 8, "rate": 0.5, "secondsPerClear": 30 },
-  "screens": { "hub": "REPLACE_scene_id", "battle": "REPLACE_scene_id", "heroes": "REPLACE_scene_id", "bag": "REPLACE_scene_id", "shop": "REPLACE_scene_id", "settings": "REPLACE_scene_id" },
+  "quests": {
+    "main": [
+      { "id": "REPLACE_main_quest_id", "name": "REPLACE main quest name", "event": "stage", "target": "1-1", "count": 1, "reward": { "gold": 25 } }
+    ],
+    "daily": [
+      { "id": "REPLACE_daily_quest_id", "name": "REPLACE daily quest name", "event": "wins", "target": "any", "count": 3, "reward": { "gold": 20 } }
+    ],
+    "weekly": [
+      { "id": "REPLACE_weekly_quest_id", "name": "REPLACE weekly quest name", "event": "boss", "target": "REPLACE_boss_id", "count": 1, "reward": { "gems": 5 } }
+    ],
+    "achievements": [
+      { "id": "REPLACE_achievement_id", "name": "REPLACE achievement name", "event": "chest", "target": "any", "count": 1, "reward": { "gems": 5 } }
+    ]
+  },
+  "screens": { "hub": "REPLACE_scene_id", "battle": "REPLACE_scene_id", "heroes": "REPLACE_scene_id", "bag": "REPLACE_scene_id", "shop": "REPLACE_scene_id", "settings": "REPLACE_scene_id", "quests": "REPLACE_scene_id" },
   "sounds": { "crit": "REPLACE_sfx_id", "coin": "REPLACE_sfx_id", "levelup": "REPLACE_sfx_id", "click": "REPLACE_sfx_id", "heal": "REPLACE_sfx_id", "bossMusic": "REPLACE_music_id" }
 }

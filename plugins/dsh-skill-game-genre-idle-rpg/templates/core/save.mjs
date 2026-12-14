@@ -1,10 +1,14 @@
 // Owns persistence: a versioned save with a checksum, migrations for old versions, and two storage
 // slots so one corrupted write never loses the player's progress.
 
-export const SAVE_VERSION = 1;
+import { newQuestState } from "./quests.mjs";
+
+export const SAVE_VERSION = 2;
 
 /** version -> function that returns the save at version + 1. Add one entry per format change. */
-const MIGRATIONS = {};
+const MIGRATIONS = {
+  1: (old) => ({ ...old, version: 2, quests: newQuestState(old.lastSeen || 0) }),
+};
 
 export class SaveError extends Error {}
 

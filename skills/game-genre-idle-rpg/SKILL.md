@@ -1,6 +1,6 @@
 ---
 name: game-genre-idle-rpg
-description: Use when building an idle, AFK or auto-battler RPG with hero teams, stages and bosses, gear and loot, pets, chests and offline income. Ships a tested deterministic core, data-driven screens with living 2D or 3D characters, a data template, and check-rpg.mjs, which plays the chapters as a scripted player and refuses walls, bad pacing, weak bosses, currencies without a sink and broken saves.
+description: Use when building an idle, AFK or auto-battler RPG with hero teams, stages and bosses, gear and loot, pets, chests, offline income, quests and achievements. Ships a tested deterministic core, data-driven screens with living 2D or 3D characters, a data template, and check-rpg.mjs, which plays the chapters as a scripted player and refuses walls, bad pacing, weak bosses, currencies without a sink, broken saves and impossible or double-paying quests.
 ---
 
 # Game Genre: Idle RPG
@@ -32,8 +32,8 @@ reports for this skill (`<base>`). `<engine-base>` and `<art-base>` are the base
      live. The owner decides; ask when their words do not say
    - `game-engine-web`: Phaser 4, the probe, the UI kit and the runtime gate
    - then this skill
-2. **The core decides; scenes only show.** Damage, rewards, costs, drops, unlocks, saves and offline
-   income are computed in `src/core`. That code is pure, deterministic, has no Phaser, and is
+2. **The core decides; scenes only show.** Damage, rewards, costs, drops, unlocks, saves, offline
+income, quest progress and quest claims are computed in `src/core`. That code is pure, deterministic, has no Phaser, and is
    covered by `core.test.mjs`. A scene that computes damage or a price is a second, untested game.
 3. **Every balance number lives in `content/rpg-data.json`.** Scene code holds layout numbers only
    (positions, sizes, tween times), never stats, prices or rewards.
@@ -72,7 +72,8 @@ A thinner game is a demo, not an idle RPG.
 | currencies | 2: a soft one (levels) and a premium one (chests) |
 | shop | a chest that spends the premium currency |
 | offline | idle income with a cap |
-| screens | hub, battle, heroes, bag, shop, settings |
+| quests | at least one main, daily, weekly and achievement quest; each names a real target, has a positive count and pays a real currency at least once |
+| screens | hub, battle, heroes, bag, shop, settings, quests |
 | sound | an attack and a voice of its own for every hero and enemy; a sound for every skill; an sfx for crit, coin, levelup, click and heal; music in the hub and in every fight scene |
 
 **The order of work.** The heroes, enemies and pets are living bodies made from their pictures: with bones in
@@ -109,7 +110,7 @@ Copy-Item -Recurse <godot-base>/templates/living-game stage3d
 content/rpg-data.json      the game data (Step 2); every REPLACE value is replaced (P04)
 content/game-content.json  the art inventory and scenes, written with game-art-pipeline (Step 3)
 src/core/                  the systems: rng, data, stats, combat, economy, loot, save,
-                           progression, offline, index, core.test.mjs
+progression, offline, quests, index, core.test.mjs
 src/state.js               core bridge: indexed data, save store, loadGame, persist
 src/main.js                Phaser config and scene list
 src/scenes/Preload.js      loads art and sound, binds the HUD to the art bible, installs the probe
@@ -121,6 +122,7 @@ src/scenes/Heroes.js       portraits, power, level-up buttons
 src/scenes/Bag.js          owned gear, "Equip best"
 src/scenes/Shop.js         the premium chest
 src/scenes/Settings.js     sound, save now, reset (asks twice)
+src/scenes/Quest.js       main, daily, weekly and achievement progress with Claim buttons
 src/scenes/common.js       inventory layers, wallet header, menu backdrop, back button
 src/puppet.mjs, src/puppet-body.js   from game-living-2d, unchanged: the bodies of a 2D game
 public/puppets/            the bodies, cut from the pictures by game-living-2d
@@ -169,7 +171,8 @@ pass a font family or a colour to a screen and never copy a built-in one; a miss
 | `shop.chest` | `{ currency, price, table }` |
 | `upgrades.heroLevel` | `{ currency, base, growth, maxLevel }`; the cost of level L is `round(base x growth^(L-1))` |
 | `offline` | `{ capHours, rate, secondsPerClear }`: while closed, the best cleared stage's reward x `rate`, once per `secondsPerClear`, capped at `capHours` |
-| `screens` | `{ hub, battle, heroes, bag, shop, settings }`, each a scene id in the inventory |
+| `quests` | `{ main:[], daily:[], weekly:[], achievements:[] }`; each `{ id, name, event, target, count, reward }`. Events: `wins` (target `any`), `stage` (stage id), `boss` (boss enemy id in a boss stage's last wave), `chest` (target `any`), `level` (hero id). `count` is a positive whole number; `reward` pays positive whole amounts of real currencies |
+| `screens` | `{ hub, battle, heroes, bag, shop, settings, quests }`, each a scene id in the inventory |
 | `skills[].sound` | the `sfx` asset made for that skill |
 | `sounds` | `{ crit, coin, levelup, click, heal }`, what every fighter shares, each an `sfx` asset; optional `bossMusic`, a `music` asset played on boss stages |
 
@@ -228,6 +231,14 @@ Rules for these lists:
   `persist(registry)` writes the save after every change and bumps `saveRev`, and the wallet header
   redraws on `changedata-saveRev`. The store keeps a backup slot and falls back to it when the main
   copy is corrupt.
+- **Saves and quests.** The save format is version 2. `deserialize` migrates a version 1 save by adding empty
+  quest state and keeps its wallet, heroes, stage, loot and totals. Quest progress lives in the save as
+  `main` and `achievements` forever, and `daily` / `weekly` under a UTC day key and a Monday-start week key
+  from the game clock. When the key advances the period resets; a clock set backwards never resets or pays.
+  `applyResult` records `wins`, `stage` and `boss` events; `buyChest` records `chest`; `levelUpHero` records
+  `level`; each takes the game time in milliseconds. `core.questStatus(idx, save, now)` is the only list the
+  Quest screen draws; `core.claimQuest(idx, save, id, now)` marks the claim before paying and returns the
+  reward once or `null`. The core never claims automatically: the screen button or the simulation does.
 - **Battle.** `core.startStageBattle(idx, save, save.stage, seed)` returns a battle. `update()` calls
   `battle.step((delta / 1000) * speed)` and animates every event it returns:
 
@@ -275,7 +286,8 @@ Pass the tests as a glob. On Node 24, `node --test src/core` with a directory fa
 scripted player that:
 
 - spends everything: chests, then the best gear, then the cheapest level-up
-- fights the current stage
+- claims every completed quest (its rewards join the same wallet and are spent and counted by P08 and P10)
+- fights the current stage using game-clock milliseconds for quest periods
 - farms the last cleared stage after a loss
 
 It prints a `BOSS` line per chapter and a last line ending in `-> PASS` or `-> FAIL`. Its report is
@@ -301,6 +313,7 @@ The codes in the first group (`P01` to `P06`) block the simulation.
 | P14 | a screen or a chapter scene is missing or the wrong kind, or a fighter is not listed in its battle scene |
 | P15 | the core tests fail or are missing |
 | P16 | a hero or enemy without an `attack` and a `voice` of its own, a skill without a `sound`, a `sounds` role that is missing or is not an `sfx` asset, `bossMusic` is not a `music` asset, or the hub or a fight scene has no `music` |
+| P17 | a quest or achievement cannot be finished by the scripted player or its matching events, has no positive count, names an unknown event or target, pays nothing or the wrong amount, pays twice, or a quest group is missing |
 
 Tune with the data, never with the gate:
 
@@ -315,7 +328,9 @@ Tune with the data, never with the gate:
 Never lower a threshold, shorten the simulation or remove a stage to get a pass.
 
 Proof that the gate still refuses: `node <base>/scripts/run-fixtures.mjs` should print
-`CASES 16 | MISMATCH 0`.
+`CASES 20 | MISMATCH 0`. The four new P17 cases prove it refuses an unknown quest target, a quest
+the scripted player can never finish, a reward that pays nothing, and a core mutant that pays a
+reward twice.
 
 ## Stop conditions
 

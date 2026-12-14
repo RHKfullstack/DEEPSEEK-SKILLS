@@ -13,11 +13,13 @@ import { join, resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const MIN = { heroes: 4, roles: 3, enemies: 6, chapters: 2, stagesPerChapter: 5, slots: 4, itemsPerSlot: 2, rarities: 3, pets: 2, currencies: 2 };
-const SCREENS = ["hub", "battle", "heroes", "bag", "shop", "settings"];
+const SCREENS = ["hub", "battle", "heroes", "bag", "shop", "settings", "quests"];
 const ART_KINDS = { hero: ["character"], enemy: ["enemy"], boss: ["boss"], pet: ["character", "npc", "prop"], item: ["icon"], skill: ["icon", "fx"], currency: ["icon"] };
 const BATTLE_SCENE_KINDS = ["battle", "arena"];
 const SOUND_ROLES = ["crit", "coin", "levelup", "click", "heal"]; // what all fighters share; blows, voices and skills have their own
-const CORE_EXPORTS = ["indexData", "newSave", "fightStage", "applyResult", "levelUpHero", "heroLevelCost", "autoEquip", "buyChest", "teamUnits", "teamPower", "offlineGains", "claimOffline", "serialize", "deserialize", "createStore", "createBattle", "startStageBattle"];
+const CORE_EXPORTS = ["indexData", "newSave", "fightStage", "applyResult", "levelUpHero", "heroLevelCost", "autoEquip", "buyChest", "teamUnits", "teamPower", "offlineGains", "claimOffline", "serialize", "deserialize", "createStore", "createBattle", "startStageBattle", "syncQuests", "recordQuestEvent", "questStatus", "claimQuest", "claimReadyQuests"];
+const QUEST_GROUPS = ["main", "daily", "weekly", "achievements"];
+const QUEST_EVENTS = ["wins", "stage", "boss", "chest", "level"];
 const MAX_ATTEMPTS_PER_STAGE = 400;
 const BUDGET_FACTOR = 3;
 const DEFAULT_PACING_FACTOR = 2;
@@ -196,6 +198,59 @@ function checkSounds(d, inventory, scenes, fail) {
   }
 }
 
+/** Quest definitions name real targets, have reachable counts, and every reward pays a real currency. */
+function checkQuests(d, fail) {
+  const q = d.quests;
+  if (!q || typeof q !== "object" || Array.isArray(q)) {
+    fail("P17", "quests", "missing - add main, daily, weekly and achievement quests to rpg-data");
+    return;
+  }
+  const stages = new Set(idxStageIds(d));
+  const bosses = new Set((d.enemies ?? []).filter((e) => e.boss).map((e) => e.id));
+  const heroes = new Set((d.heroes ?? []).map((h) => h.id));
+  const currencies = new Set((d.currencies ?? []).map((c) => c.id));
+  const seen = new Set();
+  for (const scope of QUEST_GROUPS) {
+    const list = q[scope];
+    if (!Array.isArray(list) || list.length === 0) {
+      fail("P17", `quests.${scope}`, `needs at least one ${scope} quest or achievement`);
+      continue;
+    }
+    list.forEach((quest, i) => {
+      const where = `quests.${scope}[${quest?.id || i}]`;
+      if (!quest?.id || typeof quest.id !== "string") fail("P17", where, "missing string id");
+      else if (seen.has(quest.id)) fail("P17", where, `duplicate quest id "${quest.id}" - a reward must never be paid twice`);
+      else seen.add(quest.id);
+      if (typeof quest?.name !== "string" || !quest.name.trim()) fail("P17", where, "missing name");
+      if (!QUEST_EVENTS.includes(quest?.event)) fail("P17", where, `unknown event "${quest?.event}" - use ${QUEST_EVENTS.join(", ")}`);
+      const target = quest?.target;
+      if (quest?.event === "wins" || quest?.event === "chest") {
+        if (target !== "any") fail("P17", where, `event ${quest.event} must name target "any"`);
+      } else if (quest?.event === "stage") {
+        if (!stages.has(target)) fail("P17", where, `names unknown stage target "${target}"`);
+      } else if (quest?.event === "boss") {
+        if (!bosses.has(target)) fail("P17", where, `names unknown boss target "${target}" - it must be an enemy marked boss`);
+      } else if (quest?.event === "level") {
+        if (!heroes.has(target)) fail("P17", where, `names unknown hero target "${target}"`);
+      }
+      if (!isInt(quest?.count) || quest.count < 1) fail("P17", where, `count must be a whole number >= 1, got ${JSON.stringify(quest?.count)}`);
+      const reward = quest?.reward;
+      if (!reward || typeof reward !== "object" || Array.isArray(reward) || !Object.keys(reward).length) {
+        fail("P17", where, "reward is empty - a quest that pays nothing is not a quest");
+      } else {
+        for (const [c, n] of Object.entries(reward)) {
+          if (!currencies.has(c)) fail("P17", where, `reward names unknown currency "${c}"`);
+          else if (!isInt(n) || n < 1) fail("P17", where, `reward.${c} must be a whole number >= 1, got ${JSON.stringify(n)} - pays nothing`);
+        }
+      }
+    });
+  }
+}
+
+function idxStageIds(d) {
+  return (d.chapters ?? []).flatMap((ch) => (ch.stages ?? []).map((st) => st.id));
+}
+
 function runCoreTests(coreDir, fail) {
   const tests = [];
   const walk = (dir) => {
@@ -221,43 +276,57 @@ function simulate(core, data, seed) {
   const save = core.newSave(idx, 0);
   let s = seed;
   let clock = 0;
+  const questClaimed = new Set();
   const totalTarget = idx.stages.reduce((n, st) => n + st.targetMinutes, 0) * 60;
   const budget = totalTarget * BUDGET_FACTOR;
   const rows = [];
   let upgrades = 0;
-  const spendAll = () => {
-    while (core.buyChest(idx, save, s++)) upgrades++;
+  const claimReady = (nowMs) => {
+    const out = core.claimReadyQuests(idx, save, nowMs);
+    for (const got of out.claimed) questClaimed.add(got.id);
+  };
+  const spendAll = (nowMs) => {
+    for (;;) {
+      if (!core.buyChest(idx, save, s++, nowMs)) break;
+      upgrades++;
+      claimReady(nowMs);
+    }
     core.autoEquip(idx, save);
     for (;;) {
       const options = save.team.map((id) => ({ id, cost: core.heroLevelCost(idx, save, id) })).filter((o) => o.cost);
       options.sort((x, y) => x.cost.amount - y.cost.amount);
-      if (!options.length || !core.levelUpHero(idx, save, options[0].id)) break;
+      if (!options.length || !core.levelUpHero(idx, save, options[0].id, nowMs)) break;
       upgrades++;
+      claimReady(nowMs);
     }
   };
   for (const stage of idx.stages) {
     let attempts = 0;
     for (;;) {
-      spendAll();
+      spendAll(Math.round(clock * 1000));
       const r = core.fightStage(idx, save, stage.id, s++);
-      core.applyResult(idx, save, r, s++);
       clock += r.seconds;
+      const nowMs = Math.round(clock * 1000);
+      core.applyResult(idx, save, r, s++, nowMs);
+      claimReady(nowMs);
       attempts++;
       if (r.won) {
         const power = core.teamPower(core.teamUnits(idx, save).map((u) => u.stats));
         rows.push({ stage: stage.id, chapter: stage.chapter, boss: !!stage.boss, attempts, battleSeconds: r.seconds, minutes: Math.round((clock / 60) * 10) / 10, upgrades, power });
         break;
       }
-      if (attempts >= MAX_ATTEMPTS_PER_STAGE || clock > budget) return { rows, stuck: { stage: stage.id, attempts, minutes: Math.round(clock / 60) }, save, idx };
+      if (attempts >= MAX_ATTEMPTS_PER_STAGE || clock > budget) return { rows, stuck: { stage: stage.id, attempts, minutes: Math.round(clock / 60) }, save, idx, questClaimed: [...questClaimed] };
       const farm = save.cleared.at(-1);
       if (farm) {
         const f = core.fightStage(idx, save, farm, s++);
-        core.applyResult(idx, save, f, s++);
         clock += f.seconds;
+        const farmMs = Math.round(clock * 1000);
+        core.applyResult(idx, save, f, s++, farmMs);
+        claimReady(farmMs);
       }
     }
   }
-  return { rows, stuck: null, save, idx };
+  return { rows, stuck: null, save, idx, questClaimed: [...questClaimed] };
 }
 
 function judgeSim(sim, data, fail) {
@@ -333,6 +402,53 @@ function probeSave(core, sim, fail) {
   }
 }
 
+/** Every quest can finish, pays its stated reward exactly once, and is reachable by the scripted player. */
+function probeQuests(core, sim, findings, fail) {
+  const data = sim.idx.data;
+  const claimedByPlay = new Set(sim.questClaimed ?? []);
+  // When another gate already explains why the run stopped (a wall, pacing or no sink),
+  // it is not a quest defect that the scripted player never reached or bought the trigger.
+  const simulationClean = !sim.stuck && !findings.some((f) => !f.code.startsWith("P17"));
+  if (simulationClean) {
+    for (const def of sim.idx.questDefs ?? []) {
+      if (!claimedByPlay.has(def.id)) fail("P17", `quests.${def.scope}[${def.id}]`, "cannot be finished by the scripted player within the game's content");
+    }
+  }
+  const when = 3 * 86400000 + 12 * 3600000;
+  for (const scope of QUEST_GROUPS) {
+    for (const def of data.quests?.[scope] ?? []) {
+      const where = `quests.${scope}[${def.id}]`;
+      try {
+        const save = core.newSave(sim.idx, when);
+        const before = { ...save.wallet };
+        core.recordQuestEvent(sim.idx, save, def.event, def.target, def.count, when);
+        const status = core.questStatus(sim.idx, save, when).find((x) => x.id === def.id && x.scope === scope);
+        if (!status?.completed) {
+          fail("P17", where, `cannot be finished after ${def.count} matching event(s)`);
+          continue;
+        }
+        const reward = core.claimQuest(sim.idx, save, def.id, when);
+        if (!reward) {
+          fail("P17", where, "completed quest paid nothing when claimed");
+          continue;
+        }
+        const after = { ...save.wallet };
+        const currencies = new Set([...Object.keys(before), ...Object.keys(after), ...Object.keys(def.reward ?? {})]);
+        for (const c of currencies) {
+          const paid = (after[c] ?? 0) - (before[c] ?? 0);
+          const stated = def.reward?.[c] ?? 0;
+          if (paid !== stated) fail("P17", where, `reward mismatch for ${c}: stated ${stated}, paid ${paid}`);
+          if (stated > 0 && paid <= 0) fail("P17", where, `pays nothing for ${c}`);
+        }
+        const second = core.claimQuest(sim.idx, save, def.id, when);
+        if (second || JSON.stringify(after) !== JSON.stringify(save.wallet)) fail("P17", where, "paid twice: a second claim changed the wallet or succeeded");
+      } catch (e) {
+        fail("P17", where, `quest probe threw: ${e.message}`);
+      }
+    }
+  }
+}
+
 export async function checkRpg(opts) {
   const findings = [];
   const fail = (code, where, msg) => findings.push({ code, where, msg });
@@ -358,6 +474,7 @@ export async function checkRpg(opts) {
   checkScreens(data, scenes, fail);
   checkSpawns(data, scenes, fail);
   checkSounds(data, inventory, scenes, fail);
+  checkQuests(data, fail);
 
   const corePath = resolve(root, opts.core);
   let core = null;
@@ -377,7 +494,7 @@ export async function checkRpg(opts) {
     runCoreTests(dirname(corePath), fail);
   }
   const summary = { heroes: (data.heroes ?? []).length, stages: (data.chapters ?? []).reduce((n, c) => n + (c.stages ?? []).length, 0) };
-  const blocking = findings.some((f) => ["P01", "P02", "P03", "P04", "P05", "P06"].includes(f.code));
+  const blocking = findings.some((f) => ["P01", "P02", "P03", "P04", "P05", "P06", "P17"].includes(f.code));
   if (core && !blocking) {
     try {
       core.indexData(data);
@@ -386,7 +503,10 @@ export async function checkRpg(opts) {
       if (JSON.stringify(sim.rows) !== JSON.stringify(again.rows)) fail("P13", "core", "two runs with the same seed differ - Math.random or Date.now inside the core");
       judgeSim(sim, data, fail);
       probeSave(core, sim, fail);
+      probeQuests(core, sim, findings, fail);
       summary.simMinutes = sim.rows.at(-1)?.minutes ?? null;
+      summary.quests = (data.quests ? QUEST_GROUPS.reduce((n, g) => n + (data.quests[g]?.length ?? 0), 0) : 0);
+      summary.questsClaimed = sim.questClaimed?.length ?? 0;
       summary.rows = sim.rows;
       summary.stuck = sim.stuck;
     } catch (e) {
@@ -414,7 +534,7 @@ async function main() {
   else {
     for (const r of res.summary.rows ?? []) if (r.boss) console.log(`BOSS ${r.stage.padEnd(6)} chapter=${r.chapter} cleared at ${r.minutes} min, attempts=${r.attempts}, fight=${r.battleSeconds} s, power=${r.power}`);
     for (const f of res.findings) console.log(`FAIL ${f.code} ${f.where}: ${f.msg}`);
-    console.log(`CHECK-RPG heroes=${res.summary.heroes} stages=${res.summary.stages} simMinutes=${res.summary.simMinutes ?? "-"} findings=${res.findings.length} -> ${res.findings.length ? "FAIL" : "PASS"}`);
+    console.log(`CHECK-RPG heroes=${res.summary.heroes} stages=${res.summary.stages} quests=${res.summary.quests ?? 0} claimed=${res.summary.questsClaimed ?? 0} simMinutes=${res.summary.simMinutes ?? "-"} findings=${res.findings.length} -> ${res.findings.length ? "FAIL" : "PASS"}`);
   }
   process.exit(res.findings.length ? 1 : 0);
 }

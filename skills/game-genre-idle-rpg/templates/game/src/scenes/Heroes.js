@@ -27,7 +27,7 @@ export class Heroes extends Phaser.Scene {
       text(this, ROW.words, y, hero.name, 28);
       const info = text(this, ROW.words, y + 36, "", SCREEN.tall ? 20 : 22);
       const levelUp = button(this, ROW.button, y + 16, "", () => {
-        if (core.levelUpHero(idx, s, id)) {
+        if (core.levelUpHero(idx, s, id, Date.now())) {
           persist(this.registry);
           sfx(this, "levelup");
           refresh();

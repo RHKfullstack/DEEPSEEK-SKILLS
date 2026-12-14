@@ -1,0 +1,8 @@
+failure,response,code_path,notes
+packet_loss,The client retries commit with the same server request id and receives the stored response without a second mutation.,server/economy.mjs:95,server-issued intents and Idempotency-Replayed response header
+high_latency,Intents expire after a bounded server-side window and are rejected with intent_expired so the client creates a fresh request.,server/economy.mjs:98,no realtime simulation loop is claimed
+desync,Server state wins: a stale cloud save or offline window returns 409 and the client reloads the authoritative record.,server/saves.mjs:61,optimistic save_version conflict
+disconnect_mid_trade,"Every value-bearing commit runs in one immediate SQLite transaction, so a dropped connection cannot leave a partial wallet, inventory or audit entry.",server/database.mjs:22,single_db_transaction boundary
+reconnect,Refresh rotation restores the same account and character with fresh tokens; the previous access and refresh tokens stop resolving.,server/accounts.mjs:138,no fresh character is created
+tick_overrun,There is no realtime tick loop in this request/response backend; atomic fixed-window rate limits reject overload with 429 and Retry-After.,server/rate-limits.mjs:9,explicit non-applicability of simulation ticks
+clock_skew,"The server clock alone decides offline income, daily keys, token expiry and intent expiry; client clock fields and headers are ignored or rejected.",server/economy.mjs:216,X-Client-Time header is never read

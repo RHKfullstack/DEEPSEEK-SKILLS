@@ -1,0 +1,18 @@
+{
+  "name": "game-backend-online-server-reference",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Copyable server-authoritative reference backend for the game-backend skill: intents, ledger, audit, versioned saves, rate limits and state export.",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node server/start.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:cheats": "node tests/run-cheat-tests.mjs",
+    "export:state": "node scripts/export-state.mjs",
+    "export:net": "node scripts/export-net.mjs",
+    "check:net": "node scripts/export-net.mjs --check"
+  }
+}

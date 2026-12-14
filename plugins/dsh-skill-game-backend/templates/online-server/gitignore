@@ -1,0 +1,6 @@
+var/
+node_modules/
+tests/.tmp/
+*.sqlite
+*.sqlite-*
+backend/state-package.json

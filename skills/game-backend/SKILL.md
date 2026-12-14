@@ -82,6 +82,49 @@ who ran it), `pkg.refs` (every operation, account and character reference resolv
 and `pkg.coverage` (no empty evidence section). They fail first because a package that cannot prove
 where it came from cannot prove anything inside it.
 
+## Reference template: `templates/online-server/`
+
+When the owner wants a copyable online server rather than only the gate, start from the zero-dependency
+Node 24 + SQLite reference backend in `templates/online-server/`. It implements the phases below as
+runnable code: server-issued intents, conditional wallet/inventory debits, append-only ledger and audit
+tables with gapless triggers, versioned cloud save 1 -> 2 with future-version refusal, server-clock
+offline income capped at eight hours, rotating single-active sessions, a server-derived leaderboard and
+fixed-window server rate limits. The same `core/rules.mjs` holds prices, recipes, rewards and caps so a
+client can display them, while only the server commits them.
+
+```powershell
+cd templates/online-server
+node --test tests/rules.test.mjs tests/reference.test.mjs
+node --test tests/economy-correction.test.mjs
+node --test tests/quests.test.mjs
+node tests/run-cheat-tests.mjs --db var/evidence.sqlite
+node scripts/export-state.mjs --db var/evidence.sqlite --out backend/state-package.json --exported-by operator --build local-test
+powershell -NoProfile -File <skill-base>/scripts/check-state-model.ps1 -Package backend/state-package.json
+```
+
+The shipped template has been exercised locally: 29 cheat/fault checks pass (changed price, repeated
+packet, client clock set forward, two logins at once, partial-craft rollback, rate limits, save version
+refusal, append-only triggers, trusted-IP signup burst cap, raw JSON null/array 400s, forged quest
+progress/outcome rejected, incomplete quest claim writes no ledger) plus file-backed economy-correction
+and quest-lifecycle tests. Quests are server-authoritative main/daily/weekly/achievement boards with
+UTC/Monday period keys, forward-only clock watermarks persisted even by GET, delete-protected quest
+state, exactly-once ledger claims and server-decided
+chest/level/battle triggers; tests cover period reset, backwards clock, rollback and restart persistence.
+The file-backed export passes all 39 state-model checks, and a local
+`VACUUM INTO` backup reports `integrity=ok`. SQLite has no role `GRANT`, so the template enforces
+immutability with `BEFORE UPDATE`/`BEFORE DELETE` triggers; a PostgreSQL port must add the `REVOKE
+UPDATE, DELETE, TRUNCATE` and insert-only grants named above.
+
+Read `templates/online-server/README.md` before claiming it is production-ready. Its Caddy/Compose
+files and Nakama + PostgreSQL blueprint are **not executed** where Docker is absent; real Nakama runtime
+integration is not provided. The scripted economy-correction runner ships in `scripts/economy-correction.mjs`
+and must still be drilled on the owner's chosen production host before paid/competitive launch. Its
+`--approver game-operations-lead` value is only an operator-asserted CLI label, not authenticated identity;
+production must enforce verified OS/service identity or signed approval-ticket verification before
+`--apply`. Recovery email delivery is a stub, and realtime netcode is not claimed: authority/failure rows
+export cleanly, but `net/netconfig.json` is intentionally absent because no realtime tick/snapshot/rewind
+channel exists. Never fill those numbers without a real drill.
+
 ## Phase 1 - Identity: account, character, session
 
 - **Account and character are different rows.** The account holds the wallet, the entitlements and the

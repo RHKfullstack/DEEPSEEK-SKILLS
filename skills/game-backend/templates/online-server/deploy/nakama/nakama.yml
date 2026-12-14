@@ -1,0 +1,23 @@
+# Blueprint only: values marked with ${...} must be supplied by the compose environment.
+name: game-online-nakama-1
+logger:
+  level: INFO
+  stdout: true
+session:
+  token_expiry_sec: 900
+  refresh_token_expiry_sec: 604800
+  single_socket: true
+socket:
+  server_key: ${NAKAMA_SERVER_KEY}
+  port: 7350
+  max_message_size_bytes: 4096
+  max_request_size_bytes: 4096
+database:
+  address:
+    - postgres:5432
+  username: nakama
+  password: ${POSTGRES_PASSWORD}
+  name: nakama
+runtime:
+  path: /nakama/data/modules
+  http_key: ${NAKAMA_HTTP_KEY}

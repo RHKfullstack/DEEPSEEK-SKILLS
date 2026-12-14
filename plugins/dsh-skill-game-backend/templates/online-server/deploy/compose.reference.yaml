@@ -1,0 +1,70 @@
+name: game-online-reference
+
+services:
+  game-api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: game-api:${BUILD_ID:?set BUILD_ID in deploy/.env}
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8080
+      DB_PATH: /data/reference.sqlite
+      TRUST_PROXY: "1"
+      BUILD_ID: ${BUILD_ID:?set BUILD_ID in deploy/.env}
+      GAME_NAME: ${GAME_NAME:-Aetherfall Reference Online}
+    volumes:
+      - game-data:/data
+    expose:
+      - "8080"
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then((r) => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1));"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    networks:
+      - game-net
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      game-api:
+        condition: service_healthy
+    environment:
+      GAME_DOMAIN: ${GAME_DOMAIN:?set GAME_DOMAIN in deploy/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - game-net
+
+networks:
+  game-net:
+
+volumes:
+  game-data:
+  caddy-data:
+  caddy-config:

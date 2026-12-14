@@ -1,0 +1,11 @@
+system,owner,reward,reconcile,tolerance_ms,reject_rule,evidence,notes
+account_session,server,no,snap,0,reject,server/accounts.mjs:75,one active session per account; second login revokes the first token
+cloud_save,server,no,snap,0,reject,server/saves.mjs:41,optimistic save_version check; future versions refused; value fields rejected
+shop_purchase,server,yes,snap,0,reject,server/economy.mjs:138,server catalogue price; client sends sku intent only; idempotent request id
+craft_consume,server,yes,snap,0,reject,server/economy.mjs:157,server recipe consumes ore and gold atomically before granting output
+daily_reward,server,yes,snap,0,reject,server/economy.mjs:201,one claim per UTC day derived from server clock
+offline_income,server,yes,snap,0,reject,server/economy.mjs:216,server last_seen_at_ms and server clock; eight-hour cap; client clock ignored
+mail_claim,server,yes,snap,0,reject,server/economy.mjs:181,conditional mail claim; claimed_at marks the row and the mail is never deleted
+leaderboard_score,server,yes,snap,0,reject,server/saves.mjs:76,score derived from authoritative inventory; no client score endpoint
+chat_message,server,no,snap,0,reject,server/http-server.mjs:116,persisted chat moderated by server rate limit; no realtime relay in this template
+client_theme_preference,client,no,none,0,ignore,core/rules.mjs:176,cosmetic UI preference only; persisted through versioned cloud save

@@ -1,0 +1,52 @@
+# UNVERIFIED BLUEPRINT: never started in this workspace (Docker unavailable).
+# It contains no game rules; port the reference core to Nakama RPCs before using it.
+name: game-online-nakama-blueprint
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nakama
+      POSTGRES_USER: nakama
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/nakama/.env}
+    volumes:
+      - nakama-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nakama -d nakama"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - nakama-net
+
+  nakama:
+    image: heroiclabs/nakama:3.42.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NAKAMA_SERVER_KEY: ${NAKAMA_SERVER_KEY:?set NAKAMA_SERVER_KEY in deploy/nakama/.env}
+      NAKAMA_HTTP_KEY: ${NAKAMA_HTTP_KEY:?set NAKAMA_HTTP_KEY in deploy/nakama/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/nakama/.env}
+    volumes:
+      - ./nakama.yml:/nakama/data/nakama.yml:ro
+    command:
+      - "/bin/sh"
+      - "-ec"
+      - >-
+        /nakama/nakama migrate up --database.address "nakama:${POSTGRES_PASSWORD}@postgres:5432/nakama" &&
+        exec /nakama/nakama --config /nakama/data/nakama.yml --database.address "nakama:${POSTGRES_PASSWORD}@postgres:5432/nakama"
+    expose:
+      - "7349"
+      - "7350"
+      - "7351"
+    networks:
+      - nakama-net
+
+networks:
+  nakama-net:
+
+volumes:
+  nakama-postgres:

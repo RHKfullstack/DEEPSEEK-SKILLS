@@ -64,8 +64,8 @@ here.
    | A phone app: an Android/APK build, a Capacitor shell, an app installed on a device | `mobile-build` + `webapp-build` + `ui-design`, in the same turn |
    | Web UI and visual craft | `ui-design` |
    | Design in another medium | `creative-designer` |
-   | A game the player will see, any genre | `game-design` + `game-art-pipeline`, plus `game-engine-web` for a browser or HTML5 game - all in the same turn |
-   | A 3D game, a game `.exe`, rigged or living characters in any style (cartoon, chibi, realistic), Godot or Blender work, and before downloading any of those tools | `game-engine-godot` + `game-design` |
+   | A game the player will see, any genre, in a browser or as an `.exe` | `game-design` + `game-engine-godot`, then `game-art-pipeline` for its pictures and sound, and `game-engine-web` for a browser game. Its characters are living 3D bodies in both places; a generated picture is their concept, never the character itself. Flat 2D pictures only when the owner asked for them |
+   | Rigged or living characters in any style (cartoon, chibi, realistic), a picture that must become a 3D character, Godot or Blender work, and before downloading any of those tools | `game-engine-godot` |
    | An idle, AFK or auto-battler RPG: hero team, stages, gear, pets, offline income | `game-genre-idle-rpg`, on the turn the build starts, after `game-design` names the genre |
    | Game feel, frame data, 3D rendering or frame-time at release | `game-client-2d`, `game-client-3d`, `game-quality-gate` |
    | Multiplayer, a game server, accounts or a shop | `game-netcode`, `game-backend` |
@@ -92,9 +92,10 @@ here.
 
    **The skill guard enforces both rules, every time.** A `write` or `edit` is refused until a skill
    other than the three always-on ones is loaded - retrying does not get past it. Writing game code
-   (Phaser, PixiJS, a canvas game, a `game.html`) is refused until `game-art-pipeline` and
-   `game-engine-web` are loaded, writing `rpg-data.json` until `game-genre-idle-rpg` is loaded, and
-   writing a Godot project until `game-engine-godot` is loaded. Downloading Godot or Blender directly
+   (Phaser, PixiJS, a canvas game, a `game.html`) is refused until `game-engine-godot`,
+   `game-art-pipeline` and `game-engine-web` are loaded, writing `game-content.json` until
+   `game-engine-godot` and `game-art-pipeline` are, writing `rpg-data.json` until
+   `game-genre-idle-rpg` is, and writing a Godot project until `game-engine-godot` is. Downloading Godot or Blender directly
    is always refused: `game-tools.mjs` looks for the installed copy first. The owner decides a game's
    design: a `design.json` that quotes words or a yes the owner never gave is refused, and so is a style
    changed after their yes.

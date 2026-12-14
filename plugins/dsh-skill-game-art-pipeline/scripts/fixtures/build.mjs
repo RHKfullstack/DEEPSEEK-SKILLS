@@ -2,7 +2,7 @@
 // The pictures are synthetic, painted here with seeded noise so the gate has real bytes to judge;
 // they exist only to exercise the gate and never ship in a game.
 
-import { mkdirSync, writeFileSync, copyFileSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -129,31 +129,29 @@ function addUi(dir, doc, rounded) {
   doc.assets.push({ id: "ui_panel", kind: "ui", description: "a violet nine-slice panel with a dark plum border and rounded corners", source: "procedural", generator: "tools/make-ui.mjs", file: "public/assets/ui/ui_panel.png" });
 }
 
-const MAKE_AUDIO = join(dirname(fileURLToPath(import.meta.url)), "..", "make-audio.mjs");
+const SOUND = join(dirname(fileURLToPath(import.meta.url)), "..", "sound");
 
-/** Renders sounds with the shipped synth, from a project copy of it, and lists them in the first scene. */
-function addAudio(dir, doc, { silent = false, unplayed = false } = {}) {
-  copyFileSync(MAKE_AUDIO, join(dir, "tools/make-audio.mjs"));
-  const sounds = [
-    { id: "sfx_hit", kind: "sfx", args: ["--sfx", "hit"], ext: "wav", description: "a short punchy thud with a dull crunch when a blow lands" },
-    { id: "music_battle", kind: "music", args: ["--music", "battle", "--bars", "8"], ext: "ogg", description: "a driving minor-key battle loop with bass, pulse lead and steady drums" },
-  ];
-  for (const s of sounds) {
-    const out = `public/audio/${s.id}.wav`;
-    const formats = s.ext === "wav" ? "wav" : s.ext;
-    const command = `node tools/make-audio.mjs ${s.args.join(" ")} --out ${out} --formats ${formats}`;
-    const run = spawnSync(process.execPath, [join(dir, "tools/make-audio.mjs"), ...s.args, "--out", join(dir, out), "--formats", formats], { encoding: "utf8" });
-    if (run.status !== 0) throw new Error(`make-audio failed: ${run.stderr}`);
-    const file = out.replace(/wav$/, s.ext);
-    doc.assets.push({ id: s.id, kind: s.kind, description: s.description, source: "procedural", generator: "tools/make-audio.mjs", command, file });
-  }
-  if (silent) {
-    const wav = readFileSync(join(dir, "public/audio/sfx_hit.wav"));
-    wav.fill(0, 44);
-    writeFileSync(join(dir, "public/audio/sfx_hit.wav"), wav);
-  }
+/** A small sound design: one two-part loop and the sounds of the fighters. */
+function soundDesign(people) {
+  const tune = "A4:1 C5:1 E5:1 D5:1 | C5:1 A4:1 G4:2", back = "E5:1 D5:1 C5:1 A4:1 | G4:1 A4:1 C5:2", band = (notes) => ({ bars: 4, chords: "Am | F | C | G", parts: [{ play: "flute", notes, repeat: 2 }, { play: "marimba", as: "broken" }, { play: "bass", as: "bass", rhythm: "x.x.5.x." }, { play: "frame", rhythm: "x..ox.o." }] });
+  const blow = (on, size) => ({ about: "fixture", layers: [{ do: "hit", on, size }, { do: "thump", deep: 90 }] }), cry = (from, to) => ({ about: "fixture", layers: [{ do: "cry", from, to }] });
+  return { schemaVersion: "1.0", title: "fixture", owner: { words: "fixture: wooden and close, like a toy theatre", approved: "fixture: yes, this is the sound" }, space: { size: 0.3, wet: 0.3 },
+    music: { music_battle: { about: "fixture", tempo: 120, sections: { A: band(tune), B: band(back) } } },
+    sfx: { sfx_hit: blow("wood", 1), ...Object.fromEntries(people.flatMap((id, i) => [[`atk_${id}`, blow(["blade", "slime", "stone", "bone"][i % 4], 1 + i * 0.3)], [`vox_${id}`, cry(700 - i * 140, 420 - i * 90)]])) } };
+}
+
+/** Renders the design with a project copy of the maker, makes the page, and lists the sounds. */
+function addAudio(dir, doc, { silent = false, unplayed = false, sound } = {}) {
+  cpSync(SOUND, join(dir, "tools/sound"), { recursive: true });
+  const people = doc.assets.filter((a) => ["character", "enemy", "boss"].includes(a.kind)), design = soundDesign(people.map((a) => a.id)), path = join(dir, "content/sound.json"), save = () => writeFile(path, JSON.stringify(design, null, 2));
+  const make = (...args) => { const run = spawnSync(process.execPath, [join(dir, "tools/sound/make.mjs"), "--design", path, "--root", dir, ...args], { encoding: "utf8" }); if (run.status !== 0) throw new Error(`sound maker failed: ${run.stderr}`); };
+  save(); make("--formats", "ogg"); make("--board", join(dir, ".work/sound-board.html"));
+  for (const id of [...Object.keys(design.music), ...Object.keys(design.sfx)]) doc.assets.push({ id, kind: id.startsWith("music") ? "music" : "sfx", description: "a small wooden toy-theatre sound that only the fixture pack uses", source: "procedural", generator: "tools/sound/make.mjs", command: `node tools/sound/make.mjs --design content/sound.json --only ${id} --formats ogg`, file: `public/audio/${id}.ogg` });
+  for (const a of people) a.sounds = { attack: `atk_${a.id}`, voice: `vox_${a.id}` };
+  if (silent) { const wav = Buffer.alloc(44 + 44100 * 2); wav.write("RIFF", 0); wav.writeUInt32LE(36 + 88200, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(44100, 24); wav.writeUInt32LE(88200, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(88200, 40); writeFileSync(join(dir, "public/audio/sfx_hit.wav"), wav); doc.assets.find((a) => a.id === "sfx_hit").file = "public/audio/sfx_hit.wav"; }
   doc.scenes[0].music = "music_battle";
   if (!unplayed) doc.scenes[0].sfx = ["sfx_hit"];
+  if (sound) { sound(design, doc); save(); }
 }
 
 function onKey(c) {
@@ -174,7 +172,14 @@ const BIBLE = {
   lighting: "warm key light from upper left, soft cool rim light from the right",
   negative: "text, letters, watermark, signature, frame, border, extra limbs, blurry, photorealism",
   keyColor: "#ff00ff",
+  flatCharacters: "the owner of this fixture asked for flat 2D pictures",
 };
+
+/** A 3D stage sheet with a body on disk for each of these names. */
+function livingStage(dir, names) {
+  writeFile(join(dir, "stage3d/design.json"), JSON.stringify({ stage: { model: "res://models/arena.glb" }, cast: Object.fromEntries(names.map((n) => [n, { model: `res://models/${n}.glb` }])) }));
+  for (const n of [...names, "arena"]) writeFile(join(dir, `stage3d/models/${n}.glb`), "fixture body");
+}
 
 const SPRITES = [
   { id: "hero_knight", kind: "character", w: 160, h: 200, body: [58, 110, 200], head: [250, 214, 180], accent: [242, 193, 78], description: "a young knight in sky-blue plate armour with a golden crest, round cheeks, holding a short sword" },
@@ -379,6 +384,36 @@ export const CASES = [
     mutate: (dir, doc) => addAudio(dir, doc, { unplayed: true }),
   },
   {
+    name: "fail-nobody-asked",
+    expectExit: 1,
+    expectCodes: ["A16"],
+    mutate: (dir, doc) => addAudio(dir, doc, { sound: (d) => (d.owner = { words: "", approved: "" }) }),
+  },
+  {
+    name: "fail-changed-sound",
+    expectExit: 1,
+    expectCodes: ["A16"],
+    mutate: (dir, doc) => addAudio(dir, doc, { sound: (d) => (d.music.music_battle.tempo = 90) }),
+  },
+  {
+    name: "fail-ringtone",
+    expectExit: 1,
+    expectCodes: ["A16"],
+    mutate: (dir, doc) => addAudio(dir, doc, { sound: (d) => (d.music.music_battle.sections = { A: { bars: 4, chords: "Am", parts: [{ play: "marimba", as: "broken" }] } }) }),
+  },
+  {
+    name: "fail-one-hit-for-all",
+    expectExit: 1,
+    expectCodes: ["A17", "A11"],
+    mutate: (dir, doc) => addAudio(dir, doc, { sound: (d, all) => { const [a, b] = all.assets.filter((x) => x.sounds); b.sounds.attack = a.sounds.attack; } }),
+  },
+  {
+    name: "fail-mute-fighter",
+    expectExit: 1,
+    expectCodes: ["A17", "A11"],
+    mutate: (dir, doc) => addAudio(dir, doc, { sound: (d, all) => delete all.assets.find((x) => x.sounds).sounds }),
+  },
+  {
     name: "fail-reused-unkeyed",
     expectExit: 1,
     expectCodes: ["A07", "A08", "A09"],
@@ -394,6 +429,45 @@ export const CASES = [
     expectCodes: ["A12"],
     mutate: (dir, doc) => {
       doc.codeWaivers.push({ file: "src/battle.js", line: 2, reason: "left over from an earlier draft of the battle scene" });
+    },
+  },
+  {
+    name: "fail-flat-characters",
+    expectExit: 1,
+    expectCodes: ["A15"],
+    mutate: (dir, doc) => {
+      doc.artBible = { ...doc.artBible };
+      delete doc.artBible.flatCharacters;
+    },
+  },
+  {
+    name: "pass-living",
+    expectExit: 0,
+    expectCodes: [],
+    mutate: (dir, doc) => {
+      doc.artBible = { ...doc.artBible };
+      delete doc.artBible.flatCharacters;
+      livingStage(dir, ["hero_knight", "hero_mage", "slime_green", "golem_boss", "villager_baker", "villager_smith"]);
+      writeFile(join(dir, "public/stage/index.pck"), "exported");
+      writeFile(join(dir, "public/stage/index.js"), "ctx.arc(0, 0, 1, 0, 7);\n");
+      const world = (s) => s.layers.filter((id) => !id.endsWith("_sky"));
+      for (const s of doc.scenes) {
+        const gone = world(s);
+        doc.assets = doc.assets.filter((a) => !gone.includes(a.id));
+        s.living = "stage3d/design.json";
+        s.layers = s.layers.filter((id) => !gone.includes(id));
+        s.ambient = [{ id: "embers", kind: "particles", targets: ["spark_fx"], note: "golden embers rise over the stage and fade out" }];
+      }
+    },
+  },
+  {
+    name: "fail-living-picture",
+    expectExit: 1,
+    expectCodes: ["A14"],
+    mutate: (dir, doc) => {
+      livingStage(dir, ["hero_knight", "hero_mage", "slime_green"]);
+      doc.scenes[0].living = "stage3d/design.json";
+      doc.scenes[1].living = "stage3d/missing.json";
     },
   },
   {

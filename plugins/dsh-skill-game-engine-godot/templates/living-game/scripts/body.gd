@@ -29,6 +29,7 @@ var _ways: Array = []           # {angle, speed, at}: the directions the clips r
 var _weapon: MeshInstance3D
 var _gaze: LookAtModifier3D
 var _flash := StandardMaterial3D.new()
+var _glare := 0.0
 var _cloth: Array = []
 var _size := 1.0
 var _turn := {"act": false, "hit": false}
@@ -37,14 +38,19 @@ var _twist := 0.0
 var _gait := Vector2.ZERO
 var _guard := 0.0
 var _flow := Vector3.ZERO
+var _wings: Array = []           # [mesh, rest transform, side]: what beats by itself, named in "flap"
+var _sore := -1.0               # when the last blow was felt
+var _beat := randf() * 9.0
 var _yaw := 0.0
+
+static var _known := {}         # what was learned about a model and its clips: the second body of a kind enters at once
 
 func setup(entry: Dictionary, style: Look) -> LivingBody:
 	spec = entry; look = style
 	return self
 
 func _ready() -> void:
-	model = load(spec.model).instantiate(); add_child(model); add_to_group("living")
+	model = _once(spec.model, func() -> PackedScene: return load(spec.model)).instantiate(); add_child(model); add_to_group("living")
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
 	var players := model.find_children("*", "AnimationPlayer", true, false)
 	if players.is_empty(): _player = AnimationPlayer.new(); model.add_child(_player); _player.add_animation_library("", AnimationLibrary.new())
@@ -53,6 +59,10 @@ func _ready() -> void:
 	if spec.has("clips_from"): ClipLoan.lend(load(spec.clips_from), spec.get("loan", _clip_names()), skeleton, _player, bone)
 	_size = float(spec.height) / _standing_height(); model.scale = Vector3.ONE * _size
 	_dress(); _measure_all(); _build_graph(); _build_gaze(); _yaw = global_rotation.y
+
+static func _once(key: String, make: Callable) -> Variant:
+	if not _known.has(key): _known[key] = make.call()
+	return _known[key]
 
 # ---- reading the model ----------------------------------------------------------------------------
 static func plain(n: String) -> String:
@@ -77,7 +87,7 @@ func _clip_names() -> Array:
 	return spec.clips.values() + spec.get("blows", []).map(func(b): return b.clip)
 
 func _dress() -> void:
-	_flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; _flash.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; _flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; _flash.albedo_color = Color(0, 0, 0, 0)
+	_flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; _flash.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; _flash.albedo_color = Color.BLACK      # added light fades to black, not by alpha: the browser's renderer ignores alpha here
 	var worn: Array = spec.get("wear", [])
 	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		var held := m.get_parent() is BoneAttachment3D
@@ -87,6 +97,7 @@ func _dress() -> void:
 		var hangs: bool = String(m.name) in spec.get("hang", [])
 		var coat := look.coat(m, hangs)
 		if hangs: _hang(m, coat)
+		if String(m.name) in spec.get("flap", []): _wings.append([m, m.transform, 1.0 if _wings.size() % 2 == 0 else -1.0])
 
 ## A cape is a stiff mesh. These axes let the shader bend it: which way is down, back and sideways for this mesh.
 func _hang(m: MeshInstance3D, coat: Array) -> void:
@@ -101,7 +112,7 @@ func _hang(m: MeshInstance3D, coat: Array) -> void:
 # ---- measuring the clips --------------------------------------------------------------------------
 func _measure_all() -> void:
 	for clip in _clip_names():
-		if not facts.has(clip): facts[clip] = _measure(clip)
+		if not facts.has(clip): facts[clip] = _once("%s %s %s %s" % [spec.model, clip, spec.height, spec.get("weapon", "")], _measure.bind(clip)).duplicate()
 	if facts[spec.clips.run].move.y < -0.1:      # the model looks the other way: turn it, and everything measured on it
 		model.rotation.y = PI
 		for f in facts.values(): f.move = -f.move
@@ -136,7 +147,13 @@ func _node(clip: String) -> AnimationNodeAnimation:
 ## A travelling clip as the legs need it: it starts on the standing left foot, lasts as long as the others, and may run
 ## backwards. The body can then turn from any direction to any other without the feet changing places.
 func _in_step(clip: String, backward: bool, length: float) -> String:
-	var name_ := "step_%s%s" % [clip.get_file(), "_back" if backward else ""]; var from := _player.get_animation(clip); var made := Animation.new(); made.length = length; made.loop_mode = Animation.LOOP_LINEAR
+	var name_ := "step_%s%s" % [clip.get_file(), "_back" if backward else ""]
+	if not _player.has_animation_library("steps"): _player.add_animation_library("steps", AnimationLibrary.new())
+	_player.get_animation_library("steps").add_animation(name_, _once("%s %s %s" % [spec.model, name_, length], _cut.bind(clip, backward, length)))
+	return "steps/" + name_
+
+func _cut(clip: String, backward: bool, length: float) -> Animation:
+	var from := _player.get_animation(clip); var made := Animation.new(); made.length = length; made.loop_mode = Animation.LOOP_LINEAR
 	var keys := int(ceilf(from.length * 40.0))
 	for t in from.get_track_count():
 		var type := from.track_get_type(t)
@@ -148,9 +165,7 @@ func _in_step(clip: String, backward: bool, length: float) -> String:
 				Animation.TYPE_POSITION_3D: made.position_track_insert_key(to, part * length, from.position_track_interpolate(t, at))
 				Animation.TYPE_ROTATION_3D: made.rotation_track_insert_key(to, part * length, from.rotation_track_interpolate(t, at))
 				Animation.TYPE_SCALE_3D: made.scale_track_insert_key(to, part * length, from.scale_track_interpolate(t, at))
-	if not _player.has_animation_library("steps"): _player.add_animation_library("steps", AnimationLibrary.new())
-	_player.get_animation_library("steps").add_animation(name_, made)
-	return "steps/" + name_
+	return made
 
 func _build_graph() -> void:
 	var c: Dictionary = spec.clips
@@ -213,8 +228,8 @@ func act(clip: String, rate := 1.0) -> void:
 
 ## legs false: the body keeps walking and only the part above the waist takes the hit.
 func react(role: String, rate := 1.25, legs := true) -> void:
-	if not spec.clips.has(role): return
-	_fire("hit", spec.clips[role], rate); (_graph.get_node("hit_a" if _turn.hit else "hit_b") as AnimationNodeOneShot).filter_enabled = not legs
+	if not spec.clips.has(role) or _beat - _sore < 0.18: return      # two slots need this long to blend; three blows at once are one jolt
+	_sore = _beat; _fire("hit", spec.clips[role], rate); (_graph.get_node("hit_a" if _turn.hit else "hit_b") as AnimationNodeOneShot).filter_enabled = not legs
 
 func _only_above_waist(n: AnimationNode) -> void:
 	var path := String(_player.get_node(_player.root_node).get_path_to(skeleton))
@@ -225,12 +240,16 @@ func _fire(pair: String, clip: String, rate: float) -> void:
 	(_graph.get_node("clip_" + now) as AnimationNodeAnimation).animation = clip; _tree["parameters/rate_%s/scale" % now] = rate
 	_tree["parameters/%s/request" % now] = AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE; _tree["parameters/%s/request" % before] = AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT
 
-## Back on its own legs: action clips let go, so the feet follow the body again at once.
-func release() -> void: for s in SLOTS: _tree["parameters/%s/request" % s] = AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT
+## Back on its own legs: what holds the legs lets go, so the feet follow the body again at once. A hit felt only above the
+## waist runs out by itself: told to fade out while it still fades in, it would jump to its full pose first.
+func release() -> void:
+	for s: String in SLOTS:
+		if s.begins_with("hit") and (_graph.get_node(s) as AnimationNodeOneShot).filter_enabled: continue
+		_tree["parameters/%s/request" % s] = AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT
 
 func fall() -> void: _tree["parameters/life/transition_request"] = "fallen"
 
-func flash(amount: float) -> void: _flash.albedo_color = Color(1, 0.85, 0.65, amount)
+func flash(amount: float) -> void: _glare = amount
 
 func tip() -> Vector3: return skeleton.global_transform * _tip_local()
 
@@ -244,7 +263,7 @@ func blade() -> Array:
 ## One step of life. dt 0 holds the pose: that is the freeze of a hit. on_foot is false while an action owns the legs.
 func advance(dt: float, on_foot := true) -> void:
 	walking = on_foot
-	_flash.albedo_color.a = move_toward(_flash.albedo_color.a, 0.0, get_physics_process_delta_time() * 6.0)
+	_glare = move_toward(_glare, 0.0, get_physics_process_delta_time() * 6.0); _flash.albedo_color = Color(_glare, _glare * 0.85, _glare * 0.65)
 	if dt <= 0.0: return
 	var local := global_basis.orthonormalized().inverse() * travel; var flat := Vector2(local.x, local.z) if walking else Vector2.ZERO; var speed := flat.length(); var turn := 0.0
 	if speed > 0.4 and _ways.size():
@@ -264,6 +283,9 @@ func advance(dt: float, on_foot := true) -> void:
 	var spin := wrapf(global_rotation.y - _yaw, -PI, PI) / dt; _yaw = global_rotation.y
 	_flow = _flow.lerp(local + Vector3(clampf(spin, -8, 8) * 0.35, 0, 0), 1.0 - exp(-6.0 * dt))
 	for c: ShaderMaterial in _cloth: c.set_shader_parameter("flow", _flow)
+	_beat += dt
+	for w in _wings:      # a wing turns about the bone that carries it, along the line the body looks
+		var ahead: Vector3 = (w[0].get_parent().global_basis.inverse() * global_basis.z).normalized(); w[0].transform = Transform3D(Basis(ahead, w[2] * sin(_beat * 55.0) * 0.45), Vector3.ZERO) * w[1]
 
 ## Hips and legs turn to where the body travels; the spine turns back, so chest, shield and eyes stay on the other one.
 func _turn_hips() -> void:

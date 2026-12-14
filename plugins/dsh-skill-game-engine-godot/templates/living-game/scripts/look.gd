@@ -4,9 +4,11 @@ extends RefCounted
 ## shading: "toon" drawn light with outlines, "soft" painted toy, "flat" faceted low-poly, "real" the model's own materials.
 
 var d: Dictionary
-var title: SystemFont
-var body: SystemFont
+var title: Font
+var body: Font
 var _grain: NoiseTexture2D
+var _kept := [load("res://shaders/toon.gdshader"), load("res://shaders/body.gdshader"), load("res://shaders/outline.gdshader")]      # a shader nobody holds is thrown away, and a browser needs seconds to build it again
+var plain := RenderingServer.get_current_rendering_method() == "gl_compatibility"      # the renderer of a browser and of most phones
 
 func _init(look: Dictionary) -> void:
 	d = look; title = _font(look.font, 700); body = _font(look.font, 400)
@@ -14,7 +16,9 @@ func _init(look: Dictionary) -> void:
 func color(n: String) -> Color: return Color(d.colors[n])
 func number(n: String, usual: float) -> float: return float(d.get(n, usual))
 
-func _font(names: Array, weight: int) -> SystemFont:
+func _font(names: Array, weight: int) -> Font:
+	# A browser has no fonts of its own to lend: a game for the web brings its font as a file.
+	if d.get("font_file", "") != "": var own := FontVariation.new(); own.base_font = load(d.font_file); own.variation_embolden = 0.4 if weight > 500 else 0.0; return own
 	var f := SystemFont.new(); f.font_names = PackedStringArray(names); f.font_weight = weight
 	return f
 
@@ -28,7 +32,7 @@ func coat(m: MeshInstance3D, hangs := false, outlined := true) -> Array:
 			var s := ShaderMaterial.new(); s.shader = load("res://shaders/toon.gdshader" if d.shading == "toon" else "res://shaders/body.gdshader")
 			s.set_shader_parameter("skin", src.albedo_texture); s.set_shader_parameter("tint", src.albedo_color)
 			if d.shading == "toon":
-				s.set_shader_parameter("shade", color("ambient"))
+				s.set_shader_parameter("shade", color("ambient")); if not outlined: s.set_shader_parameter("rim", 0.0)      # a rim is for bodies; on the ground it would be a bright ring
 				if outlined and number("outline", 2.5) > 0.0:
 					var o := ShaderMaterial.new(); o.shader = load("res://shaders/outline.gdshader"); o.set_shader_parameter("width", number("outline", 2.5)); o.set_shader_parameter("ink", color("shade")); s.next_pass = o; out.append(o)
 			else: s.set_shader_parameter("facets", d.shading == "flat" and not hangs)
@@ -52,6 +56,13 @@ func _noise() -> NoiseTexture2D:
 		_grain = NoiseTexture2D.new(); _grain.seamless = true; _grain.as_normal_map = true; _grain.bump_strength = 5.0; _grain.noise = FastNoiseLite.new(); _grain.noise.frequency = 0.03; _grain.noise.fractal_octaves = 5
 	return _grain
 
+## The browser's renderer draws a light with shadows in a second pass and adds it to a picture that is already converted
+## for the screen, which makes it far too bright. This is the share that gives the brightness the owner's numbers ask for.
+func _shadow_share() -> float:
+	if not plain: return 1.0
+	var under := color("ambient").srgb_to_linear().get_luminance() * (0.55 if d.shading == "toon" else number("ambient_energy", 0.35)); var over := color("key").srgb_to_linear().get_luminance() * number("key_energy", 1.0); var r := under / maxf(over, 0.01); var g := 1.0 / 2.2
+	return pow(pow(1.0 + r, g) - pow(r, g), 1.0 / g) * 0.8
+
 ## Sky, air and the key light.
 func light(world: Node3D) -> void:
 	var env := Environment.new(); var sky := ProceduralSkyMaterial.new(); var drawn: bool = d.shading in ["toon", "flat"]      # plain colours, as the owner gave them
@@ -62,8 +73,9 @@ func light(world: Node3D) -> void:
 	env.ssao_enabled = d.shading != "toon"; env.ssao_intensity = 2.2; env.ssao_radius = 0.8
 	var fog := number("fog_density", 0.0)
 	if fog > 0.0 and drawn: env.fog_enabled = true; env.fog_light_color = color("sky_low"); env.fog_density = fog; env.fog_sky_affect = 0.0
+	elif fog > 0.0 and plain: env.fog_enabled = true; env.fog_light_color = color("sky_low").lightened(0.15); env.fog_density = fog * 0.6; env.fog_sky_affect = 0.0
 	elif fog > 0.0: env.volumetric_fog_enabled = true; env.volumetric_fog_density = fog; env.volumetric_fog_albedo = color("sky_low").lightened(0.45); env.volumetric_fog_length = 60
 	env.adjustment_enabled = true; env.adjustment_saturation = number("saturation", 1.0); env.adjustment_contrast = number("contrast", 1.0)
 	var we := WorldEnvironment.new(); we.environment = env; world.add_child(we)
-	var key := DirectionalLight3D.new(); key.light_color = color("key"); key.light_energy = number("key_energy", 1.0); var a: Array = d.get("key_angle", [-48, 145]); key.rotation_degrees = Vector3(a[0], a[1], 0)
+	var key := DirectionalLight3D.new(); key.light_color = color("key"); key.light_energy = number("key_energy", 1.0) * _shadow_share(); var a: Array = d.get("key_angle", [-48, 145]); key.rotation_degrees = Vector3(a[0], a[1], 0)
 	key.shadow_enabled = true; key.directional_shadow_max_distance = 42; world.add_child(key)

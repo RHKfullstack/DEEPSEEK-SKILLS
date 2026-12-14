@@ -1,21 +1,22 @@
 #!/usr/bin/env node
 // Decides whether a Godot game follows the owner's design and has living characters.
 //
-//   node check-godot.mjs --root <project> [--exe <exported game>] [--no-shots]
+//   node check-godot.mjs --root <project> [--exe <exported game>] [--web <exported folder>] [--no-shots]
 //
 // Reads design.json, loads every cast model, plays the demo, presses the keys, takes pictures with the real renderer,
-// and starts the exported game. Pictures go to <project>/.work/godot-check/sheet.png.
+// starts the exported game, and plays the web game in a real browser. Pictures go to <project>/.work/godot-check/.
 // Exit: 0 PASS, 1 FAIL, 2 usage error or no Godot on this computer.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { downloadSize, findBrowser, runWeb } from "./web-run.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
 const value = (n) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : undefined);
 const stop = (m) => { console.error(m); process.exit(2); };
-if (!value("--root")) stop("usage: node check-godot.mjs --root <project> [--exe <exported game>] [--no-shots]");
+if (!value("--root")) stop("usage: node check-godot.mjs --root <project> [--exe <exported game>] [--web <exported folder>] [--no-shots]");
 const ROOT = resolve(value("--root"));
 if (!existsSync(join(ROOT, "project.godot"))) stop(`no project.godot in ${ROOT}`);
 
@@ -25,13 +26,17 @@ const fail = (code, text) => { if (!found.some((f) => f[1] === text)) { found.pu
 // What the owner's word for a style means in heads. A word that is not here is judged by design.json alone.
 const STYLE = [[/chibi|super.?deformed/i, 1.5, 3.3], [/cartoon|toon/i, 3, 6.5], [/anime|manga/i, 5, 8.2], [/realis/i, 6.5, 8.6]];
 const ROLES = ["idle", "run", "hit", "fall"];
-const SLIDE = 0.25, ALIVE = 0.6, FRAME_MS = 16.7;
+const SLIDE = 0.25, ALIVE = 0.6, FRAME_MS = 16.7, WEB_LIGHT = 0.12, WEB_MB = 40, WEB_FPS = 30, WEB_STILL = 1.5;
 
 // ---- G01, G02: the owner's design -------------------------------------------------------------------
 let design = {};
 const sheet = join(ROOT, "design.json");
 if (!existsSync(sheet)) fail("G01", "design.json is missing: the owner's design has not been written down");
 else try { design = JSON.parse(readFileSync(sheet, "utf8")); } catch (e) { fail("G01", `design.json is not JSON: ${e.message}`); }
+const everyone = () => [...new Set([design.player, ...(design.allies ?? []), ...(design.pets ?? []), ...(design.foes ?? [])].filter(Boolean))];
+// A stage for rules that live in the page: battle.tscn. It has no keys and no words of its own.
+const inPage = /run\/main_scene="res:\/\/battle\.tscn"/.test(readFileSync(join(ROOT, "project.godot"), "utf8"));
+let desktopLight = null;
 const open = [];
 (function walk(v, path) {
   if (typeof v === "string") { if (/^REPLACE\b/.test(v)) open.push(path); } else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) { if (/^REPLACE\b/.test(k)) open.push(`${path}.${k}`); walk(x, path ? `${path}.${k}` : k); }
@@ -50,7 +55,9 @@ if (found.length === 0) {
   if (known && least > 0 && (least < known[1] - 0.01 || most > known[2] + 0.01)) fail("G02", `style "${design.style.name}" is ${known[1]} to ${known[2]} heads tall, but heads_tall says ${least} to ${most}`);
   if (!["toon", "soft", "flat", "real"].includes(design.look?.shading)) fail("G02", `look.shading "${design.look?.shading}" is not toon, soft, flat or real`);
   if (!Object.keys(design.cast ?? {}).length) fail("G02", "cast is empty");
-  for (const w of [design.player, ...(design.foes ?? [])]) if (w && !design.cast?.[w]) fail("G02", `"${w}" is not in cast`);
+  for (const w of everyone()) if (!design.cast?.[w]) fail("G02", `"${w}" is not in cast`);
+  if (inPage) for (const w of Object.keys(design.cast ?? {})) if (!everyone().includes(w)) fail("G02", `"${w}" is in cast, but not player, allies, pets or foes, so the rehearsal never shows it`);
+  for (const [w, c] of Object.entries(design.cast ?? {})) if (c.sculpt?.picture && !existsSync(join(ROOT, c.sculpt.picture.replace(/^res:\/\//, "")))) fail("G02", `${w}: the picture ${c.sculpt.picture} it was made from does not exist`);
 }
 const finish = (extra = "") => { console.log(`CHECK-GODOT style=${design.style?.name ?? "none"} cast=${Object.keys(design.cast ?? {}).length} findings=${found.length}${extra} -> ${found.length ? "FAIL" : "PASS"}`); process.exit(found.length ? 1 : 0); };
 if (found.length) finish();
@@ -99,7 +106,7 @@ if (!found.length) {
   const facts = godot("playing the demo", ["--headless", ...inside("motion", "--demo")]); const run = facts.find((f) => f.kind === "run"); const bodies = facts.filter((f) => f.kind === "body");
   if (!run || !run.living) fail("G07", 'the demo shows no character: add each one to the group "living"');
   let steps = 0;
-  for (const who of new Set([design.player, ...(design.foes ?? [])].filter(Boolean))) if (!bodies.some((b) => b.who.startsWith(who) && (b.ticks ?? 60) >= 60)) fail("G07", `${who} is not seen in the demo, so nobody has checked how it moves. Let the demo reach everyone, and name each character's node after its entry in cast`);
+  for (const who of everyone()) if (!bodies.some((b) => b.who.startsWith(who) && (b.ticks ?? 60) >= 60)) fail("G07", `${who} is not seen in the demo, so nobody has checked how it moves. Let the demo reach everyone, and name each character's node after its entry in cast`);
   for (const b of bodies) {
     if (!b.bones) { fail("G07", `${b.who} has no skeleton in the game`); continue; }
     if (b.ticks < 60) continue;
@@ -113,7 +120,8 @@ if (!found.length) {
   if (run?.living && steps < 8) fail("G08", `the demo shows only ${steps} walking steps; let the characters travel so their feet can be judged`);
 
   // ---- G10: the keys ----------------------------------------------------------------------------------
-  for (const k of godot("pressing the keys", ["--headless", ...inside("keys")])) {
+  if (inPage && !Object.keys(design.controls ?? {}).length) console.log("  no keys here: the controls are in the page, and check-runtime.mjs presses them");
+  else for (const k of godot("pressing the keys", ["--headless", ...inside("keys")])) {
     if (!k.ok) fail("G10", k.action === "none" ? k.why : `${k.action}: pressing ${k.event} does nothing. Give the player what this key does, or take the key out of controls`);
     else console.log(`  ${k.action} (${k.event}): ${k.why}`);
   }
@@ -127,6 +135,7 @@ if (!found.length) {
       if (s.spread < 0.02) fail("G11", "a picture is one flat colour");
       if (s.change < 0.004) fail("G11", "the pictures do not change: nothing moves on the screen");
       if (s.gpu_ms > FRAME_MS) fail("G11", `a frame takes ${s.gpu_ms.toFixed(1)} ms on this graphics card; ${FRAME_MS} is the limit for 60 a second`);
+      desktopLight = s.mean;
       console.log(`  ${s.count} pictures, ${s.gpu_ms.toFixed(1)} ms a frame: ${join(to, "sheet.png")}`);
     }
   }
@@ -140,4 +149,30 @@ if (value("--exe")) {
   else if (statSync(file).mtimeMs < newest(ROOT)) fail("G12", "the exported game is older than the project; export it again");
   else { const r = spawnSync(file, ["--headless", "--fixed-fps", "60", "--quit-after", "3600", "--", "--demo"], { encoding: "utf8", timeout: 180000, windowsHide: true, cwd: dirname(file) }); if (r.status !== 0 || /SCRIPT ERROR|Failed to load|Cannot open file/.test(`${r.stdout}${r.stderr}`)) fail("G12", `the exported game does not run: ${(`${r.stdout}${r.stderr}`.match(/.*(?:ERROR|Failed|Cannot).*/)?.[0] ?? `exit code ${r.status}`).slice(0, 200)}`); else console.log("  the exported game runs"); }
 }
-finish();
+// ---- G13: the game in a browser ---------------------------------------------------------------------------
+if (value("--web")) {
+  const dir = resolve(value("--web")); const main = join(dir, "index.html"); const pck = existsSync(dir) ? readdirSync(dir).find((f) => f.endsWith(".pck")) : null;
+  const newest = (d) => Math.max(0, ...readdirSync(d, { withFileTypes: true }).filter((e) => !e.name.startsWith(".") && e.name !== "build").map((e) => (e.isDirectory() ? newest(join(d, e.name)) : /\.(?:gd|gdshader|gdshaderinc|tscn|json|glb|wav|ogg)$/.test(e.name) ? statSync(join(d, e.name)).mtimeMs : 0)));
+  if (!existsSync(main) || !pck) fail("G13", `${dir} holds no exported web game: export the preset "Web" to <folder>/index.html`);
+  else if (statSync(join(dir, pck)).mtimeMs < newest(ROOT)) fail("G13", "the web game is older than the project; export it again");
+  else if (!findBrowser()) fail("G13", "no Chrome or Edge on this computer, so nobody has seen the web game. Set CHROME_PATH");
+  else {
+    const size = downloadSize(dir); const w = await runWeb({ dir, cast: everyone(), shots: join(ROOT, ".work", "godot-check") });
+    if (!inPage && !design.look.font_file) fail("G13", "a browser has no installed fonts, so the words fall back to a plain one: put the font in the project and name it in look.font_file");
+    for (const e of w.errors.slice(0, 4)) fail("G13", `in the browser: ${e.slice(0, 220)}`);
+    if (!w.ready) fail("G13", "the game never started in the browser");
+    else {
+      for (const who of everyone()) if (!w.seen[who]) fail("G13", `${who} never appears in the browser`); else if (w.seen[who].moved < 8) fail("G13", `${who} stands like a statue in the browser: ${w.seen[who].moved} bones move`);
+      const mean = w.pictures.reduce((a, p) => a + p.mean, 0) / Math.max(1, w.pictures.length); const fps = [...w.fps].sort((a, b) => a - b)[Math.floor(w.fps.length / 2)] ?? 0; const slow = /swiftshader|llvmpipe|software|basic render/i.test(w.gpu);
+      if (!w.pictures.length) fail("G13", "the browser gave no picture");
+      else if (w.pictures.some((p) => p.spread < 0.02)) fail("G13", "the browser shows one flat colour");
+      else if (w.change < 0.004) fail("G13", "nothing moves in the browser");
+      if (desktopLight !== null && w.pictures.length && Math.abs(mean - desktopLight) > WEB_LIGHT) fail("G13", `the light is wrong in the browser: brightness ${mean.toFixed(2)}, and ${desktopLight.toFixed(2)} on the desktop. The browser's renderer adds lights with shadows and see-through glow differently; keep the template's look.gd and fade added light to black`);
+      if (w.still > WEB_STILL && !slow) fail("G13", `the page stands still for ${w.still.toFixed(1)} s in the middle of the game; ${WEB_STILL} is the most. Something is built when it is first shown: make it once, keep it, and show it once while the page still loads`);
+      if (fps < WEB_FPS && !slow) fail("G13", `${fps} frames a second in the browser; ${WEB_FPS} is the least`);
+      if (size > WEB_MB) fail("G13", `a visitor downloads ${size.toFixed(1)} MB; ${WEB_MB} is the limit`);
+      console.log(`  in the browser: ${Object.keys(w.seen).length} characters alive, ${fps} frames a second${slow ? " (no graphics card, not judged)" : ""}, brightness ${mean.toFixed(2)}${desktopLight === null ? "" : ` against ${desktopLight.toFixed(2)}`}, ${size.toFixed(1)} MB to download, ready in ${w.loaded.toFixed(1)} s here, longest standstill after that ${w.still.toFixed(2)} s`);
+    }
+  }
+}
+finish(value("--web") ? " web=yes" : "");

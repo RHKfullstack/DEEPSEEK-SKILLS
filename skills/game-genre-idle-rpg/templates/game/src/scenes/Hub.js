@@ -19,15 +19,7 @@ export class Hub extends Phaser.Scene {
   }
 
   create() {
-    const [sky] = drawLayers(this);
-    this.clouds = this.add.tileSprite(640, 160, 1280, 320, sky.texture.key).setAlpha(0.3);
-    this.children.moveTo(this.clouds, 1);
-    save(this).team.forEach((id, i) => {
-      const walker = this.add.image(220 + i * 140, 690, idx.heroes.get(id).art).setOrigin(0.5, 1).setScale(0.6);
-      this.tweens.add({ targets: walker, x: 1060 - i * 110, duration: 7000 + i * 900, yoyo: true, repeat: -1, onYoyo: () => walker.setFlipX(true), onRepeat: () => walker.setFlipX(false) });
-      this.tweens.add({ targets: walker, y: 684, duration: 260, yoyo: true, repeat: -1 });
-    });
-    embers(this, 700);
+    this.drawWorld();
     text(this, 640, 40, content.game, 40);
     walletHeader(this);
     playMusic(this);
@@ -37,6 +29,18 @@ export class Hub extends Phaser.Scene {
       this.registry.set("offlineShown", true);
       toast(this, `Welcome back: ${Object.entries(gains.rewards).map(([c, n]) => `+${n} ${c}`).join(", ")}`);
     }
+  }
+
+  drawWorld() {
+    const [sky] = drawLayers(this);
+    this.clouds = this.add.tileSprite(640, 160, 1280, 320, sky.texture.key).setAlpha(0.3);
+    this.children.moveTo(this.clouds, 1);
+    save(this).team.forEach((id, i) => {
+      const walker = this.add.image(220 + i * 140, 690, idx.heroes.get(id).art).setOrigin(0.5, 1).setScale(0.6);
+      this.tweens.add({ targets: walker, x: 1060 - i * 110, duration: 7000 + i * 900, yoyo: true, repeat: -1, onYoyo: () => walker.setFlipX(true), onRepeat: () => walker.setFlipX(false) });
+      this.tweens.add({ targets: walker, y: 684, duration: 260, yoyo: true, repeat: -1 });
+    });
+    embers(this, 700);
   }
 
   update(_t, delta) {

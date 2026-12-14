@@ -26,13 +26,13 @@ export function passData() {
       { id: "hero_cleric", name: "Sister Mae", role: "healer", art: "hero_cleric", unlock: "firstClear", base: u(170, 16, 14, 0.9), growth: { hp: 1.07, atk: 1.06, def: 1.05 }, skills: ["mend", "blessing"] },
     ],
     skills: [
-      { id: "shield_wall", name: "Shield Wall", icon: "icon_shield_wall", kind: "shield", target: "allies", power: 1.2, cooldown: 8 },
-      { id: "volley", name: "Volley", icon: "icon_volley", kind: "damage", target: "all", power: 0.8, cooldown: 6 },
-      { id: "fireball", name: "Fireball", icon: "icon_fireball", kind: "damage", target: "lowest", power: 2.6, cooldown: 7 },
-      { id: "mend", name: "Mend", icon: "icon_mend", kind: "heal", target: "lowest", power: 2.2, cooldown: 5 },
-      { id: "blessing", name: "Blessing", icon: "icon_blessing", kind: "buff", target: "allies", stat: "atk", pct: 0.25, seconds: 5, cooldown: 12 },
-      { id: "boss_slam", name: "Ground Slam", icon: "icon_slam", kind: "damage", target: "all", power: 1.3, cooldown: 6 },
-      { id: "boss_roar", name: "Bone Roar", icon: "icon_roar", kind: "buff", target: "self", stat: "atk", pct: 0.3, seconds: 6, cooldown: 14 },
+      { id: "shield_wall", name: "Shield Wall", sound: "sfx_shield_wall", icon: "icon_shield_wall", kind: "shield", target: "allies", power: 1.2, cooldown: 8 },
+      { id: "volley", name: "Volley", sound: "sfx_volley", icon: "icon_volley", kind: "damage", target: "all", power: 0.8, cooldown: 6 },
+      { id: "fireball", name: "Fireball", sound: "sfx_fireball", icon: "icon_fireball", kind: "damage", target: "lowest", power: 2.6, cooldown: 7 },
+      { id: "mend", name: "Mend", sound: "sfx_mend", icon: "icon_mend", kind: "heal", target: "lowest", power: 2.2, cooldown: 5 },
+      { id: "blessing", name: "Blessing", sound: "sfx_blessing", icon: "icon_blessing", kind: "buff", target: "allies", stat: "atk", pct: 0.25, seconds: 5, cooldown: 12 },
+      { id: "boss_slam", name: "Ground Slam", sound: "sfx_boss_slam", icon: "icon_slam", kind: "damage", target: "all", power: 1.3, cooldown: 6 },
+      { id: "boss_roar", name: "Bone Roar", sound: "sfx_boss_roar", icon: "icon_roar", kind: "buff", target: "self", stat: "atk", pct: 0.3, seconds: 6, cooldown: 14 },
     ],
     enemyGrowth: { hp: 1.22, atk: 1.16, def: 1.06 },
     enemies: [
@@ -118,7 +118,7 @@ export function passData() {
     upgrades: { heroLevel: { currency: "gold", base: 10, growth: 1.15, maxLevel: 200 } },
     offline: { capHours: 8, rate: 0.5, secondsPerClear: 30 },
     screens: { hub: "Hub", battle: "BattleArena", heroes: "Heroes", bag: "Bag", shop: "Shop", settings: "Settings" },
-    sounds: { hit: "sfx_hit", crit: "sfx_crit", death: "sfx_death", coin: "sfx_coin", levelup: "sfx_levelup", click: "sfx_click", skill: "sfx_skill", heal: "sfx_heal", bossMusic: "music_boss" },
+    sounds: { crit: "sfx_crit", coin: "sfx_coin", levelup: "sfx_levelup", click: "sfx_click", heal: "sfx_heal", bossMusic: "music_boss" },
   };
 }
 
@@ -132,6 +132,11 @@ export function contentFor(data) {
   data.skills.forEach((s) => add(s.icon, "icon"));
   data.currencies.forEach((c) => add(c.icon, "icon"));
   Object.entries(data.sounds ?? {}).forEach(([role, id]) => add(id, role === "bossMusic" ? "music" : "sfx"));
+  data.skills.forEach((s) => add(s.sound, "sfx"));
+  for (const a of assets.filter((x) => ["character", "enemy", "boss"].includes(x.kind))) {
+    a.sounds = { attack: `atk_${a.id}`, voice: `vox_${a.id}` };
+    Object.values(a.sounds).forEach((id) => add(id, "sfx"));
+  }
   add("music_town", "music");
   add("music_battle", "music");
   const scenes = [
@@ -242,6 +247,17 @@ export const CASES = [
     },
     content: (c) => {
       delete c.scenes.find((s) => s.id === "BattleArena").music;
+    },
+  },
+  {
+    name: "fail-borrowed-voice",
+    expectExit: 1,
+    expectCodes: ["P16"],
+    mutate: (d) => {
+      delete d.skills[0].sound;
+    },
+    content: (c) => {
+      delete c.assets.find((a) => a.kind === "enemy").sounds;
     },
   },
   {

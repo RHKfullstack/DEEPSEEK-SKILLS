@@ -106,6 +106,11 @@ function draw(now) {
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
+// The living cases: the actors are 3D bodies on a stage under the canvas, reported the way the stage reports them.
+if (cfg.living) {
+  const units = Object.entries(cfg.living).map(([who, moved], i) => ({ uid: String(i), who, x: 0.3 + i * 0.3, y: 0.5, moved }));
+  setTimeout(() => { window.livingStage = { state: JSON.stringify({ ready: true, mode: "battle", busy: false, fps: 60, units }) }; }, 300);
+}
 if (MODE === "error") console.error("fixture: asset manager crashed");
 if (MODE !== "nocontract") {
   window.__game = {
@@ -207,6 +212,10 @@ function scaledSpec(scale, extra) {
 
 export const CASES = [
   { name: "pass", mode: "ok", expectExit: 0, expectCodes: [] },
+  { name: "pass-living", mode: "ok", livingScene: true, living: { hero: 16, slime: 14 }, expectExit: 0, expectCodes: [] },
+  { name: "fail-living-statue", mode: "ok", livingScene: true, living: { hero: 16, slime: 0 }, expectExit: 1, expectCodes: ["R16"] },
+  { name: "fail-living-absent", mode: "ok", livingScene: true, living: { hero: 16 }, expectExit: 1, expectCodes: ["R16"] },
+  { name: "fail-no-stage", mode: "ok", livingScene: true, expectExit: 1, expectCodes: ["R06", "R16"] },
   { name: "fail-shapes", mode: "shapes", expectExit: 1, expectCodes: ["R04", "R05"] },
   { name: "fail-still-world", mode: "still", expectExit: 1, expectCodes: ["R06", "R08"] },
   { name: "fail-no-contract", mode: "nocontract", expectExit: 1, expectCodes: ["R02"] },
@@ -246,15 +255,15 @@ export function buildCase(root, kase) {
   const dir = join(root, kase.name);
   rmSync(dir, { recursive: true, force: true });
   ASSETS.forEach((a, i) => write(join(dir, "dist", "assets", `${a.id}.png`), painting(a.w, a.h, a.a, a.b, 7 + i, a.cut)));
+  const flat = !kase.livingScene;
   const objects = [
     { key: "arena_sky", x: 640, y: 360, w: 1280, h: 720, layer: true, depth: 0.2 },
     { key: "arena_stands", x: 640, y: 430, w: 1280, h: 320, layer: true, depth: 0.5 },
     { key: "arena_floor", x: 640, y: 620, w: 1280, h: 240, layer: true, depth: 1 },
-    { key: "hero", x: 420, y: 560, w: 192, h: 256 },
-    { key: "slime", x: 880, y: 580, w: 220, h: 192 },
+    ...(flat ? [{ key: "hero", x: 420, y: 560, w: 192, h: 256 }, { key: "slime", x: 880, y: 580, w: 220, h: 192 }] : []),
   ];
   const assets = ASSETS.map((a) => ({ id: a.id, src: kase.mode === "broken" && a.id === "slime" ? "assets/slime_missing.png" : `assets/${a.id}.png` }));
-  write(join(dir, "dist", "scene.json"), JSON.stringify({ scene: "ArenaBattle", assets, objects, hud: kase.hud ?? PLAY_HUD, scale: kase.scale ?? null, kit: kase.kit ?? null }));
+  write(join(dir, "dist", "scene.json"), JSON.stringify({ scene: "ArenaBattle", assets, objects, living: kase.living ?? null, hud: kase.hud ?? PLAY_HUD, scale: kase.scale ?? null, kit: kase.kit ?? null }));
   for (const [name, body] of Object.entries(kase.src || {})) write(join(dir, "src", ...name.split("/")), body);
   if (kase.kit) {
     write(join(dir, "dist", "phaser.js"), PHASER_STUB);
@@ -268,7 +277,7 @@ export function buildCase(root, kase) {
     schemaVersion: "1.0",
     game: "Runtime Gate Fixture",
     assets: [...ASSETS.map((a) => ({ id: a.id, kind: a.kind, file: `dist/assets/${a.id}.png` })), { id: "music_arena", kind: "music", file: "dist/audio/music_arena.ogg" }],
-    scenes: [{ id: "ArenaBattle", kind: kase.kind ?? "battle", music: "music_arena", layers: ["arena_sky", "arena_stands", "arena_floor"], actors: ["hero", "slime"], minAnimated: 4 }],
+    scenes: [{ id: "ArenaBattle", kind: kase.kind ?? "battle", music: "music_arena", layers: ["arena_sky", "arena_stands", "arena_floor"], actors: ["hero", "slime"], minAnimated: 4, ...(kase.livingScene ? { living: "stage3d/design.json" } : {}) }],
   };
   write(join(dir, "content", "game-content.json"), JSON.stringify(doc, null, 2));
   return dir;

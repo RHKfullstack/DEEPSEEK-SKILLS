@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 import { resolve, relative, join, extname, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { decodePng, isPng, imageStats } from "./lib/png.mjs";
+import { codeOf } from "./sound/make.mjs";
 
 const SCHEMA_MAJOR = "1.";
 const ID_RE = /^[a-z][a-z0-9_]{1,47}$/;
@@ -52,6 +53,10 @@ const MIN_TRANSPARENT = 0.1;
 const MIN_TRANSPARENT_UI = 0.01;
 const MIN_OPAQUE = 0.08;
 
+const LIVING_KINDS = new Set(["character", "npc", "enemy", "boss"]);
+const FIGHT_KINDS = new Set(["battle", "arena"]);
+const FIGHTER_SOUNDS = ["swing", "attack", "voice"];
+const FLAT_WORDS_MIN = 8;
 const SCENE_KINDS = ["battle", "arena", "hub", "town", "city", "map", "dungeon", "menu", "cutscene", "other"];
 const AMBIENT_KINDS = ["tween", "particles", "spritesheet", "parallax", "path", "light", "filter", "tilescroll"];
 const BATTLE_SCENES = new Set(["battle", "arena", "dungeon"]);
@@ -118,6 +123,41 @@ function sha256(buf) {
   return createHash("sha256").update(buf).digest("hex");
 }
 
+/** Every fighter has a sound of its own, and what the synth made was designed for this game and heard by the owner. */
+function checkSounds(root, scenes, byId, used, fail) {
+  const fighters = new Set(scenes.filter((s) => s && FIGHT_KINDS.has(s.kind)).flatMap((s) => [...(s.actors ?? []), ...(s.spawns ?? [])])), taken = new Map(), loud = [...byId.values()].some((a) => AUDIO_KINDS.has(a.kind));
+  for (const a of byId.values()) {
+    const own = a.sounds ?? {};
+    for (const [what, id] of Object.entries(own)) {
+      if (!FIGHTER_SOUNDS.includes(what) || byId.get(id)?.kind !== "sfx") { fail("A17", `assets[${a.id}].sounds.${what}`, `"${id}" must be an sfx asset; the names are ${FIGHTER_SOUNDS.join(", ")}`); continue; }
+      used.add(id);
+      if (taken.has(id)) fail("A17", `assets[${a.id}].sounds.${what}`, `"${id}" is already the sound of ${taken.get(id)} - two fighters that sound alike are one fighter to the ear`);
+      taken.set(id, a.id);
+    }
+    if (loud && fighters.has(a.id) && LIVING_KINDS.has(a.kind) && a.kind !== "npc") for (const what of ["attack", "voice"]) if (!own[what]) fail("A17", `assets[${a.id}].sounds.${what}`, "a fighter needs a sound made for its own weapon and material, and a voice of its own (kind npc for a pet that never fights)");
+  }
+  const made = [...byId.values()].filter((a) => AUDIO_KINDS.has(a.kind) && a.source === "procedural");
+  if (!made.length) return;
+  const file = join(root, "content/sound.json"), heard = join(root, ".work/sound-board.json");
+  let design; try { design = JSON.parse(readFileSync(file, "utf8")); } catch (e) { return fail("A16", "content/sound.json", `the sound design of this game is missing or not JSON (${e.message}) - write it from the owner's words, see Step 4b`); }
+  const said = (v) => typeof v === "string" && v.trim().length >= 12 && !PLACEHOLDER_RE.test(v);
+  if (!said(design.owner?.words)) fail("A16", "content/sound.json owner.words", "what the owner asked the game to sound like, in their own words");
+  if (!said(design.owner?.approved)) fail("A16", "content/sound.json owner.approved", "what the owner said after listening to the sound board. No program can hear whether music is good; only the owner can");
+  const board = existsSync(heard) ? JSON.parse(readFileSync(heard, "utf8")).heard : null;
+  if (!board) fail("A16", ".work/sound-board.json", "the owner never got a page to listen to: run tools/sound/make.mjs --board .work/sound-board.html");
+  for (const a of made) {
+    const entry = (a.kind === "music" ? design.music : design.sfx)?.[a.id], where = `assets[${a.id}]`;
+    if (!entry) { fail("A16", where, `content/sound.json does not design this ${a.kind}; a preset that fits every game fits none`); continue; }
+    if (board && board[a.id] !== codeOf(design, a.id)) fail("A16", where, "changed after the owner heard it, or never on the page: make the sound board again and ask");
+    if (a.kind === "music") {
+      const parts = Object.values(entry.sections ?? {});
+      if (parts.length < 2) fail("A16", where, "one section that repeats is a ringtone; write at least two that differ");
+      if (!parts.some((s) => s.parts?.some((p) => typeof p.notes === "string" && p.notes.trim().split(/\s+/).length >= 8))) fail("A16", where, "no written melody: a tune the player can hum is what a game is remembered by");
+      if (!parts.some((s) => (s.parts?.length ?? 0) >= 4)) fail("A16", where, "never more than three parts play together; music needs a tune, a bass, harmony and something that moves");
+    }
+  }
+}
+
 /** Decodes an audio or video file with ffprobe and ffmpeg: its length and how loud it is. */
 function measureAudio(file) {
   const probe = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration:stream=codec_type", "-of", "json", file], { encoding: "utf8" });
@@ -166,6 +206,7 @@ function listCodeFiles(root) {
     } catch {
       continue;
     }
+    if (entries.some((e) => e.name.endsWith(".pck"))) continue; // an exported Godot game is built output
     for (const e of entries) {
       const full = join(dir, e.name);
       if (e.isDirectory()) {
@@ -386,7 +427,10 @@ export function checkArt(root, contentRel) {
     }
     const layers = Array.isArray(sc.layers) ? sc.layers : [];
     const actors = Array.isArray(sc.actors) ? sc.actors : [];
-    const minLayers = isMenu ? 1 : MIN_LAYERS;
+    // A living scene is a 3D place with living characters (game-engine-godot): its layers and motion are in that world.
+    const design = sc.living === undefined ? null : readLivingDesign(root, sc, where, byId, fail);
+    const living = design !== null;
+    const minLayers = isMenu ? 1 : living ? 0 : MIN_LAYERS;
     if (layers.length < minLayers) fail("A10", `${where}.layers`, `${layers.length} layer(s); a ${sc.kind} scene needs at least ${minLayers} (sky/far, middle, ground, foreground)`);
     let backgrounds = 0;
     for (const id of layers) {
@@ -452,7 +496,7 @@ export function checkArt(root, contentRel) {
       fail("A10", `${where}.actors`, `a ${sc.kind} needs at least ${MIN_SETTLEMENT_ACTORS} people in it`);
     }
     const ambient = Array.isArray(sc.ambient) ? sc.ambient : [];
-    const minAmbient = isMenu ? 1 : MIN_AMBIENT;
+    const minAmbient = isMenu ? 1 : living ? 0 : MIN_AMBIENT;
     if (ambient.length < minAmbient) fail("A10", `${where}.ambient`, `${ambient.length} ambient motion(s); at least ${minAmbient} - a world that does not move is a wallpaper`);
     const kindsSeen = new Set();
     const sceneAssets = new Set([...layers, ...actors, ...(Array.isArray(spawns) ? spawns : [])]);
@@ -471,12 +515,17 @@ export function checkArt(root, contentRel) {
       }
       if (typeof m.note !== "string" || m.note.trim().length < NOTE_MIN) fail("A10", `${mw}.note`, `say what moves and how, at least ${NOTE_MIN} characters`);
     });
-    if (!isMenu && kindsSeen.size < MIN_AMBIENT_KINDS) fail("A10", `${where}.ambient`, `only ${kindsSeen.size} kind(s) of motion; use at least ${MIN_AMBIENT_KINDS} (e.g. parallax + particles + tween)`);
+    if (!isMenu && !living && kindsSeen.size < MIN_AMBIENT_KINDS) fail("A10", `${where}.ambient`, `only ${kindsSeen.size} kind(s) of motion; use at least ${MIN_AMBIENT_KINDS} (e.g. parallax + particles + tween)`);
     const minAnimated = isMenu ? 1 : MIN_ANIMATED;
     if (!Number.isInteger(sc.minAnimated) || sc.minAnimated < minAnimated) {
       fail("A10", `${where}.minAnimated`, `an integer >= ${minAnimated}: how many objects the runtime gate must see moving`);
     }
   });
+  const flat = scenes.filter((s) => s && s.kind !== "menu" && s.living === undefined && [...(Array.isArray(s.actors) ? s.actors : []), ...(Array.isArray(s.spawns) ? s.spawns : [])].some((id) => LIVING_KINDS.has(byId.get(id)?.kind)));
+  if (flat.length && !(typeof bible.flatCharacters === "string" && bible.flatCharacters.trim().length >= FLAT_WORDS_MIN)) {
+    fail("A15", `scenes[${flat.map((s) => s.id).join(", ")}]`, "the characters are flat pictures that slide about. A picture is the concept; the character in the game is a living 3D body made from it (skill game-engine-godot, then `living` in the scene). Only if the owner asked for flat 2D pictures, quote their words in artBible.flatCharacters");
+  }
+  checkSounds(root, scenes, byId, used, fail);
   for (const a of assets) {
     if (a && MUST_APPEAR_IN_SCENE.has(a.kind) && byId.get(a.id) === a && !used.has(a.id)) {
       fail("A11", `assets[${a.id}]`, "is in no scene - art that never appears is not content");
@@ -523,6 +572,28 @@ export function checkArt(root, contentRel) {
   if (codeFiles === 0) fail("A12", ".", "no source files found - the code scan cannot pass on an empty tree");
 
   return { findings, summary: { assets: assets.length, scenes: scenes.length, codeFiles } };
+}
+
+/** The design sheet of the 3D stage a scene is played on, checked against the scene; {} when it cannot be read. */
+function readLivingDesign(root, sc, where, byId, fail) {
+  const path = typeof sc.living === "string" ? resolve(root, sc.living) : null;
+  if (!path || !path.endsWith(".json") || !existsSync(path)) {
+    fail("A14", `${where}.living`, "must be the path of the Godot project's design.json, e.g. stage3d/design.json");
+    return {};
+  }
+  let design;
+  try {
+    design = JSON.parse(readFileSync(path, "utf8"));
+  } catch (e) {
+    fail("A14", `${where}.living`, `not valid JSON: ${e.message}`);
+    return {};
+  }
+  const onDisk = (model) => typeof model === "string" && existsSync(join(path, "..", model.replace(/^res:\/\//, "")));
+  const people = [...new Set([...(Array.isArray(sc.actors) ? sc.actors : []), ...(Array.isArray(sc.spawns) ? sc.spawns : [])])].filter((id) => LIVING_KINDS.has(byId.get(id)?.kind));
+  const flat = people.filter((id) => !onDisk(design.cast?.[id]?.model));
+  if (flat.length) fail("A14", `${where}.living`, `still only a picture: ${flat.join(", ")} - give each one an entry of the same name in cast, with a 3D model made by game-engine-godot's sculpt.py`);
+  if (!onDisk(design.stage?.model)) fail("A14", `${where}.living`, "the design names no 3D place (stage.model) that is on disk");
+  return design;
 }
 
 function main() {

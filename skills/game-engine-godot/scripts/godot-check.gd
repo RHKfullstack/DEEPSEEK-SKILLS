@@ -204,11 +204,12 @@ func _keys() -> bool:
 func _sheet() -> void:
 	var a := OS.get_cmdline_user_args(); var to: String = a[a.find("shots") + 1]
 	if shots.is_empty(): fact("shots", {"count": 0}); return
-	var sheet := Image.create(1920, 360 * int(ceilf(shots.size() / 3.0)), false, Image.FORMAT_RGB8); var spread := INF; var change := 0.0; var last: Image
+	var sheet := Image.create(1920, 360 * int(ceilf(shots.size() / 3.0)), false, Image.FORMAT_RGB8); var spread := INF; var change := 0.0; var light := 0.0; var last: Image
 	for i in shots.size():
 		sheet.blit_rect(shots[i], Rect2i(0, 0, 640, 360), Vector2i(i % 3 * 640, i / 3 * 360)); var s: Image = shots[i].duplicate(); s.resize(48, 27, Image.INTERPOLATE_BILINEAR); var lum := []
 		for y in 27: for x in 48: lum.append(s.get_pixel(x, y).get_luminance()); if last: change += absf(lum[-1] - last.get_pixel(x, y).get_luminance())
 		var mean := 0.0; for l in lum: mean += l / lum.size()
+		light += mean / shots.size()
 		var v := 0.0; for l in lum: v += (l - mean) * (l - mean) / lum.size()
 		spread = minf(spread, sqrt(v)); last = s
-	sheet.save_png(to.path_join("sheet.png")); fact("shots", {"count": shots.size(), "spread": spread, "change": change / maxf(1.0, (shots.size() - 1) * 48.0 * 27.0), "gpu_ms": gpu / tick})
+	sheet.save_png(to.path_join("sheet.png")); fact("shots", {"count": shots.size(), "spread": spread, "mean": light, "change": change / maxf(1.0, (shots.size() - 1) * 48.0 * 27.0), "gpu_ms": gpu / tick})

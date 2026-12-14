@@ -35,11 +35,17 @@ export function playMusic(scene, key = defOf(scene.scene.key)?.music) {
   music.play();
 }
 
-/** Plays the sfx the data names for a role (hit, crit, death, coin, levelup, click, skill, heal). */
-export function sfx(scene, role, volume = 0.7) {
-  const key = idx.data.sounds?.[role];
-  if (key && scene.cache.audio.exists(key)) scene.sound.play(key, { volume });
-}
+// The same blow twice in a row is never quite the same sound.
+const sound = (scene, key, volume) => key && scene.cache.audio.exists(key) && scene.sound.play(key, { volume, detune: (Math.random() - 0.5) * 160 });
+
+/** Plays the sfx the data names for a role every fighter shares (crit, coin, levelup, click, heal). */
+export const sfx = (scene, role, volume = 0.7) => sound(scene, idx.data.sounds?.[role], volume);
+
+/** Plays what only this fighter sounds like: `swing`, `attack` or `voice`, named by its picture in the inventory. */
+export const own = (scene, art, what, volume = 0.6) => sound(scene, content.assets.find((a) => a.id === art)?.sounds?.[what], volume);
+
+/** Plays the sound of one skill. */
+export const skillSound = (scene, id, volume = 0.7) => sound(scene, idx.skills.get(id)?.sound, volume);
 
 export function walletHeader(scene) {
   const rows = idx.data.currencies.map((c, i) => {

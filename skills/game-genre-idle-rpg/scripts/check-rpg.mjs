@@ -16,7 +16,7 @@ const MIN = { heroes: 4, roles: 3, enemies: 6, chapters: 2, stagesPerChapter: 5,
 const SCREENS = ["hub", "battle", "heroes", "bag", "shop", "settings"];
 const ART_KINDS = { hero: ["character"], enemy: ["enemy"], boss: ["boss"], pet: ["character", "npc", "prop"], item: ["icon"], skill: ["icon", "fx"], currency: ["icon"] };
 const BATTLE_SCENE_KINDS = ["battle", "arena"];
-const SOUND_ROLES = ["hit", "crit", "death", "coin", "levelup", "click", "skill", "heal"];
+const SOUND_ROLES = ["crit", "coin", "levelup", "click", "heal"]; // what all fighters share; blows, voices and skills have their own
 const CORE_EXPORTS = ["indexData", "newSave", "fightStage", "applyResult", "levelUpHero", "heroLevelCost", "autoEquip", "buyChest", "teamUnits", "teamPower", "offlineGains", "claimOffline", "serialize", "deserialize", "createStore", "createBattle", "startStageBattle"];
 const MAX_ATTEMPTS_PER_STAGE = 400;
 const BUDGET_FACTOR = 3;
@@ -181,6 +181,13 @@ function checkSounds(d, inventory, scenes, fail) {
     if (!sounds[role]) fail("P16", `sounds.${role}`, "name the sfx asset played for it");
     else if (!a || a.kind !== "sfx") fail("P16", `sounds.${role}`, `"${sounds[role]}" is not an sfx asset in content/game-content.json`);
   }
+  const fighters = [...(d.heroes ?? []).map((x) => ["heroes", x]), ...(d.enemies ?? []).map((x) => ["enemies", x])];
+  for (const [list, f] of fighters) {
+    if (!inventory.has(f.art)) continue; // P03 says so already
+    const has = inventory.get(f.art).sounds ?? {};
+    for (const what of ["attack", "voice"]) if (inventory.get(has[what])?.kind !== "sfx") fail("P16", `${list}[${f.id}]`, `its picture "${f.art}" names no sounds.${what} in content/game-content.json - every fighter strikes and cries out with a sound of its own`);
+  }
+  for (const s of d.skills ?? []) if (inventory.get(s.sound)?.kind !== "sfx") fail("P16", `skills[${s.id}].sound`, "name the sfx asset made for this skill");
   if (sounds.bossMusic !== undefined && inventory.get(sounds.bossMusic)?.kind !== "music") fail("P16", "sounds.bossMusic", `"${sounds.bossMusic}" is not a music asset`);
   const needMusic = new Set([d.screens?.hub, d.screens?.battle, ...(d.chapters ?? []).map((c) => c.scene).filter((id) => BATTLE_SCENE_KINDS.includes(scenes.get(id)?.kind))].filter(Boolean));
   for (const id of needMusic) {
@@ -284,7 +291,8 @@ function probeSave(core, sim, fail) {
     const back = core.deserialize(text);
     if (JSON.stringify(back) !== JSON.stringify(save)) fail("P11", "save", "serialize then deserialize does not return the same save");
     const env = JSON.parse(text);
-    const tampered = JSON.stringify({ ...env, data: env.data.replace(/"gold":(\d)/, (m, d) => `"gold":${(Number(d) + 1) % 10}`) });
+    const purse = idx.data.currencies[0].id; // whatever this game calls its money
+    const tampered = JSON.stringify({ ...env, data: env.data.replace(new RegExp(`"${purse}":(\\d)`), (m, d) => `"${purse}":${(Number(d) + 1) % 10}`) });
     let refused = false;
     try {
       core.deserialize(tampered);

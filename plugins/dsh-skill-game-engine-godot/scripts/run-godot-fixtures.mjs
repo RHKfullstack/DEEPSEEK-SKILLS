@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Proves that check-godot.mjs accepts a good game and refuses bad ones. Each case is the template with one thing broken.
-// Needs Godot and the kaykit-adventurers pack (game-tools.mjs status). Takes a few minutes.
+// Needs Godot, Blender, the kaykit-adventurers pack (game-tools.mjs status) and Chrome or Edge. Takes a few minutes.
 //   node run-godot-fixtures.mjs [--only <part of a name>] [--keep]      --keep leaves the projects in place
 // Exit: 0 every case as expected, 1 a mismatch, 2 a tool is missing.
 import { spawnSync } from "node:child_process";
@@ -32,6 +32,12 @@ writeFileSync(join(base, "floor.tscn"), FLOOR); writeFileSync(join(base, "design
 
 const swap = (dir, file, a, b) => { const p = join(dir, file); const s = readFileSync(p, "utf8").replace(/\r\n/g, "\n"); if (!s.includes(a)) throw new Error(`fixture is out of date: ${file} no longer has ${a.slice(0, 60)}`); writeFileSync(p, s.split(a).join(b)); };
 const plan = (change) => (dir) => { const d = JSON.parse(readFileSync(join(dir, "design.json"), "utf8")); change(d); writeFileSync(join(dir, "design.json"), JSON.stringify(d)); };
+// A stage for rules that live in a page: nobody holds keys, and the rehearsal shows the whole cast.
+const stage = (d) => { plan((x) => { x.cast.squire = { ...x.cast.knight, title: "Squire", height: 2 }; x.cast.hound = { ...x.cast.barbarian, title: "Hound", height: 1.2, blows: [] }; x.allies = ["squire"]; x.pets = ["hound"]; x.foes = ["barbarian"]; x.controls = {}; })(d); swap(d, "project.godot", "res://main.tscn", "res://battle.tscn"); };
+const tool = (id) => spawnSync(process.execPath, [join(HERE, "game-tools.mjs"), "path", id], { encoding: "utf8" }).stdout.trim();
+const toWeb = (d) => { mkdirSync(join(d, "build", "web"), { recursive: true }); for (const a of [["--import"], ["--export-release", "Web", join(d, "build", "web", "index.html")]]) spawnSync(tool("godot"), ["--headless", "--path", d, ...a], { encoding: "utf8" }); };
+const sculpt = (d) => { plan((x) => { const k = x.cast.knight; k.sculpt = { from: k.model, keep: ["1H_Sword"], parts: [{ shape: "limb", chain: ["hips", "spine", "chest", "head"], thick: [0.12, 0.15, 0.13, 0.05], color: "#b06030" }, { shape: "limb", chain: ["upperarm_l", "lowerarm_l", "hand_l"], thick: [0.05, 0.05, 0.05], color: "#80c050", mirror: true }, { shape: "limb", chain: ["upperleg_l", "lowerleg_l", "foot_l"], thick: [0.06, 0.06, 0.06], color: "#80c050", mirror: true }, { shape: "egg", bone: "head", at: [0, 0.2, 0], size: [0.45, 0.42, 0.42], color: "#a0e070" }, { shape: "leaf", bone: "head", at: [0.02, 0.4, 0], size: [0.15, 0.28, 0.14], turn: [0, 0, -38], color: "#409030", attach: "Leaf", mirror: true }] }; k.model = "res://models/sprout.glb"; k.wear = ["1H_Sword", "Leaf_L", "Leaf_R"]; k.hang = []; })(d);
+  const r = spawnSync(tool("blender"), ["--background", "--factory-startup", "--python-exit-code", "1", "--python", join(HERE, "sculpt.py"), "--", d, "knight"], { encoding: "utf8" }); if (r.status) throw new Error(r.stdout + r.stderr); };
 const CASES = [
   ["a good game", "", () => {}, ["shots"]],
   ["the template as it ships", "G01", (d) => copyFileSync(join(TEMPLATE, "design.json"), join(d, "design.json"))],
@@ -42,7 +48,7 @@ const CASES = [
   ["realistic bent to fit a chibi model", "G02", plan((d) => { d.style = { name: "realistic", heads_tall: [1.8, 3] }; })],
   ["a font that is not installed", "G02", plan((d) => { d.look.font = ["No Such Font 9"]; })],
   ["a script that does not parse", "G03", (d) => swap(d, "scripts/brain.gd", "func tick(dt: float) -> void:", "func tick(dt: float) -> void\n")],
-  ["legs that stop while the body goes on", "G08", (d) => { plan((x) => { Object.assign(x.cast.barbarian, { wit: 0.9, hp: 260 }); })(d); swap(d, "scripts/fighter.gd", 'body.react("guard_hit", 1.5, false)', 'body.react("guard_hit", 1.0)'); }],      // a wilder foe, so that blows are blocked
+  ["legs that stop while the body goes on", "G08", (d) => swap(d, "scripts/body.gd", '_tree["parameters/pace/scale"] = beat if speed > 0.25 else 1.0', '_tree["parameters/pace/scale"] = 0.02 if speed > 0.25 else 1.0')],
   ["a capsule in place of a character", "G04", (d) => { writeFileSync(join(d, "pill.tscn"), '[gd_scene format=3]\n\n[sub_resource type="CapsuleMesh" id="1"]\n\n[node name="Pill" type="MeshInstance3D"]\nmesh = SubResource("1")\n'); plan((x) => { x.cast.barbarian.model = "res://pill.tscn"; })(d); }],
   ["a clip the model does not have", "G05", plan((d) => { d.cast.knight.clips.hit = "Ouch"; })],
   ["standing and running are one clip", "G05", plan((d) => { d.cast.knight.clips.run = "Idle"; })],
@@ -52,7 +58,15 @@ const CASES = [
   ["feet that slide", "G08", (d) => swap(d, "scripts/body.gd", '_tree["parameters/pace/scale"] = beat if speed > 0.25 else 1.0', '_tree["parameters/pace/scale"] = 0.3')],
   ["clips that are switched, not blended", "G09", (d) => { swap(d, "scripts/body.gd", "shot.fadein_time = 0.09; shot.fadeout_time = 0.14", "shot.fadein_time = 0.0; shot.fadeout_time = 0.0"); }],
   ["a screen layer that swallows the mouse", "G10", (d) => swap(d, "scripts/main.gd", "hud.mouse_filter = Control.MOUSE_FILTER_IGNORE", "hud.mouse_filter = Control.MOUSE_FILTER_STOP")],
-  ["a picture of nothing", "G11", (d) => swap(d, "scripts/main.gd", "	look.light(self);", "	var sheet := ColorRect.new(); sheet.set_anchors_preset(Control.PRESET_FULL_RECT); var top := CanvasLayer.new(); top.layer = 9; add_child(top); top.add_child(sheet)\n	look.light(self);"), ["shots"]],
+  ["a picture of nothing", "G11", (d) => swap(d, "scripts/show.gd", "	look.light(self);", "	var sheet := ColorRect.new(); sheet.set_anchors_preset(Control.PRESET_FULL_RECT); var top := CanvasLayer.new(); top.layer = 9; add_child(top); top.add_child(sheet)\n	look.light(self);"), ["shots"]],
+  ["a body sculpted from parts", "", sculpt],
+  ["the picture a body was made from is lost", "G02", plan((d) => { d.cast.knight.sculpt = { picture: "res://concept/knight.png" }; })],
+  ["a stage in a browser", "", (d) => { stage(d); toWeb(d); }, ["shots", "--web", "build/web"]],
+  ["a cast member nobody will ever see", "G02", (d) => { stage(d); plan((x) => { x.cast.extra = x.cast.knight; })(d); }],
+  ["a web game that was never exported", "G13", stage, ["--web", "build/web"]],
+  ["a web game older than the project", "G13", (d) => { stage(d); toWeb(d); const later = new Date(Date.now() + 90000); utimesSync(join(d, "scripts", "body.gd"), later, later); }, ["--web", "build/web"]],
+  ["statues in the browser", "G13", (d) => { stage(d); swap(d, "scripts/body.gd", "_tree.advance(dt); _turn_hips()", "if not OS.has_feature(\"web\"): _tree.advance(dt); _turn_hips()"); toWeb(d); }, ["--web", "build/web"]],
+  ["light that burns out in the browser", "G13", (d) => { stage(d); swap(d, "scripts/look.gd", "pow(r, g), 1.0 / g) * 0.8", "pow(r, g), 1.0 / g) * 6.0"); toWeb(d); }, ["shots", "--web", "build/web"]],
   ["an exported game that is not there", "G12", () => {}, ["--exe", join(work, "none.exe")]],
 ];
 let bad = 0, ran = 0;
@@ -62,7 +76,7 @@ for (const [name, want, breakIt, more = []] of CASES) {
   if (dir !== base) cpSync(base, dir, { recursive: true });
   mkdirSync(join(dir, ".work"), { recursive: true }); writeFileSync(join(dir, ".work", "lineup.png"), "fixture: the gate only asks that the picture was made after the models\n"); const soon = new Date(Date.now() + 30000); utimesSync(join(dir, ".work", "lineup.png"), soon, soon);
   breakIt(dir); ran++;
-  const r = spawnSync(process.execPath, [join(HERE, "check-godot.mjs"), "--root", dir, ...(more.includes("shots") ? [] : ["--no-shots"]), ...more.filter((x) => x !== "shots")], { encoding: "utf8" });
+  const r = spawnSync(process.execPath, [join(HERE, "check-godot.mjs"), "--root", dir, ...(more.includes("shots") ? [] : ["--no-shots"]), ...more.filter((x) => x !== "shots").map((x) => (x === "build/web" ? join(dir, x) : x))], { encoding: "utf8" });
   const codes = [...new Set([...r.stdout.matchAll(/^FAIL (G\d\d)/gm)].map((m) => m[1]))]; const ok = want ? r.status === 1 && codes.includes(want) : r.status === 0;
   if (!ok) bad++;
   console.log(`${ok ? "ok      " : "MISMATCH"} ${(want || "PASS").padEnd(5)} ${name}${ok ? "" : `\n${r.stdout}${r.stderr}`}`);

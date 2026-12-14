@@ -1,13 +1,16 @@
 ---
 name: game-engine-godot
-description: "Use when building a 3D game, a Windows game exe, or any game whose characters must move like living bodies. Runs on Godot 4 and Blender from the command line. The owner decides the style (cartoon, chibi, realistic or any other) and approves a line-up picture first. Ships a finder for tools already installed, a template driven by the owner's design sheet, a Blender restyler, and check-godot.mjs, which refuses statues, sliding feet, dead keys and the wrong style."
+description: "Use when a game's characters must move like living bodies, in a browser or as a Windows exe, and when a generated character picture must become a 3D character. Runs Godot 4 and Blender by command. The owner decides the style and approves a line-up picture first. Has a finder for installed tools, a template driven by the owner's design sheet, scripts that sculpt a character, a stage for browser games, and check-godot.mjs, which refuses statues, sliding feet, dead keys and the wrong style."
 ---
 
 # Game Engine: Godot and Blender
 
-This skill builds games on a real engine. Use it when characters must move like living bodies: 3D
-action, fighting, adventure, platform games, and any game that ships as a Windows `.exe`. A light 2D
-game that opens from a link still belongs to `game-engine-web`.
+This skill builds games on a real engine. Use it whenever characters must move like living bodies, in
+a Windows `.exe` and **in a browser**: action, fighting, adventure, platform games, idle and
+auto-battler RPGs. A generated picture is the concept of a character; the character in the game is a
+living 3D body made from it. Only an owner who asked for flat 2D pictures gets flat pictures.
+
+For a browser game, load `game-engine-web` too and read "A game in a browser" below.
 
 Godot 4 runs, lights, animates, tests and exports the game. Blender 5 makes and changes 3D models
 without opening a window. Both work fully from the command line, so you can build and check a game
@@ -104,8 +107,10 @@ opponents. Keep four things, because the gate uses them: `design.json`, the grou
 `player`, `--demo` and `--lineup`. Name each character's node after its entry in `cast`, and let the demo
 reach everyone.
 
-Put the characters and the place in `models/` and sounds in `audio/`. The template plays sounds by name. Read the names in `main.gd` and take sounds from
-`game-assets`. `music` may be `""`.
+Put the characters and the place in `models/` and sounds in `audio/`. Sounds come from
+`game-art-pipeline` Step 4b, made with `--formats wav --out audio`; music as `.ogg`. Give each member of
+`cast` its own: `"sounds": { "swing": "...", "attack": "...", "voice": "..." }`, file names without `.wav`.
+Everyone shares `crit` and `levelup`. `music` may be `""`.
 
 ## Step 3: Choose where the characters come from
 
@@ -115,6 +120,7 @@ before you build.
 | Source | Good for | Limit |
 |---|---|---|
 | The KayKit Adventurers pack (`kaykit-adventurers`, CC0) | Knight, Barbarian, Mage, Rogue, hooded Rogue; 41 bones and 76 clips each | Chibi, 2.1 heads tall |
+| `scripts/sculpt.py` on a rigged character | A body of your own shapes, made from the concept picture; keeps the skeleton and the clips the design names | Humanoid skeletons only: an insect or an animal becomes a mascot on two legs |
 | `scripts/restyle.py` on a rigged character | Cartoon proportions and other colours; keeps the skeleton and every clip | Same face and clothes; tested up to 4.4 heads tall |
 | Another rigged glTF pack | A different style or creature | Needs the owner's yes, and its licence goes to `game-assets` |
 | Blender from a script | Places, props, weapons, and figures in armour, masks or robes | Poor at human faces |
@@ -128,6 +134,15 @@ factor. It prints the colours the model uses and how many heads tall the result 
 
 ```
 <blender exe> --background --factory-startup --python-exit-code 1 --python <base>/scripts/restyle.py -- <project> all
+```
+
+**From a picture to a living body.** Look at the concept picture, then describe it as simple shapes in
+`cast.<name>.sculpt`: `{ picture, from, keep, parts }`. The header of the script lists the shapes and the
+measures. It writes `cast.<name>.model` and prints how many heads tall the body is. Run it again after
+you name a new clip:
+
+```
+<blender exe> --background --factory-startup --python-exit-code 1 --python <base>/scripts/sculpt.py -- <project> all
 ```
 
 **A model without clips.** Put `"clips_from": "res://models/Knight.glb"` next to its `model`. The
@@ -149,6 +164,23 @@ List what a file really contains before you plan around it:
 ```
 
 It exits 1 when the model has no skeleton or no clips.
+
+## A game in a browser
+
+The rules and the menus stay in the page (`game-engine-web`, and `game-genre-idle-rpg` for an idle RPG).
+The living world is a Godot stage under the page's see-through canvas.
+
+1. Make the Godot project in `stage3d/` and set `run/main_scene` to `res://battle.tscn`. The stage has no
+   rules: the page tells it what happened, and it answers when the blow has been seen.
+2. Name every entry in `cast` after the inventory id of its picture. List everyone under `player`,
+   `allies`, `pets` or `foes`, and leave `controls` empty.
+3. Export the preset "Web" to `public/stage/index.html` and copy `templates/web/living-stage.js` to `src/`.
+   Its header lists the commands.
+4. In `content/game-content.json`, give each scene played on the stage `"living": "stage3d/design.json"`.
+5. Run the gate on the exported folder: `check-godot.mjs --root stage3d --web public/stage`.
+
+The browser uses a plainer renderer. Keep `look.gd`, fade added light to black and not to transparent,
+and put a font file in `look.font_file` when Godot draws words.
 
 ## Step 4: Measure the clips, then write the numbers down
 
@@ -184,12 +216,13 @@ all of this when you change it or write your own:
    `AnimationNodeBlendSpace2D`; attacks, hits and dodges are `AnimationNodeOneShot` with a fade in
    near 0.09 s and a fade out near 0.14 s.
 2. **Use two slots in turn** for attacks, and two for hits. One blow then blends into the next. With a
-   single slot, a combo or a second hit snaps back to the start.
+   single slot, a combo or a second hit snaps back to the start. When several strike the same body at
+   once, feel one blow for each 0.18 s, or the slots are used again before they have blended.
 3. **Cover every direction.** Three clips played forwards and backwards give six directions. Pick the
    nearest, turn the hips through the rest of the angle, and turn the spine back by the same amount.
    The legs go where the body goes while the chest stays on the opponent.
 4. **Let go of the action clip** as soon as the body is free to walk. Otherwise the legs stay in the
-   attack pose while the body glides.
+   attack pose while the body glides. Never fade out a shot that is still fading in: it jumps.
 5. **Filter the guard pose** to the spine, arms and head, so the legs keep walking under a raised
    shield. Do the same for a hit that does not stop the body, such as a blocked one.
 6. **Follow with the head.** `LookAtModifier3D` on the head bone, limited to about 130 degrees.
@@ -226,6 +259,7 @@ node <base>/scripts/check-godot.mjs --root <project> --exe <out.exe>
 | G10 | A key that does nothing |
 | G11 | A flat or frozen picture; more than 16.7 ms a frame |
 | G12 | An exported game that is missing, older than the project, or does not run |
+| G13 | A web game that is missing, older, throws errors, shows statues, has the wrong light, is slow, stands still for more than 1.5 s while it is played, or is over 40 MB to download |
 
 Fix the cause and run it again. The last run before you report must have the pictures, so without
 `--no-shots`. `run-godot-fixtures.mjs` proves the gate itself after you change it.

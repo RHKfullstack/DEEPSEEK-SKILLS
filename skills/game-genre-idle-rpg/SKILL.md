@@ -1,6 +1,6 @@
 ---
 name: game-genre-idle-rpg
-description: Use when building an idle, AFK or auto-battler RPG with hero teams, stages and bosses, gear and loot, pets, chests and offline income. Ships a tested deterministic core, data-driven Phaser screens and a data template, and check-rpg.mjs, which plays the chapters as a scripted player and refuses walls, bad pacing, weak bosses, currencies without a sink and broken saves.
+description: Use when building an idle, AFK or auto-battler RPG with hero teams, stages and bosses, gear and loot, pets, chests and offline income. Ships a tested deterministic core, data-driven screens over a stage of living 3D characters and a data template, and check-rpg.mjs, which plays the chapters as a scripted player and refuses walls, bad pacing, weak bosses, currencies without a sink and broken saves.
 ---
 
 # Game Genre: Idle RPG
@@ -69,7 +69,16 @@ A thinner game is a demo, not an idle RPG.
 | shop | a chest that spends the premium currency |
 | offline | idle income with a cap |
 | screens | hub, battle, heroes, bag, shop, settings |
-| sound | an sfx for each of hit, crit, death, coin, levelup, click, skill and heal; music in the hub and in every fight scene |
+| sound | an attack and a voice of its own for every hero and enemy; a sound for every skill; an sfx for crit, coin, levelup, click and heal; music in the hub and in every fight scene |
+
+**The order of work.** Load `game-design`, `game-engine-godot`, `game-art-pipeline` and `game-engine-web`.
+The heroes and enemies are living 3D bodies on a Godot stage; Phaser draws the menus and bars over it.
+
+1. Data and core (Steps 1 and 2), then tune with `check-rpg`.
+2. The concept picture of each character. The owner says yes or changes it.
+3. A body from each picture, then the line-up of all of them. The owner says yes.
+4. The sounds, then the sound board. The owner says yes.
+5. The screens (Step 4) and the gates (Step 5).
 
 ## Step 1 - the files
 
@@ -78,8 +87,13 @@ New-Item -ItemType Directory -Force src, content
 Copy-Item -Recurse <base>/templates/core src/core
 Copy-Item -Recurse <base>/templates/game/src/* src/
 Copy-Item <engine-base>/templates/probe.js, <engine-base>/templates/ui.js src/
+Copy-Item <godot-base>/templates/web/living-stage.js src/
+Copy-Item -Recurse <godot-base>/templates/living-game stage3d
 Copy-Item <base>/templates/rpg-data.template.json content/rpg-data.json
 ```
+
+`<godot-base>` is the base directory of `game-engine-godot`. `Preload.js` imports `living-stage.js`, so
+copy it always. In `stage3d/project.godot` set `run/main_scene="res://battle.tscn"`.
 
 ```
 content/rpg-data.json      the game data (Step 2); every REPLACE value is replaced (P04)
@@ -90,12 +104,15 @@ src/state.js               core bridge: indexed data, save store, loadGame, pers
 src/main.js                Phaser config and scene list
 src/scenes/Preload.js      loads art and sound, binds the HUD to the art bible, installs the probe
 src/scenes/Hub.js          the town: walking team, embers, drifting sky, navigation
-src/scenes/Battle.js       one class per battle scene key; animates the core's battle events
+src/scenes/Living.js       the hub and the battles on the 3D stage; used for scenes with `living`
+src/scenes/Battle.js       one class per battle scene key; the flat version, only if the owner asked for flat 2D
 src/scenes/Heroes.js       portraits, power, level-up buttons
 src/scenes/Bag.js          owned gear, "Equip best"
 src/scenes/Shop.js         the premium chest
 src/scenes/Settings.js     sound, save now, reset (asks twice)
 src/scenes/common.js       inventory layers, wallet header, menu backdrop, back button
+src/living-stage.js        from game-engine-godot, unchanged: talks to the 3D stage
+stage3d/                   the Godot project of the stage, exported to public/stage/
 src/probe.js               from game-engine-web, unchanged
 src/ui.js                  from game-engine-web; bound to content.artBible in Preload.create()
 ```
@@ -134,7 +151,8 @@ pass a font family or a colour to a screen and never copy a built-in one; a miss
 | `upgrades.heroLevel` | `{ currency, base, growth, maxLevel }`; the cost of level L is `round(base x growth^(L-1))` |
 | `offline` | `{ capHours, rate, secondsPerClear }`: while closed, the best cleared stage's reward x `rate`, once per `secondsPerClear`, capped at `capHours` |
 | `screens` | `{ hub, battle, heroes, bag, shop, settings }`, each a scene id in the inventory |
-| `sounds` | `{ hit, crit, death, coin, levelup, click, skill, heal }`, each an `sfx` asset; optional `bossMusic`, a `music` asset played on boss stages |
+| `skills[].sound` | the `sfx` asset made for that skill |
+| `sounds` | `{ crit, coin, levelup, click, heal }`, what every fighter shares, each an `sfx` asset; optional `bossMusic`, a `music` asset played on boss stages |
 
 `targetMinutes` is the designer's intended play time for a stage. Boss clears are checked against
 the running total (`P08`). Write the numbers from `game-design` first, then tune them with the
@@ -153,7 +171,11 @@ Every visible thing has an asset of the right kind (`P03`):
 | item `icon`, currency `icon` | `icon` |
 | skill `icon` | `icon` or `fx` |
 
-Sound: the `sfx` assets that `sounds` names, plus a `music` loop for the hub, every fight scene and
+The hub and every fight scene carry `"living": "stage3d/design.json"`. The `cast` of that design uses the
+same ids as the `art` fields above. A pet that never fights is kind `npc`.
+
+Sound: each hero's and enemy's picture asset names `sounds: { attack, voice, swing? }`. Add the `sfx`
+assets that `sounds` and `skills[].sound` name in the data, plus a `music` loop for the hub, every fight scene and
 the menus (`game-art-pipeline` Step 4b). A fight scene lists the boss music in `altMusic`.
 
 UI art: the four nine-slice frames `game-engine-web`'s UI kit needs. FX: one `fx` asset for embers
@@ -198,7 +220,8 @@ Rules for these lists:
 
   When the next stage belongs to a chapter with another scene, the battle starts that scene.
 - **Sound.** Every scene starts its music through `playMusic` in `common.js`; a boss stage switches to
-  `sounds.bossMusic`. Battle beats play their `sounds` role, as do level-up and chest purchases. Every
+  `sounds.bossMusic`. A blow plays the striker's own `attack`, a great blow and a fall play the `voice` of
+  the one who took it, and a skill plays its own sound. Level-up and chest purchases play their role. Every
   button plays `sounds.click`.
 - **Controls.** Every control changes the screen or the game state, or shows a toast ("Not enough
   gold"). The runtime gate clicks each one (`R10`). A reset asks twice.
@@ -207,6 +230,8 @@ Rules for these lists:
 
 ```powershell
 node --test "src/core/*.test.mjs"
+<godot exe> --headless --path stage3d --export-release Web ../public/stage/index.html
+node <godot-base>/scripts/check-godot.mjs --root stage3d --web public/stage
 node <art-base>/scripts/check-art.mjs --root .
 npx vite build
 node <engine-base>/scripts/check-runtime.mjs --root . --dist dist
@@ -244,7 +269,7 @@ The codes in the first group (`P01` to `P06`) block the simulation.
 | P13 | the same seed does not give the same simulation |
 | P14 | a screen or a chapter scene is missing or the wrong kind, or a fighter is not listed in its battle scene |
 | P15 | the core tests fail or are missing |
-| P16 | a `sounds` role is missing or is not an `sfx` asset, `bossMusic` is not a `music` asset, or the hub or a fight scene has no `music` |
+| P16 | a hero or enemy without an `attack` and a `voice` of its own, a skill without a `sound`, a `sounds` role that is missing or is not an `sfx` asset, `bossMusic` is not a `music` asset, or the hub or a fight scene has no `music` |
 
 Tune with the data, never with the gate:
 
@@ -259,7 +284,7 @@ Tune with the data, never with the gate:
 Never lower a threshold, shorten the simulation or remove a stage to get a pass.
 
 Proof that the gate still refuses: `node <base>/scripts/run-fixtures.mjs` should print
-`CASES 15 | MISMATCH 0`.
+`CASES 16 | MISMATCH 0`.
 
 ## Stop conditions
 
@@ -276,13 +301,14 @@ Stop and report instead of working around the problem when:
 1. `content/rpg-data.json` meets the minimums, and has no `REPLACE` left.
 2. `node --test "src/core/*.test.mjs"` passes.
 3. Each of these exits `0`:
+   - `check-godot --web`
    - `check-art`
    - `npx vite build`
    - `check-runtime`
    - `check-rpg`
 4. The `BOSS` lines are in the report.
 5. The screenshots in `.work/game-runtime/` were opened and they show:
-   - the hub alive
+   - the hub alive, with living 3D characters and not pictures
    - music playing in each scene (`probe.audio.playing` in `runtime-report.json`)
    - the battle with fighters, bars and numbers
    - every menu with its controls

@@ -1,6 +1,6 @@
 ---
 name: game-art-pipeline
-description: Use when a game needs characters, enemies, bosses, townspeople, props, effects or world scenes such as an arena, battle, city or map, or when a build shows shapes or one flat background where art should be. Generates every asset with generate_image from one art bible, keys it to a transparent PNG, makes music and sound effects, and gates the inventory.
+description: Use when a game needs characters, enemies, bosses, townspeople, props, effects or world scenes such as an arena, battle, city or map, or when a build shows shapes or one flat background where art should be. Generates every asset with generate_image from one art bible, keys it to a transparent PNG, makes custom music and a sound of its own for every fighter, and gates the inventory.
 ---
 
 # Game Art Pipeline
@@ -11,6 +11,19 @@ boss, townsperson, prop, effect, world layer and background with the `generate_i
 art bible**, cuts each one out to a transparent PNG, records it in `content/game-content.json`, and
 refuses the pack while any of it is still a placeholder. It also makes the music and sound effects
 (Step 4b).
+
+**The owner has the idea; this skill does the work.** Ask what a character should look like and what
+the game should sound like before making either. Use their words. Then show the result and wait for
+their yes:
+
+| What | First | Then | After the owner's yes |
+|---|---|---|---|
+| a character | `generate_image` makes its concept picture | show the pictures | `game-engine-godot` makes a living 3D body from each one |
+| music and sounds | `tools/sound/make.mjs` makes them | show the sound board, a page they listen to | the game plays them |
+
+A generated picture of a fighter is a **concept and a menu portrait**. The character in the scene is the
+living body, in a browser too. Only an owner who asked for flat 2D pictures gets pictures that slide
+about: quote their words in `artBible.flatCharacters` (`A15`).
 
 Every `scripts/` and `templates/` path below resolves against the base directory the loader reports
 for this skill (`<base>`).
@@ -32,6 +45,7 @@ for this skill (`<base>`).
 | Ground | Owner |
 |---|---|
 | the art bible, the inventory, generation, cut-out, music and sound effects, this static gate | **this skill** |
+| the living 3D body made from a character's picture, and the stage it moves on | `game-engine-godot` |
 | putting the art on screen, scenes, motion, battle choreography, the runtime gate | `game-engine-web` |
 | which heroes, enemies and systems the game has, loop, economy, balance | `game-design` |
 | the licence record a store build needs (`generated` rows) | `game-assets` |
@@ -85,7 +99,11 @@ UI art (`ui`) is a nine-slice frame: solid inside so text reads, with rounded or
 keyed to transparency (all four corners clear). The UI kit in `game-engine-web` needs four of them:
 `ui_panel`, `ui_button`, `ui_bar_frame` and `ui_bar_fill`.
 
-Each scene lists `layers` back to front (at least one `background`), `actors` (on screen when the
+A scene played by living 3D characters names the design of its stage: `"living": "stage3d/design.json"`.
+The `cast` names in that file are the asset ids of the pictures (`A14`). Such a scene needs no `layers`
+and no `ambient`, because the stage itself moves.
+
+Every other scene lists `layers` back to front (at least one `background`), `actors` (on screen when the
 scene opens on a fresh save - the runtime gate looks for every one), optional `spawns` (actors the
 scene puts on screen later from game data, such as the enemies of later stages), `ambient` motions
 (`tween`, `particles`, `spritesheet`, `parallax`, `path`, `light`, `filter`, `tilescroll`, each with
@@ -111,9 +129,8 @@ scene puts on screen later from game data, such as the enemies of later stages),
    at the end. Never remove the style prefix to "fix" an image.
 4. Record `prompt` (exactly as sent), `model` and `raw` on the asset.
 
-Animation comes from one image plus engine motion (`game-engine-web`). When a pose must change —
-attack, hurt, cast — add it as its own asset (`hero_knight_attack`) with the same description plus
-the pose.
+For a character, ask for the full body, from the front, arms a little away from the sides, so the body
+can be made from it. The clips of the living body give the poses; do not generate pose pictures.
 
 ## Step 4 — cut out and size
 
@@ -136,37 +153,68 @@ edit alpha by code to get past this step.
 
 ## Step 4b — sound
 
-A game with no sound feels unfinished. Every scene that is played (hub, town, battle) has music, and
-every battle beat and button has a sound effect. Sound assets use the kinds `music` (a loop, 8 to
-600 s) and `sfx` (0.03 to 5 s), and they live in the same inventory as the art.
+A game with no sound feels unfinished, and a game whose every sword, whip and sting makes the same beep
+feels cheap. There are no presets here: the sound is designed for this game, from the owner's words.
 
-**The always-available path: procedural sound.** `scripts/make-audio.mjs` synthesizes sound from
-oscillators, noise and envelopes. It is free and offline, and the same arguments always give the
-same bytes. Copy it into the project, because the inventory must record a committed generator and
-the exact command:
+**1. Ask.** What should the game sound like, which instruments, how should the attacks and the bosses
+feel? If the owner gives only a few words, write three short directions and let them choose. Write their
+words in `owner.words`.
+
+**2. Design it** in `content/sound.json`. Copy the maker first; `--list` prints every name you can use:
 
 ```powershell
-Copy-Item <base>/scripts/make-audio.mjs tools/make-audio.mjs
-node tools/make-audio.mjs --sfx hit --out public/audio/sfx_hit.wav
-node tools/make-audio.mjs --music battle --bars 8 --out public/audio/music_battle.wav --formats ogg,mp3
-node tools/make-audio.mjs --list
+Copy-Item -Recurse <base>/scripts/sound tools/sound
+node tools/sound/make.mjs --list
 ```
 
-| Presets | Use |
+| Field | Meaning |
 |---|---|
-| `--sfx` | `click`, `hit`, `crit`, `death`, `coin`, `levelup`, `skill`, `heal`, `whoosh` |
-| `--music` | `town`, `battle`, `boss`, `menu`. Use `--bars 8` or more so a loop lasts at least 8 s; `--bpm` and `--seed` vary it |
+| `owner` | `{ words, approved }`: what they asked for, and what they said after listening |
+| `title`, `identity` | the game, and one sentence on what its world sounds like: its materials and instruments |
+| `space` | `{ size, wet, bright }` from 0 to 1: the room everything is heard in |
+| `music.<id>` | `{ name, about, tempo, beats?, swing?, order, sections, bed? }` |
+| `sections.<name>` | `{ bars, chords: "Em \| C G \| Am \| B7", parts: [...] }` |
+| a part | `{ play: "flute", notes: "D5:1 G5:0.5 r:0.5" }` a tune, as note:beats; `as: "hold"` chords; `as: "broken", pattern: "1 3 5 3"` chord notes one by one; `as: "bass"` or `"pulse"` or a drum, with `rhythm: "X..x..o."` for one bar. Also `around`, `gain`, `swell: [0.4, 1]`, `fill` |
+| `sfx.<id>` | `{ who?, name, about, layers: [...], loud?, room? }` |
+| a layer | `{ do: "hit", on: "bark", size: 1.5, hard: 1, at: 0.02, gain: 0.8 }`. `swing` air, `crack` whip, `hit` a material, `thump` weight, `scatter` bits that fly, `squelch` slime, `buzz` wings, `cry` a voice, `sparkle` and `tune` notes, `rise`, `rumble`. Their own words are in `effects.mjs` |
 
-Inventory entry for a procedural sound:
+Rules that make it sound like one real game:
+
+- **One theme.** Write a tune of 4 to 8 bars that can be hummed. The hub plays it whole; the battle plays it
+  in minor and faster; the boss turns it over, low and slow; level-up plays its first notes.
+- **At least two sections and four parts**, and 45 seconds or more before the loop repeats.
+- **Build a blow from what really happens:** what swings, what it hits, what flies off, and weight. A vine
+  cracks and drops leaves; a slug slaps wet; a trunk shakes the ground. Two fighters never share one.
+- **A fighter has** `attack` (it starts with the contact, because it plays when the blow lands), `voice`
+  (hurt and fall) and, for a weapon or wings, `swing`. Name them on its picture's asset:
+  `"sounds": { "attack": "atk_x", "voice": "vox_x", "swing": "swing_x" }`.
+- Bosses are louder (`loud: -13`), larger (`size` 3 or more) and longer than others (`loud` is -15 if not given).
+- Coins, buttons and rewards are notes of the key the music is in.
+
+**3. Make it and let the owner listen.** You cannot hear. Never say that it sounds good; say what you made:
+
+```powershell
+node tools/sound/make.mjs --design content/sound.json
+node tools/sound/make.mjs --design content/sound.json --board .work/sound-board.html
+```
+
+The page has a button for every sound, beside the picture of the one who makes it. Give it to the owner
+and wait. Change what they name, with `--only <id>`, and make the page again: a sound that changed needs
+a new yes (`A16`). Write their answer in `owner.approved`.
+
+**4. List it.** One asset for each sound:
 
 ```json
-{ "id": "music_battle", "kind": "music", "description": "a driving minor-key battle loop with bass, square lead and steady drums",
-  "source": "procedural", "generator": "tools/make-audio.mjs",
-  "command": "node tools/make-audio.mjs --music battle --bars 8 --out public/audio/music_battle.wav --formats ogg,mp3",
-  "file": "public/audio/music_battle.ogg", "alt": "public/audio/music_battle.mp3" }
+{ "id": "atk_fernwhip", "kind": "sfx", "description": "a long vine that cracks and slaps, with leaves shaken loose",
+  "source": "procedural", "generator": "tools/sound/make.mjs",
+  "command": "node tools/sound/make.mjs --design content/sound.json --only atk_fernwhip",
+  "file": "public/audio/atk_fernwhip.ogg", "alt": "public/audio/atk_fernwhip.mp3" }
 ```
 
-**The richer path: music from `generate_video`.** The video tool writes a clip with native audio:
+If the owner wants real recorded instruments or sounds, use one of the next two ways for those and keep
+the rest. Ask first: one costs money, the other downloads files.
+
+**Music from `generate_video`.** The video tool writes a clip with native audio:
 `wan3.0-video` makes up to 30 s, h264 + AAC. Every call is billed per second and cannot be
 cancelled. **Ask the owner before each call**, and state the model, `seconds` and `size` (`480P` is
 the cheapest; the picture is thrown away). Write the prompt for sound, not picture, and include the
@@ -200,7 +248,7 @@ Each scene names its sounds:
 | `altMusic` | loops the scene switches to from game data, such as boss music |
 | `sfx` | the effects the scene plays |
 
-A sound that no scene lists is refused (`A11`). The gate decodes every sound with ffprobe and ffmpeg,
+A sound that no scene and no fighter lists is refused (`A11`). The gate decodes every sound with ffprobe and ffmpeg,
 which must be on PATH (`winget install Gyan.FFmpeg`).
 
 ## Step 5 — the gate
@@ -226,9 +274,12 @@ Exit `0` pass, `1` refused, `2` usage error. `--json` returns the findings.
 | A11 | a character, enemy, layer or background that appears in no scene's layers, actors or spawns; an effect nothing uses; a sound no scene lists |
 | A12 | source code draws a primitive shape or carries placeholder wording; a waiver with no hit |
 | A13 | a sound that is not .ogg/.mp3/.wav/.m4a, does not decode, is the wrong length for its kind, or is silent |
+| A14 | a `living` scene whose design file, cast member, 3D model or place is missing |
+| A15 | characters that are flat pictures without the owner's words in `artBible.flatCharacters` |
+| A16 | a made sound that `content/sound.json` does not design; no owner's words or no yes; a sound changed after the owner heard it; music without a tune, with one section, or with fewer than four parts |
+| A17 | a fighter without its own `sounds.attack` and `sounds.voice`, or two fighters that share a sound |
 
-Proof the gate still refuses: `node <base>/scripts/run-fixtures.mjs` → `CASES 15 | MISMATCH 0`
-(twelve gate cases plus the keyer's three exit codes).
+Proof the gate still refuses: `node <base>/scripts/run-fixtures.mjs` → `CASES 23 | MISMATCH 0`.
 
 ## Stop conditions
 

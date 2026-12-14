@@ -38,10 +38,22 @@
       "model": "REPLACE",
       "prompt": "REPLACE: paste the output of check-art.mjs --prompt <id>",
       "raw": "art/raw/REPLACE.png",
-      "file": "public/assets/characters/REPLACE.png"
+      "file": "public/assets/characters/REPLACE.png",
+      "sounds": { "attack": "REPLACE_sfx_id", "voice": "REPLACE_sfx_id" }
     }
   ],
   "scenes": [
+    {
+      "id": "REPLACE",
+      "kind": "battle",
+      "living": "stage3d/design.json",
+      "description": "REPLACE: what the player sees on the 3D stage - at least 40 characters",
+      "actors": ["REPLACE_hero", "REPLACE_enemy"],
+      "music": "REPLACE_music_id",
+      "sfx": ["REPLACE_sfx_id"],
+      "ambient": [],
+      "minAnimated": 3
+    },
     {
       "id": "REPLACE",
       "kind": "battle",

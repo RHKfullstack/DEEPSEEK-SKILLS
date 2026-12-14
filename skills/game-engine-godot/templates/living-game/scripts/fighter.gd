@@ -40,7 +40,7 @@ func _ready() -> void:
 	for b in kit.blows:      # the strike is measured on the clip; the design may move it
 		var f: Dictionary = body.facts[b.clip]; b.hit = b.get("hit", f.strike); b.cut = b.get("cut", b.hit + 0.22); b.end = minf(b.get("end", b.hit + 0.5), f.length)
 	_trail.mesh = ImmediateMesh.new(); _trail.top_level = true; _trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.vertex_color_use_as_albedo = true; _trail.material_override = m; add_child(_trail)
+	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.vertex_color_use_as_albedo = true; _trail.material_override = m; add_child(_trail)
 
 func face(other: Fighter) -> void: foe = other; body.watch(other.body)
 func alive() -> bool: return state != "dead"
@@ -141,5 +141,5 @@ func _show(dt: float) -> void:
 	if _points.size() < 3: return
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for p in _points:
-		var a: float = clampf(p[2] / 0.16, 0, 1); var c := Color(kit.trail); mesh.surface_set_color(Color(c, 0.0)); mesh.surface_add_vertex(p[0]); mesh.surface_set_color(Color(c, a * a * 0.6)); mesh.surface_add_vertex(p[1])
+		var a: float = clampf(p[2] / 0.16, 0, 1); var c := Color(kit.trail) * a * a * 0.6; mesh.surface_set_color(Color.BLACK); mesh.surface_add_vertex(p[0]); mesh.surface_set_color(c); mesh.surface_add_vertex(p[1])
 	mesh.surface_end()

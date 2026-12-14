@@ -3,7 +3,7 @@
 import Phaser from "phaser";
 import { core, idx, save, persist } from "../state.js";
 import { bar, button, floatingNumber, hudTokens, text } from "../ui.js";
-import { FX, drawLayers, playMusic, sfx, walletHeader } from "./common.js";
+import { FX, drawLayers, own, playMusic, sfx, skillSound, walletHeader } from "./common.js";
 
 const ALLY_X = [500, 390, 280, 170];
 const ENEMY_X = [860, 980, 1100, 1220];
@@ -37,11 +37,7 @@ export function makeBattleScene(key) {
     }
 
     create() {
-      this.cameras.main.setBounds(0, 0, WORLD_W, 720);
-      const layers = drawLayers(this, { width: WORLD_W, parallax: [0.2, 0.5, 0.8, 1] });
-      layers.slice(1, -1).forEach((l, i) => this.tweens.add({ targets: l, y: l.y - 6, duration: 420 + i * 130, yoyo: true, repeat: -1 }));
-      this.tweens.add({ targets: this.cameras.main, scrollX: WORLD_W - 1280, duration: 9000, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-      this.sparks = FX ? this.add.particles(0, 0, FX, { speed: { min: 80, max: 220 }, lifespan: 600, scale: { start: 0.5, end: 0 }, blendMode: "ADD", emitting: false }) : null;
+      this.drawWorld();
       this.units = new Map();
       this.stageLabel = text(this, 640, 40, "", 36).setScrollFactor(0);
       walletHeader(this);
@@ -51,6 +47,14 @@ export function makeBattleScene(key) {
         speed.setCaption(`Speed x${this.registry.get("speed")}`);
       }, { w: 160, h: 56 }).setScrollFactor(0);
       this.startBattle();
+    }
+
+    drawWorld() {
+      this.cameras.main.setBounds(0, 0, WORLD_W, 720);
+      const layers = drawLayers(this, { width: WORLD_W, parallax: [0.2, 0.5, 0.8, 1] });
+      layers.slice(1, -1).forEach((l, i) => this.tweens.add({ targets: l, y: l.y - 6, duration: 420 + i * 130, yoyo: true, repeat: -1 }));
+      this.tweens.add({ targets: this.cameras.main, scrollX: WORLD_W - 1280, duration: 9000, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      this.sparks = FX ? this.add.particles(0, 0, FX, { speed: { min: 80, max: 220 }, lifespan: 600, scale: { start: 0.5, end: 0 }, blendMode: "ADD", emitting: false }) : null;
     }
 
     startBattle() {
@@ -63,6 +67,10 @@ export function makeBattleScene(key) {
       playMusic(this, stage.boss && idx.data.sounds?.bossMusic ? idx.data.sounds.bossMusic : undefined);
       this.stageLabel.setText(`${stage.name ?? "Stage"} ${this.stageId}${stage.boss ? " - BOSS" : ""}`);
       this.battle = core.startStageBattle(idx, s, this.stageId, (Date.now() & 0xfffff) + 1);
+      this.enterFighters(s);
+    }
+
+    enterFighters(s) {
       const snap = this.battle.snapshot();
       snap.allies.forEach((u, i) => this.spawn(u, ALLY_X[i], false));
       snap.enemies.forEach((u, i) => this.spawn(u, ENEMY_X[i], true));
@@ -79,7 +87,7 @@ export function makeBattleScene(key) {
       if (from !== x) this.tweens.add({ targets: img, x, duration: 500, ease: "Back.out" });
       this.tweens.add({ targets: img, scaleY: img.scaleY * 1.04, duration: 1200 + Math.random() * 400, yoyo: true, repeat: -1, ease: "Sine.inOut" });
       const hp = bar(this, x - 50, GROUND - img.displayHeight - 18, 100, 14, unit.hp / unit.maxHp);
-      this.units.set(unit.uid, { uid: unit.uid, img, hp, homeX: x });
+      this.units.set(unit.uid, { uid: unit.uid, art: unit.art, img, hp, homeX: x });
     }
 
     removeUnit(u) {
@@ -105,6 +113,7 @@ export function makeBattleScene(key) {
       switch (e.type) {
         case "attack": {
           if (!src || !dst) break;
+          own(this, src.art, "swing", 0.5);
           const dir = Math.sign(dst.homeX - src.homeX);
           this.tweens.add({ targets: src.img, x: src.homeX + dir * 60, duration: 110, yoyo: true, ease: "Quad.out" });
           break;
@@ -116,8 +125,12 @@ export function makeBattleScene(key) {
           const dir = src ? Math.sign(dst.homeX - src.homeX) : 1;
           this.tweens.add({ targets: dst.img, x: dst.homeX + dir * 14, duration: 70, yoyo: true });
           floatingNumber(this, dst.img.x, above(dst), e.crit ? `${e.amount}!` : `${e.amount}`, null, e.crit ? 38 : 28);
-          sfx(this, e.crit ? "crit" : "hit", e.crit ? 0.8 : 0.5);
-          if (e.crit) this.cameras.main.shake(100, 0.004);
+          if (src && !e.skill) own(this, src.art, "attack");
+          if (e.crit) {
+            sfx(this, "crit");
+            own(this, dst.art, "voice", 0.5);
+            this.cameras.main.shake(100, 0.004);
+          }
           this.syncHp(dst);
           break;
         }
@@ -136,7 +149,7 @@ export function makeBattleScene(key) {
           break;
         case "skill": {
           if (!src) break;
-          sfx(this, "skill", 0.6);
+          skillSound(this, e.skill);
           const icon = this.add.image(src.img.x, above(src) - 50, idx.skills.get(e.skill).icon).setDisplaySize(56, 56);
           this.tweens.add({ targets: icon, y: icon.y - 30, alpha: 0, duration: 700, onComplete: () => icon.destroy() });
           this.tweens.add({ targets: src.img, scale: src.img.scale * 1.08, duration: 120, yoyo: true });
@@ -145,7 +158,7 @@ export function makeBattleScene(key) {
         case "death":
           if (dst) {
             this.sparks?.explode(20, dst.img.x, dst.img.y - 40);
-            sfx(this, "death", 0.6);
+            own(this, dst.art, "voice", 0.7);
             dst.hp.destroy();
             this.tweens.add({ targets: dst.img, alpha: 0, scale: 0.3, duration: 400 });
           }

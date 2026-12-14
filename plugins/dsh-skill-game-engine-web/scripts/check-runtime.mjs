@@ -34,6 +34,10 @@ const CONTRACT = ["scenes", "goto", "probe", "buttons", "state"];
 const MAX_BUTTONS = 24;
 // The HUD is a designed control surface: a 44 px floor, four mandatory states, and no literal look.
 const MIN_TAP_PX = 44;
+// A living scene is played by 3D characters on a stage under the canvas (game-engine-godot).
+const MIN_LIVING_BONES = 8;
+const LIVING_WAIT_MS = 12000;
+const LIVING_READY_MS = 60000;
 const HUD_STATES = ["default", "hover", "pressed", "focus"];
 // A bound on screenshot work, not a design rule: it sits above MAX_BUTTONS, so every HUD the gate
 // would otherwise accept is judged. A control skipped by the cap is a finding, never a pass.
@@ -127,16 +131,17 @@ function serve(dir) {
   });
 }
 
-async function launch(exe) {
+async function launch(exe, graphicsCard) {
   const profile = mkdtempSync(join(tmpdir(), "game-runtime-"));
   const proc = spawn(exe, [
+    "--mute-audio", // the gate reads what plays; the owner at this computer does not have to hear it
     "--headless=new",
     "--remote-debugging-port=0",
     `--user-data-dir=${profile}`,
     `--window-size=${VIEW_W},${VIEW_H}`,
     "--no-first-run",
     "--no-default-browser-check",
-    "--use-angle=swiftshader",
+    ...(graphicsCard ? ["--enable-gpu", "--ignore-gpu-blocklist"] : ["--use-angle=swiftshader"]),
     "--enable-unsafe-swiftshader",
     "--autoplay-policy=no-user-gesture-required",
     "about:blank",
@@ -226,6 +231,22 @@ async function gotoScene(cdp, key, budgetMs, report) {
     }
   }
   return `the page did not answer within ${budgetMs} ms (attempt 1), then ${budgetMs * 2} ms (attempt 2) - a busy or blocked renderer, not a missing scene`;
+}
+
+/** Who is on the 3D stage of this scene, with the most bones each one moved in a second, until all actors live or time is up. */
+async function watchLiving(cdp, actors, budgetMs) {
+  const seen = {};
+  let ready = false;
+  for (const end = Date.now() + budgetMs; Date.now() < end; await sleep(200)) {
+    const raw = await evaluate(cdp, "window.livingStage?.state ?? ''");
+    if (!raw) continue;
+    const state = JSON.parse(raw);
+    if (state.mode === "rest") continue;
+    ready = true;
+    for (const u of state.units) seen[u.who] = Math.max(seen[u.who] ?? 0, u.moved);
+    if (actors.length && actors.every((id) => seen[id] >= MIN_LIVING_BONES)) break;
+  }
+  return { ready, seen };
 }
 
 async function click(cdp, x, y) {
@@ -507,7 +528,9 @@ export async function checkRuntime(opts) {
     url = `http://127.0.0.1:${server.address().port}/`;
   }
   const origin = new URL(url).origin;
-  const browser = await launch(exe);
+  const anyLiving = (doc.scenes || []).some((s) => s.living);
+  const contractBudget = anyLiving ? LIVING_READY_MS : CONTRACT_TIMEOUT_MS;
+  const browser = await launch(exe, anyLiving);
   const cdp = await connect(browser.port);
   const pageErrors = [];
   cdp.on((m) => {
@@ -530,7 +553,7 @@ export async function checkRuntime(opts) {
 
     const started = Date.now();
     let ready = false;
-    while (Date.now() - started < CONTRACT_TIMEOUT_MS) {
+    while (Date.now() - started < contractBudget) {
       try {
         ready = await evaluate(cdp, `!!(window.__game && ${CONTRACT.map((k) => `typeof window.__game.${k} === 'function'`).join(" && ")})`, 2000);
       } catch {
@@ -540,7 +563,7 @@ export async function checkRuntime(opts) {
       await sleep(250);
     }
     if (!ready) {
-      fail("R02", "window.__game", `no ${CONTRACT.map((k) => `${k}()`).join("/")} within ${CONTRACT_TIMEOUT_MS / 1000} s - install the probe from game-engine-web, after new Phaser.Game(...)`);
+      fail("R02", "window.__game", `no ${CONTRACT.map((k) => `${k}()`).join("/")} within ${contractBudget / 1000} s - install the probe from game-engine-web, after new Phaser.Game(...)`);
     } else {
       const declared = await evaluate(cdp, "window.__game.scenes()");
       report.engineScenes = declared;
@@ -560,6 +583,8 @@ export async function checkRuntime(opts) {
           continue;
         }
         await sleep(opts.settle);
+        const living = sc.living ? await watchLiving(cdp, sc.actors || [], LIVING_WAIT_MS) : null;
+        if (living) entry.living = living;
         await evaluate(cdp, "window.__game.probe()");
         const shotA = await screenshot(cdp);
         await sleep(opts.gap);
@@ -581,16 +606,26 @@ export async function checkRuntime(opts) {
         Object.assign(entry, { probe, frames, screen: { colours: stats.distinctColours, dominantShare: Number(stats.dominantShare.toFixed(3)), changed: Number(changed.toFixed(4)) }, shots: [`${sc.id}-a.png`, `${sc.id}-b.png`] });
 
         if (!probe.scenes.includes(sc.id)) fail("R03", `scenes[${sc.id}]`, `after goto the active scenes are ${probe.scenes.join(", ")}`);
-        const want = [...(sc.layers || []), ...(sc.actors || [])];
+        const want = [...(sc.layers || []), ...(living ? [] : sc.actors || [])];
         const missing = want.filter((id) => !probe.textures.includes(id));
+        if (living) {
+          if (!living.ready) fail("R16", `scenes[${sc.id}]`, "window.livingStage reports nothing - start the 3D stage in Preload (templates/web/living-stage.js of game-engine-godot)");
+          else {
+            const absent = (sc.actors || []).filter((id) => !(id in living.seen));
+            const statues = (sc.actors || []).filter((id) => id in living.seen && living.seen[id] < MIN_LIVING_BONES);
+            if (absent.length) fail("R16", `scenes[${sc.id}]`, `not on the 3D stage: ${absent.join(", ")} - the cast name in design.json must equal the inventory id`);
+            if (statues.length) fail("R16", `scenes[${sc.id}]`, `${statues.join(", ")} stand like statues - a living character moves its bones even when it waits`);
+          }
+        }
         if (missing.length) fail("R04", `scenes[${sc.id}]`, `not on screen: ${missing.join(", ")} - every layer and actor in the inventory must render with its asset id as the texture key`);
         const stray = probe.textures.filter((k) => !inventory.has(k) && !INTERNAL.has(k));
         if (stray.includes("__MISSING")) fail("R09", `scenes[${sc.id}]`, "a texture failed to load (__MISSING) - check the path in the inventory");
         const unrecorded = stray.filter((k) => k !== "__MISSING");
         if (unrecorded.length) fail("R09", `scenes[${sc.id}]`, `textures not in the inventory: ${unrecorded.join(", ")} - generated-at-runtime or unrecorded art`);
         const drawn = probe.images + probe.shapes;
-        if (drawn === 0 || probe.shapes / drawn > MAX_SHAPE_SHARE) fail("R05", `scenes[${sc.id}]`, `${probe.shapes} shape objects against ${probe.images} images - the scene is drawn with primitives`);
-        if (probe.animated < sc.minAnimated) fail("R06", `scenes[${sc.id}]`, `${probe.animated} objects moved in ${opts.gap} ms; the inventory promises ${sc.minAnimated}`);
+        if (!living && (drawn === 0 || probe.shapes / drawn > MAX_SHAPE_SHARE)) fail("R05", `scenes[${sc.id}]`, `${probe.shapes} shape objects against ${probe.images} images - the scene is drawn with primitives`);
+        const alive = living ? Object.values(living.seen).filter((n) => n >= MIN_LIVING_BONES).length : 0;
+        if (probe.animated + alive < sc.minAnimated) fail("R06", `scenes[${sc.id}]`, `${probe.animated + alive} objects moved in ${opts.gap} ms; the inventory promises ${sc.minAnimated}`);
         if (stats.distinctColours < MIN_SCREEN_COLOURS || stats.dominantShare > MAX_SCREEN_DOMINANT) {
           fail("R07", `scenes[${sc.id}]`, `the screen has ${stats.distinctColours} colours and one colour covers ${(stats.dominantShare * 100).toFixed(0)}% - blank or flat`);
         }

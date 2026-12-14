@@ -1,0 +1,10 @@
+- insert:
+    - id: mcp-game-tools
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: gametools
+        transport: stdio
+        command: 'C:\Program Files\nodejs\node.exe'
+        args: [ 'C:\Users\admin\.dsh\plugins\dsh-mcp-game-tools\server.mjs' ]
+        # Blender and Krita are large downloads; one call may wait for the whole file.
+        toolCallTimeoutMs: 900000

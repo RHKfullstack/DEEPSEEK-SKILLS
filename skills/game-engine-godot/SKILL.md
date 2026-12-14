@@ -25,36 +25,58 @@ It is written `<base>`.
 
 ## Step 1: Look at the computer first
 
-Run this before anything else, in every session and every project:
+Run this before anything else, in every session and every project. Prefer the `gametools` MCP server
+when its tools are loaded (`mcp__gametools__tools_status`); otherwise run the same catalogue directly:
 
 ```
 node <base>/scripts/game-tools.mjs status
 ```
 
-It looks for Godot, its export templates, Blender and the rigged starter characters. It checks its
-own record, PATH, the Windows program list, Program Files, winget, scoop, Steam, Downloads and the
-Desktop. A tool counts only when it answers with its version, so a folder left by an uninstall does
-not count. It never touches the network.
+It looks for Godot, its export templates, Blender, the rigged starter characters, Krita, LibreSprite,
+Audacity, Nakama, PostgreSQL, Redis and git. The tools it installs are free and open source. Aseprite
+is proprietary and paid, not open source: it is only used when the owner already has it, and is never
+downloaded. It checks its own record, PATH, the Windows program list, Program Files, winget, scoop,
+Steam, WSL for PostgreSQL and Redis, Downloads and the Desktop. A tool counts only when it answers
+with its version, so a folder left by an uninstall does not count. It never touches the network.
 
 | Result | Do this |
 |---|---|
 | `READY` | Use the path it prints. Do not download it again, and do not search for another copy. |
-| `MISSING` | Run `ensure <id>`. It prints the file, the source and the size, and downloads nothing. |
+| `MISSING` | Run `ensure <id>` (`tools_ensure` through the MCP server). It prints the file, the source and the size, and downloads nothing. |
 | `only an older one` | Tell the owner which version is there. Install the newer one only if they agree. |
 
-Show the owner the list and wait for a yes. Then run:
+A listed, free, open-source, pinned tool in the `gametools` catalogue installs on first need without
+asking again. Call `tools_ensure` with its id, or run this when the MCP server is not loaded:
 
 ```
 node <base>/scripts/game-tools.mjs ensure <id ...> --yes
 ```
 
-It downloads only what is missing, checks it against the published checksum where there is one,
-continues a broken download, and keeps the archives. Everything lands in one folder, `GameTools` in
-the owner's home folder.
+It reuses what is already installed and downloads only what is missing, checks the pinned SHA-256
+where one is published, continues a broken download, and keeps the archives. Everything it downloads
+lands in one folder, `GameTools` in the owner's home folder.
 
-Never fetch Godot, Blender or the starter characters with `curl`, `Invoke-WebRequest`, `winget`,
-`git clone` or a browser. The skill guard refuses it. `game-tools.mjs` is the only way in, because it
-looks first.
+Everything else still goes to the owner first: a tool not in the catalogue, a paid or proprietary
+tool such as Aseprite (not open source; never fetched; LibreSprite is the free open-source
+alternative), an unknown tool, a licence or agreement to accept, or an administrator prompt.
+Automatic install without asking applies only to listed, free, open-source, pinned tools.
+
+Never fetch or install Godot, Blender, the starter characters, Krita, LibreSprite, Audacity, Nakama,
+PostgreSQL, Redis or Aseprite with `curl`, `Invoke-WebRequest`, `winget`, `choco`, `apt`, `git clone`
+or a browser. The skill guard refuses it and sends you to the `gametools` MCP server.
+`game-tools.mjs` is the only way in, because it looks first.
+
+The `gametools` MCP server offers seven tools: `tools_status`, `tools_ensure`, `tool_run`,
+`project_snapshot`, `project_restore_copy`, `service_start` and `service_stop`. Use `tool_run` for
+fixed jobs it supports (Godot import, headless run and export; Blender with a script file; Krita and
+LibreSprite export), with arguments as a list, never a shell string. It can also open Audacity, which
+is open source, but batch or CLI control of Audacity 4 is not yet proven. Use `project_snapshot` for a
+restore point in git under `refs/gametools/`; it never touches the owner's branch, index or commits.
+Use `project_restore_copy` to put a restore point into a new folder; it never writes over the project.
+Use `service_start` and `service_stop` for one project's `postgres`, `redis` or `nakama`: 127.0.0.1
+only, its own folder, port and password (kept in a file outside git and never printed); stop only
+what the server started. If the MCP tools are not loaded in this session, use the script and the
+commands in this skill directly.
 
 In commands, take the path from the tool instead of typing it:
 
@@ -306,7 +328,9 @@ before `quit()` leaves Godot running forever.
 
 Stop and report instead of working around the problem when:
 
-- a tool is missing and the owner has not agreed to the download
+- a missing tool is not a listed, free, open-source, pinned catalogue tool, or its install is paid or
+  proprietary, needs a licence or agreement, or raises an administrator prompt, and the owner has
+  not agreed
 - the owner has not named a style, or has not said yes to the line-up picture
 - the owner asks for a style or a hero that none of the sources above can give
 - the owner wants 2D characters: this template is 3D, so go on with `game-living-2d`

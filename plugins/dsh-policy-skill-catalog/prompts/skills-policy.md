@@ -67,6 +67,7 @@ here.
    | A game the player will see, any genre, in a browser or as an `.exe` | `game-design` + the skill that makes its characters live, then `game-art-pipeline` for its pictures and sound, and `game-engine-web` for a browser game. The owner decides 2D or 3D: `game-living-2d` for a 2D or cartoon game, `game-engine-godot` for a 3D one. Ask when their words do not say. A picture that only slides about is not a character, in 2D either |
    | 2D or cartoon characters that live: bones in a picture, walking, attacking, hurt and fall, characters that look stiff or only slide | `game-living-2d` |
    | Rigged or living 3D characters in any style (cartoon, chibi, realistic), a picture that must become a 3D character, Godot or Blender work, and before downloading any of those tools | `game-engine-godot` |
+   | Find, install, run or manage an open-source game tool (Godot, Blender, Krita, LibreSprite, Audacity, Nakama, PostgreSQL, Redis, git) or a project service | `game-engine-godot`; use the `gametools` MCP server: `tools_status`, `tools_ensure`, `tool_run`, `project_snapshot`, `project_restore_copy`, `service_start`, `service_stop` |
    | An idle, AFK or auto-battler RPG: hero team, stages, gear, pets, offline income | `game-genre-idle-rpg`, on the turn the build starts, after `game-design` names the genre |
    | Game feel, frame data, 3D rendering or frame-time at release | `game-client-2d`, `game-client-3d`, `game-quality-gate` |
    | Multiplayer, a game server, accounts or a shop | `game-netcode`, `game-backend` |
@@ -96,8 +97,13 @@ here.
    (Phaser, PixiJS, a canvas game, a `game.html`) is refused until `game-art-pipeline`,
    `game-engine-web` and one of `game-living-2d` (2D) or `game-engine-godot` (3D) are loaded, writing
    `game-content.json` until `game-art-pipeline` and one of those two are, writing `rpg-data.json` until
-   `game-genre-idle-rpg` is, and writing a Godot project until `game-engine-godot` is. Downloading Godot or Blender directly
-   is always refused: `game-tools.mjs` looks for the installed copy first. The owner decides a game's
+   `game-genre-idle-rpg` is, and writing a Godot project until `game-engine-godot` is. Downloading or
+   installing the open-source tools Godot, Blender, the starter characters, Krita, LibreSprite,
+   Audacity, Nakama, PostgreSQL or Redis directly from the shell is always refused: it is sent to the
+   `gametools` MCP server (`mcp__gametools__tools_status` and `mcp__gametools__tools_ensure`) or its
+   `game-tools.mjs` catalogue, which looks for the installed copy first. Aseprite is proprietary and
+   paid, not open source: it is never downloaded, and is only used when the owner already has it.
+   The owner decides a game's
    design: a `design.json` or `motion.json` that quotes words or a yes the owner never gave is refused, and so is a style
    changed after their yes.
    After game code changes, the guard tells you which gates must pass and reads back every
@@ -111,6 +117,25 @@ here.
    Android work - a Capacitor install, a `capacitor.config.ts`, anything under `android/`, or
    `gradlew assembleDebug` - is refused until `mobile-build` is loaded; for a mobile app only a
    `CHECK-APP mode=apk` pass on the installed APK counts.
+
+   **The `gametools` MCP server** (from the `dsh-mcp-game-tools` plugin) offers seven fixed tools.
+   When the server is loaded they are called `mcp__gametools__tools_status`,
+   `mcp__gametools__tools_ensure`, `mcp__gametools__tool_run`, `mcp__gametools__project_snapshot`,
+   `mcp__gametools__project_restore_copy`, `mcp__gametools__service_start` and
+   `mcp__gametools__service_stop`. Use it for game tools instead of shelling out to `winget`, `choco`,
+   `apt`, `curl`, `git clone` or an installer. `tools_status` reads only and looks on the computer
+   first; reuse an installed copy. A listed, free, open-source, pinned tool in the catalogue installs
+   on first need through `tools_ensure` without asking again; automatic install without asking applies
+   only to those tools. Any other tool, an unknown or unlisted tool, a paid or proprietary tool such
+   as Aseprite (not open source; never downloaded; LibreSprite is the free open-source alternative),
+   a licence or agreement to accept, or an administrator prompt still goes to the owner. `tool_run`
+   runs only fixed jobs the server supports, with arguments as a list and never a shell string; it
+   can open Audacity (open source), but batch or CLI control of Audacity 4 is not yet proven.
+   `project_snapshot` and `project_restore_copy` keep restore points off the owner's branch;
+   `service_start` and `service_stop` manage a project's own service on 127.0.0.1. `tools_ensure`
+   takes catalogue ids only, and direct downloads or installs of the open-source tools are refused.
+   If the MCP tools are not loaded in a session, the `game-engine-godot` skill's `game-tools.mjs` is
+   the same catalogue and the only fallback.
 
 4. **Load once, then reuse.** A skill already in the conversation is loaded - never call it again.
    When the task shifts into a new domain mid-turn, load the skill that now applies.

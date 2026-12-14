@@ -1,8 +1,8 @@
 {
   "name": "dsh-skill-game-engine-godot",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "private": true,
-  "description": "Use when building a 3D game or any game with rigged, living characters on Godot 4 and Blender. The owner decides the style: cartoon, chibi, realistic or any other. Ships a tool finder, a template driven by the owner's design sheet, a Blender restyler, and check-godot.mjs, which refuses a game that does not follow the design.",
+  "description": "Use when building a 3D game or any game with rigged, living characters on Godot 4 and Blender. The owner decides the style (cartoon, chibi, realistic or another). Ships a tool finder, a template driven by the owner's design sheet, a Blender restyler, and check-godot.mjs, which refuses a game that does not follow the design.",
   "type": "module",
   "main": "./index.js",
   "exports": {
@@ -21,7 +21,7 @@
   "dsh": {
     "id": "dsh-skill-game-engine-godot",
     "name": "dsh-skill-game-engine-godot",
-    "version": "1.2.1",
+    "version": "1.3.0",
     "permissions": "skill registration",
     "bundle": {
       "patch": "./cordis.patch.yml"

@@ -1,2 +1,2 @@
-// Preloaded by the tool tests: any request is a bug, because the tool is already on the computer.
+// Preloaded by the tool tests: any network request is a bug and fails loudly before bytes are sent.
 globalThis.fetch = async (u) => { throw new Error(`NETWORK USED: ${u}`); };

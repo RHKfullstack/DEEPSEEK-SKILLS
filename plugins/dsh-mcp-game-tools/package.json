@@ -1,0 +1,30 @@
+{
+  "name": "dsh-mcp-game-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "gametools MCP server for DSH: finds or installs pinned free open-source game tools, runs fixed game-tool jobs with git restore points, and starts localhost-only per-project game services.",
+  "type": "module",
+  "exports": {
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "server.mjs",
+    "test-server.mjs",
+    "cordis.patch.yml",
+    "README.md",
+    "locale",
+    "icon.svg"
+  ],
+  "dsh": {
+    "id": "dsh-mcp-game-tools",
+    "name": "dsh-mcp-game-tools",
+    "version": "1.0.0",
+    "permissions": "starts the gametools MCP server; installs listed pinned free tools and runs project jobs and localhost services",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

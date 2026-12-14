@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Game tools MCP",
+    "description": "Finds or installs pinned free open-source game tools, runs fixed Godot, Blender, Krita and LibreSprite jobs with git restore points, and starts localhost-only per-project PostgreSQL, Redis or Nakama services. It never fetches paid Aseprite, Audacity 4 is open-only, and there is no free shell."
+  }
+}

@@ -1,0 +1,4 @@
+.godot/
+build/
+*.avi
+.work/

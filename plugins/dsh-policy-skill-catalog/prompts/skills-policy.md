@@ -65,6 +65,7 @@ here.
    | Web UI and visual craft | `ui-design` |
    | Design in another medium | `creative-designer` |
    | A game the player will see, any genre | `game-design` + `game-art-pipeline`, plus `game-engine-web` for a browser or HTML5 game - all in the same turn |
+   | A 3D game, a game `.exe`, rigged or living characters in any style (cartoon, chibi, realistic), Godot or Blender work, and before downloading any of those tools | `game-engine-godot` + `game-design` |
    | An idle, AFK or auto-battler RPG: hero team, stages, gear, pets, offline income | `game-genre-idle-rpg`, on the turn the build starts, after `game-design` names the genre |
    | Game feel, frame data, 3D rendering or frame-time at release | `game-client-2d`, `game-client-3d`, `game-quality-gate` |
    | Multiplayer, a game server, accounts or a shop | `game-netcode`, `game-backend` |
@@ -92,9 +93,13 @@ here.
    **The skill guard enforces both rules, every time.** A `write` or `edit` is refused until a skill
    other than the three always-on ones is loaded - retrying does not get past it. Writing game code
    (Phaser, PixiJS, a canvas game, a `game.html`) is refused until `game-art-pipeline` and
-   `game-engine-web` are loaded, and writing `rpg-data.json` until `game-genre-idle-rpg` is loaded.
+   `game-engine-web` are loaded, writing `rpg-data.json` until `game-genre-idle-rpg` is loaded, and
+   writing a Godot project until `game-engine-godot` is loaded. Downloading Godot or Blender directly
+   is always refused: `game-tools.mjs` looks for the installed copy first. The owner decides a game's
+   design: a `design.json` that quotes words or a yes the owner never gave is refused, and so is a style
+   changed after their yes.
    After game code changes, the guard tells you which gates must pass and reads back every
-   `CHECK-ART`, `CHECK-RUNTIME` and `CHECK-RPG` result: a `FAIL` means the game is not done.
+   `CHECK-ART`, `CHECK-RUNTIME`, `CHECK-RPG` and `CHECK-GODOT` result: a `FAIL` means the game is not done.
    Starting a web app (a `create-vite`/`create-next-app` scaffold, a framework install, a new
    `package.json` naming React, Vue or another framework, or `app-spec.json`) is refused until
    `webapp-build` is loaded. Lorem ipsum and placeholder-image services are refused in any screen

@@ -1,0 +1,49 @@
+{
+  "owner": {
+    "words": "REPLACE: the owner's own words about how the game and its characters must look, quoted",
+    "approved": "REPLACE: the owner's words when they said yes to the line-up picture"
+  },
+  "title": "REPLACE",
+  "style": {
+    "name": "REPLACE: the owner's word for it: chibi, cartoon, anime, realistic, low-poly, ...",
+    "heads_tall": ["REPLACE: least", "REPLACE: most"]
+  },
+  "look": {
+    "shading": "REPLACE: toon | soft | flat | real",
+    "outline": 2.5,
+    "font": ["REPLACE: a font the owner would choose for this world", "Georgia"],
+    "colors": {
+      "key": "REPLACE", "ambient": "REPLACE", "sky_top": "REPLACE", "sky_low": "REPLACE", "fire": "REPLACE",
+      "ink": "REPLACE", "shade": "REPLACE", "accent": "REPLACE", "hero": "REPLACE", "foe": "REPLACE"
+    },
+    "key_energy": 1.0, "key_angle": [-48, 145], "ambient_energy": 0.35, "exposure": 1.25,
+    "saturation": 1.1, "contrast": 1.05, "glow": 0.5, "fog_density": 0.02, "grain": 0.6
+  },
+  "stage": { "model": "REPLACE: res://models/<place>.glb", "ring": 8.0 },
+  "music": "REPLACE: res://audio/<track>.ogg",
+  "words": { "win": "REPLACE", "win_sub": "REPLACE", "lose": "REPLACE", "lose_sub": "REPLACE", "enter": "REPLACE: Challenger %d of %d" },
+  "controls": {
+    "move_forward": ["W", "Up"], "move_left": ["A", "Left"], "move_back": ["S", "Down"], "move_right": ["D", "Right"],
+    "attack": ["Mouse Left", "J"], "guard": ["Mouse Right", "K"], "dodge": ["Space"], "restart": ["R"], "quit": ["Escape"]
+  },
+  "player": "REPLACE: a name from cast",
+  "foes": ["REPLACE: names from cast, in the order they come"],
+  "cast": {
+    "REPLACE": {
+      "title": "REPLACE",
+      "model": "REPLACE: res://models/<character>.glb",
+      "height": 1.8,
+      "hp": 100, "speed": 4.0, "wit": 0.4,
+      "wear": ["REPLACE: the attached meshes this character shows"],
+      "weapon": "REPLACE: the attached mesh that strikes",
+      "hang": [],
+      "trail": "REPLACE",
+      "clips": {
+        "idle": "REPLACE", "run": "REPLACE", "left": "REPLACE", "right": "REPLACE",
+        "hit": "REPLACE", "hit_heavy": "REPLACE", "fall": "REPLACE", "cheer": "REPLACE",
+        "dodge_forward": "REPLACE", "dodge_back": "REPLACE", "dodge_left": "REPLACE", "dodge_right": "REPLACE"
+      },
+      "blows": [ { "clip": "REPLACE", "power": 10, "reach": 2.5, "push": 3.4, "rate": 1.1 } ]
+    }
+  }
+}

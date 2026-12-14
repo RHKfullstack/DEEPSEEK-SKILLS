@@ -2,7 +2,7 @@
 import Phaser from "phaser";
 import { idx, save } from "../state.js";
 import { button, text, toast } from "../ui.js";
-import { content, drawLayers, embers, playMusic, walletHeader } from "./common.js";
+import { MID, SCREEN, TITLE_Y, content, drawLayers, driftingSky, embers, playMusic, sway, walletHeader } from "./common.js";
 import { battleSceneFor } from "./Battle.js";
 
 const NAV = [
@@ -13,6 +13,12 @@ const NAV = [
   ["Settings", "settings"],
 ];
 
+/** Where a way out of the hub stands: in a row on top, or under the thumb on a phone, with the fight as the big one. */
+function navAt(i) {
+  if (!SCREEN.tall) return { x: 160 + i * 240, y: 130 };
+  return i === 0 ? { x: MID, y: 1104, w: 420, h: 104 } : { x: 96 + (i - 1) * 176, y: 1216, w: 168, h: 88 };
+}
+
 export class Hub extends Phaser.Scene {
   constructor() {
     super(idx.data.screens.hub);
@@ -20,10 +26,13 @@ export class Hub extends Phaser.Scene {
 
   create() {
     this.drawWorld();
-    text(this, 640, 40, content.game, 40);
+    text(this, MID, TITLE_Y, content.game, 40);
     walletHeader(this);
     playMusic(this);
-    NAV.forEach(([label, role], i) => button(this, 160 + i * 240, 130, label, () => this.scene.start(role === "battle" ? battleSceneFor(save(this).stage) : idx.data.screens[role])));
+    NAV.forEach(([label, role], i) => {
+      const { x, y, ...size } = navAt(i);
+      button(this, x, y, label, () => this.scene.start(role === "battle" ? battleSceneFor(save(this).stage) : idx.data.screens[role]), size);
+    });
     const gains = this.registry.get("offline");
     if (gains?.seconds > 60 && !this.registry.get("offlineShown")) {
       this.registry.set("offlineShown", true);
@@ -32,15 +41,16 @@ export class Hub extends Phaser.Scene {
   }
 
   drawWorld() {
-    const [sky] = drawLayers(this);
-    this.clouds = this.add.tileSprite(640, 160, 1280, 320, sky.texture.key).setAlpha(0.3);
-    this.children.moveTo(this.clouds, 1);
+    const ground = SCREEN.tall ? 960 : 690;
+    const layers = drawLayers(this, { ground });
+    sway(this, layers);
+    this.clouds = driftingSky(this, layers[0]);
     save(this).team.forEach((id, i) => {
-      const walker = this.add.image(220 + i * 140, 690, idx.heroes.get(id).art).setOrigin(0.5, 1).setScale(0.6);
-      this.tweens.add({ targets: walker, x: 1060 - i * 110, duration: 7000 + i * 900, yoyo: true, repeat: -1, onYoyo: () => walker.setFlipX(true), onRepeat: () => walker.setFlipX(false) });
-      this.tweens.add({ targets: walker, y: 684, duration: 260, yoyo: true, repeat: -1 });
+      const walker = this.add.image(SCREEN.w * 0.17 + i * 110, ground, idx.heroes.get(id).art).setOrigin(0.5, 1).setScale(0.6);
+      this.tweens.add({ targets: walker, x: SCREEN.w * 0.83 - i * 80, duration: 7000 + i * 900, yoyo: true, repeat: -1, onYoyo: () => walker.setFlipX(true), onRepeat: () => walker.setFlipX(false) });
+      this.tweens.add({ targets: walker, y: ground - 6, duration: 260, yoyo: true, repeat: -1 });
     });
-    embers(this, 700);
+    embers(this, ground + 10);
   }
 
   update(_t, delta) {

@@ -1,6 +1,7 @@
 {
   "schemaVersion": "1.0",
   "game": "REPLACE: the game's own title",
+  "screen": "REPLACE: tall for a phone held upright, wide for a computer or a phone on its side - the owner decides",
   "artBible": {
     "stylePrefix": "REPLACE: one sentence every prompt starts with - medium, rendering, proportions, line weight, lighting and mood, e.g. the look of a hand-painted 2D mobile RPG with soft cel shading",
     "palette": ["REPLACE", "REPLACE", "REPLACE", "REPLACE", "REPLACE"],

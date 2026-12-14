@@ -1,0 +1,29 @@
+{
+  "name": "dsh-skill-game-living-2d",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Living characters for 2D games: cuts one picture into parts, puts bones in it and moves it in Phaser 4. Ships rig2d.py, the motion runtime, a motion board for the owner and scripts/check-puppets.mjs.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "SKILL.md",
+    "scripts",
+    "templates"
+  ],
+  "dsh": {
+    "id": "dsh-skill-game-living-2d",
+    "name": "dsh-skill-game-living-2d",
+    "version": "1.0.0",
+    "permissions": "skill registration",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

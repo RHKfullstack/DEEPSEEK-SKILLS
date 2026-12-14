@@ -18,12 +18,13 @@ their yes:
 
 | What | First | Then | After the owner's yes |
 |---|---|---|---|
-| a character | `generate_image` makes its concept picture | show the pictures | `game-engine-godot` makes a living 3D body from each one |
+| a character | `generate_image` makes its picture | show the pictures | it gets a living body: `game-living-2d` in a 2D game, `game-engine-godot` in a 3D one |
 | music and sounds | `tools/sound/make.mjs` makes them | show the sound board, a page they listen to | the game plays them |
 
-A generated picture of a fighter is a **concept and a menu portrait**. The character in the scene is the
-living body, in a browser too. Only an owner who asked for flat 2D pictures gets pictures that slide
-about: quote their words in `artBible.flatCharacters` (`A15`).
+**2D or 3D is the owner's choice.** Read it from their words, and ask when they do not say. Either way the
+character in the scene is a living body with bones, never a picture that slides about: "2D" and "cartoon"
+are a style, not a wish for still pictures. Only an owner who wants pictures that do not move gets them:
+quote their words in `artBible.stillCharacters` (`A15`).
 
 Every `scripts/` and `templates/` path below resolves against the base directory the loader reports
 for this skill (`<base>`).
@@ -45,6 +46,7 @@ for this skill (`<base>`).
 | Ground | Owner |
 |---|---|
 | the art bible, the inventory, generation, cut-out, music and sound effects, this static gate | **this skill** |
+| the living body of a 2D game: the picture cut into parts, with bones | `game-living-2d` |
 | the living 3D body made from a character's picture, and the stage it moves on | `game-engine-godot` |
 | putting the art on screen, scenes, motion, battle choreography, the runtime gate | `game-engine-web` |
 | which heroes, enemies and systems the game has, loop, economy, balance | `game-design` |
@@ -67,8 +69,9 @@ Read from `profiles/desktop/tools/imgen-mcp.js`: `generate_image` takes `prompt`
 
 ## Step 1 — the art bible, once per game
 
-Copy `<base>/templates/game-content.template.json` to `content/game-content.json` and fill
-`artBible`:
+Copy `<base>/templates/game-content.template.json` to `content/game-content.json`. Write `screen` first: `tall`
+for a phone held upright, `wide` for a computer. The owner decides, and every scene picture is made for that
+shape. Then fill `artBible`:
 
 | Field | Write |
 |---|---|
@@ -78,7 +81,7 @@ Copy `<base>/templates/game-content.template.json` to `content/game-content.json
 | `outline` | line colour and weight, and where there is none |
 | `lighting` | key light direction and rim light |
 | `negative` | what must never appear: text, watermark, frame, extra limbs |
-| `keyColor` | a colour no asset uses, normally `#ff00ff`; never a palette colour |
+| `keyColor` | a colour no asset comes near, normally `#ff00ff`; never a palette colour. With pink or purple characters take `#00ff00`, with green ones keep the magenta |
 
 If the owner names an existing commercial game as the model, take its **genre and mechanics** (idle
 auto-battle, gear drops, stage progression). Its characters, names, story and art are not
@@ -98,6 +101,17 @@ or more layers.
 UI art (`ui`) is a nine-slice frame: solid inside so text reads, with rounded or ornamented corners
 keyed to transparency (all four corners clear). The UI kit in `game-engine-web` needs four of them:
 `ui_panel`, `ui_button`, `ui_bar_frame` and `ui_bar_fill`.
+
+Write this in the `description` of every button and panel, because the kit stretches the picture to each
+size and puts words on it: the middle is one calm tone with no leaf, knot, ring, grain or highlight; all
+ornament is in the corners and small, at most an eighth of the height, or it is stretched; seen straight
+from the front, wide for a button (three times as wide as high). A picture with a busy middle is refused
+(`A19`).
+
+In a 2D game each character, enemy, boss and pet has `"puppet": "public/puppets/<id>.json"`, the body that
+`game-living-2d` cuts from its picture (`A15`, `A18`). Its scenes are ordinary ones, with layers. The layer
+that is the ground may say where feet go: `"stand": 0.4` is 40% down its picture. Draw that layer with
+grass, path or floor across its whole width, because the fighters stand on it (`R18`).
 
 A scene played by living 3D characters names the design of its stage: `"living": "stage3d/design.json"`.
 The `cast` names in that file are the asset ids of the pictures (`A14`). Such a scene needs no `layers`
@@ -124,13 +138,15 @@ scene puts on screen later from game data, such as the enemies of later stages),
    `output_path: art/raw/<id>.png` (`.jpg` for bitdeer). Keep the raw file: it is the proof of
    generation (`A09`) and the input for re-keying.
 3. Look at the result. If your model can open images, open it; otherwise say so in the report and
-   hand the screenshots to the owner. Regenerate when it shows text, extra limbs, a cut-off body,
-   the wrong colours, or a background that is not flat — same prompt, with the specific fix appended
-   at the end. Never remove the style prefix to "fix" an image.
+   hand the screenshots to the owner. Regenerate when it shows text, a watermark or a label in a corner,
+   extra limbs, a cut-off body, the wrong colours, or a background that is not flat — same prompt, with the
+   specific fix appended at the end. Never remove the style prefix to "fix" an image.
 4. Record `prompt` (exactly as sent), `model` and `raw` on the asset.
 
-For a character, ask for the full body, from the front, arms a little away from the sides, so the body
-can be made from it. The clips of the living body give the poses; do not generate pose pictures.
+For a character, ask in its `description` for a picture a body can be made from: the whole body standing,
+both feet on the ground and a little apart, both arms away from the sides with background between arm and
+body, the weapon held out to the side and not across the body, nothing floating around. The clips of the
+living body give the poses; do not generate pose pictures.
 
 ## Step 4 — cut out and size
 
@@ -140,8 +156,8 @@ python <base>/scripts/key_sprite.py art/raw/<id>.png public/assets/<kind>/<id>.p
 
 | Kind | Option |
 |---|---|
-| character, npc, enemy | `--height 256` |
-| boss | `--height 512` |
+| character, npc, enemy, boss that gets a body | `--height 512` |
+| the same in a game with still pictures | `--height 256` |
 | prop, icon, fx | `--height 160` |
 | layer | `--width 1920` |
 | background | `--no-key --width 1920` |
@@ -275,11 +291,13 @@ Exit `0` pass, `1` refused, `2` usage error. `--json` returns the findings.
 | A12 | source code draws a primitive shape or carries placeholder wording; a waiver with no hit |
 | A13 | a sound that is not .ogg/.mp3/.wav/.m4a, does not decode, is the wrong length for its kind, or is silent |
 | A14 | a `living` scene whose design file, cast member, 3D model or place is missing |
-| A15 | characters that are flat pictures without the owner's words in `artBible.flatCharacters` |
+| A15 | a character, enemy or boss without a body (`puppet`, or a `living` scene) and without the owner's words in `artBible.stillCharacters` |
 | A16 | a made sound that `content/sound.json` does not design; no owner's words or no yes; a sound changed after the owner heard it; music without a tune, with one section, or with fewer than four parts |
 | A17 | a fighter without its own `sounds.attack` and `sounds.voice`, or two fighters that share a sound |
+| A18 | a `puppet` whose file is missing, names another character, or was cut from another picture than the one on disk |
+| A19 | a button or a panel with a restless middle: words on it cannot be read |
 
-Proof the gate still refuses: `node <base>/scripts/run-fixtures.mjs` → `CASES 23 | MISMATCH 0`.
+Proof the gate still refuses: `node <base>/scripts/run-fixtures.mjs` → `CASES 27 | MISMATCH 0`.
 
 ## Stop conditions
 

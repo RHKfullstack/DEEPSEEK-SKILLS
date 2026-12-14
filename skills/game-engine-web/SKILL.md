@@ -1,6 +1,6 @@
 ---
 name: game-engine-web
-description: Use when building a browser or HTML5 game, or when a game is one HTML file drawing shapes on a canvas. Builds on Phaser 4 with Vite, loads every texture from the art inventory, draws menus and bars over a stage of living 3D characters or makes painted worlds move in layers, and proves it in headless Chrome with check-runtime.mjs.
+description: Use when building a browser or HTML5 game, or when a game is one HTML file drawing shapes on a canvas. Builds on Phaser 4 with Vite, loads every texture from the art inventory, makes painted worlds move in layers, puts living 2D characters in them or menus over a living 3D stage, and proves it in headless Chrome with check-runtime.mjs.
 ---
 
 # Game Engine Web
@@ -10,14 +10,21 @@ A browser game runs on a real engine, not on a canvas drawn by hand. This skill 
 scene - arena, battle, city, town, map, dungeon - into a layered world that moves, and proves it in
 a headless browser with `scripts/check-runtime.mjs`.
 
-**Characters are living 3D bodies here too.** They move on a Godot stage under a see-through Phaser
-canvas; Phaser draws the menus, bars, numbers and buttons over it. Load `game-engine-godot` for the
-stage. In this skill that means:
+**Characters live here too, in 2D or in 3D as the owner asked.** A picture that slides about is not a
+character; only an owner who asked for still pictures gets them.
+
+In a **2D** game load `game-living-2d`: each picture gets bones and bends as a mesh in the Phaser scene.
+
+- `src/puppet.mjs` and `src/puppet-body.js` come from that skill, `Preload` calls `loadPuppet` for each asset
+- the number, the bar and the sound come in `onHit`, at the moment the weapon touches
+- the ground layer lies under the feet; layers stacked on the bottom edge leave everybody in the sky (`R18`)
+
+In a **3D** game load `game-engine-godot`: the bodies move on a Godot stage under a see-through Phaser
+canvas, and Phaser draws the menus, bars, numbers and buttons over it.
 
 - the game config has `transparent: true`, and `Preload` awaits `stage.start(...)` from `living-stage.js`
 - a scene with `living` in the inventory sends its battle events to the stage, and draws the number, the
   bar and the sound only when the stage says the blow was seen
-- flat pictures that slide about are for an owner who asked for them
 
 Every `scripts/` path below resolves against the base directory the loader reports for this skill
 (`<base>`). `<art-base>` is `game-art-pipeline`'s base directory.
@@ -273,10 +280,12 @@ each inventory scene with `__game.goto`, probes twice 700 ms apart, and writes
 | R09 | a texture failed to load, or a texture key is not in the inventory |
 | R10 | a control was clicked and neither the active scenes, `state()` nor the set of controls changed |
 | R11 | a hub, town, city, map or menu scene has no control at all |
-| R12 | a music or sfx asset is not in the audio cache, or a scene's `music` is not playing after it opens |
+| R12 | a music or sfx asset is not in the audio cache, or neither a scene's `music` nor one of its `altMusic` is playing after it opens |
 | R13 | a control whose rendered `w` or `h` is under 44 CSS px |
 | R14 | a control whose `states` omits default, hover, pressed or focus, or whose hover frame is identical to its default frame |
 | R16 | a `living` scene without a stage, without one of its actors on it, or with an actor that stands like a statue |
+| R17 | an actor with a `puppet` in the inventory is on screen as a flat picture, or its body does not bend |
+| R18 | the feet of a living 2D actor are over no scenery layer: it stands in the sky |
 | R15 | a colour literal (`#rrggbb`, `0xrrggbb`, `rgb()`) or a `font-family` in the game's `src/**` outside `src/ui.js`; an eight-digit `0x` constant counts only on a line that passes it to a colour call, so hash and RNG seeds are not colours |
 
 A `living` scene needs no layers on the canvas (`R04`, `R05`); its moving bodies count for `R06`. The gate

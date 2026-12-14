@@ -2,6 +2,7 @@
 // The pictures are synthetic, painted here with seeded noise so the gate has real bytes to judge;
 // they exist only to exercise the gate and never ship in a game.
 
+import { createHash } from "node:crypto";
 import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -123,8 +124,10 @@ function uiFrame(w, h, radius, base, seed, rounded = true) {
   return c;
 }
 
-function addUi(dir, doc, rounded) {
-  writeImage(join(dir, "public/assets/ui/ui_panel.png"), uiFrame(256, 192, 28, [120, 80, 160], 77, rounded));
+function addUi(dir, doc, rounded, knots = false) {
+  const frame = uiFrame(256, 192, 28, [120, 80, 160], 77, rounded);
+  if (knots) for (let k = 0; k < 5; k++) blob(frame, 70 + k * 30, 80 + (k % 2) * 30, 14, 10, k % 2 ? [20, 12, 24] : [244, 232, 210], rng(k + 1));
+  writeImage(join(dir, "public/assets/ui/ui_panel.png"), frame);
   writeFile(join(dir, "tools/make-ui.mjs"), "// Owns the nine-slice panel frame: a rounded, shaded box rendered at build time.\n");
   doc.assets.push({ id: "ui_panel", kind: "ui", description: "a violet nine-slice panel with a dark plum border and rounded corners", source: "procedural", generator: "tools/make-ui.mjs", file: "public/assets/ui/ui_panel.png" });
 }
@@ -172,7 +175,7 @@ const BIBLE = {
   lighting: "warm key light from upper left, soft cool rim light from the right",
   negative: "text, letters, watermark, signature, frame, border, extra limbs, blurry, photorealism",
   keyColor: "#ff00ff",
-  flatCharacters: "the owner of this fixture asked for flat 2D pictures",
+  stillCharacters: "the owner of this fixture asked for pictures that do not move",
 };
 
 /** A 3D stage sheet with a body on disk for each of these names. */
@@ -366,6 +369,12 @@ export const CASES = [
     mutate: (dir, doc) => addUi(dir, doc, false),
   },
   {
+    name: "fail-ui-restless-middle",
+    expectExit: 1,
+    expectCodes: ["A19"],
+    mutate: (dir, doc) => addUi(dir, doc, true, true),
+  },
+  {
     name: "pass-audio",
     expectExit: 0,
     expectCodes: [],
@@ -437,7 +446,7 @@ export const CASES = [
     expectCodes: ["A15"],
     mutate: (dir, doc) => {
       doc.artBible = { ...doc.artBible };
-      delete doc.artBible.flatCharacters;
+      delete doc.artBible.stillCharacters;
     },
   },
   {
@@ -446,7 +455,7 @@ export const CASES = [
     expectCodes: [],
     mutate: (dir, doc) => {
       doc.artBible = { ...doc.artBible };
-      delete doc.artBible.flatCharacters;
+      delete doc.artBible.stillCharacters;
       livingStage(dir, ["hero_knight", "hero_mage", "slime_green", "golem_boss", "villager_baker", "villager_smith"]);
       writeFile(join(dir, "public/stage/index.pck"), "exported");
       writeFile(join(dir, "public/stage/index.js"), "ctx.arc(0, 0, 1, 0, 7);\n");
@@ -458,6 +467,31 @@ export const CASES = [
         s.layers = s.layers.filter((id) => !gone.includes(id));
         s.ambient = [{ id: "embers", kind: "particles", targets: ["spark_fx"], note: "golden embers rise over the stage and fade out" }];
       }
+    },
+  },
+  {
+    name: "pass-puppets",
+    expectExit: 0,
+    expectCodes: [],
+    mutate: (dir, doc) => puppets(dir, doc),
+  },
+  {
+    name: "fail-puppet-left-out",
+    expectExit: 1,
+    expectCodes: ["A15"],
+    mutate: (dir, doc) => {
+      puppets(dir, doc);
+      delete find(doc, "slime_green").puppet;
+    },
+  },
+  {
+    name: "fail-puppet-old-picture",
+    expectExit: 1,
+    expectCodes: ["A18"],
+    mutate: (dir, doc) => {
+      puppets(dir, doc);
+      writeFile(join(dir, find(doc, "hero_mage").puppet), JSON.stringify({ id: "hero_mage", sha: "0000000000000000" }));
+      rmSync(join(dir, find(doc, "golem_boss").puppet));
     },
   },
   {
@@ -479,6 +513,17 @@ export const CASES = [
     },
   },
 ];
+
+/** Gives every character of the fixture a body file that names it and the picture it was made from. */
+function puppets(dir, doc) {
+  doc.artBible = { ...doc.artBible };
+  delete doc.artBible.stillCharacters;
+  for (const a of doc.assets.filter((x) => ["character", "enemy", "boss", "npc"].includes(x.kind))) {
+    a.puppet = `public/puppets/${a.id}.json`;
+    writeFile(join(dir, a.puppet), JSON.stringify({ id: a.id, sha: createHash("sha256").update(readFileSync(join(dir, a.file))).digest("hex").slice(0, 16) }));
+    copyFileSync(join(dir, a.file), join(dir, a.puppet.replace(/json$/, "png")));
+  }
+}
 
 export function buildCase(root, kase, templatePath) {
   const dir = join(root, kase.name);

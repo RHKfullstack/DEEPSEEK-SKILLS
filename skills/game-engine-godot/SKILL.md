@@ -1,6 +1,6 @@
 ---
 name: game-engine-godot
-description: "Use when a game's characters must move like living bodies, in a browser or as a Windows exe, and when a generated character picture must become a 3D character. Runs Godot 4 and Blender by command. The owner decides the style and approves a line-up picture first. Has a finder for installed tools, a template driven by the owner's design sheet, scripts that sculpt a character, a stage for browser games, and check-godot.mjs, which refuses statues, sliding feet, dead keys and the wrong style."
+description: "Use when a 3D game's characters must move like living bodies, in a browser or a Windows exe, and when a generated picture must become a 3D character (2D games use game-living-2d). Runs Godot 4 and Blender by command. The owner decides the style and approves a line-up picture first. Has a finder for installed tools, a template driven by a design sheet, scripts that sculpt a character, a stage for browser games, and check-godot.mjs, which refuses statues, sliding feet, dead keys and wrong styles."
 ---
 
 # Game Engine: Godot and Blender
@@ -8,7 +8,11 @@ description: "Use when a game's characters must move like living bodies, in a br
 This skill builds games on a real engine. Use it whenever characters must move like living bodies, in
 a Windows `.exe` and **in a browser**: action, fighting, adventure, platform games, idle and
 auto-battler RPGs. A generated picture is the concept of a character; the character in the game is a
-living 3D body made from it. Only an owner who asked for flat 2D pictures gets flat pictures.
+living 3D body made from it.
+
+**2D or 3D is the owner's choice.** This skill is the 3D one. When they ask for a 2D game, or name a game
+that is 2D, load `game-living-2d` instead: it makes their pictures live without Godot. Never make a 2D game
+3D because this skill can.
 
 For a browser game, load `game-engine-web` too and read "A game in a browser" below.
 
@@ -305,7 +309,7 @@ Stop and report instead of working around the problem when:
 - a tool is missing and the owner has not agreed to the download
 - the owner has not named a style, or has not said yes to the line-up picture
 - the owner asks for a style or a hero that none of the sources above can give
-- the owner wants 2D characters with skeletons: this template is 3D, so agree on the method first
+- the owner wants 2D characters: this template is 3D, so go on with `game-living-2d`
 - a paid pack, a paid editor licence or a billed image run is needed
 - the game copies the characters, names or art of an existing game
 

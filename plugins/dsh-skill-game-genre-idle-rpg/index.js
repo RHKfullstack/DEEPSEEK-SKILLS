@@ -13,7 +13,7 @@ export function apply(ctx) {
     ctx.skills.register({
       name: "game-genre-idle-rpg",
       description:
-        "Use when building an idle, AFK or auto-battler RPG with hero teams, stages and bosses, gear and loot, pets, chests and offline income. Ships a tested deterministic core, data-driven screens over a stage of living 3D characters and a data template, and check-rpg.mjs, which plays the chapters as a scripted player and refuses walls, bad pacing, weak bosses, currencies without a sink and broken saves.",
+        "Use when building an idle, AFK or auto-battler RPG with hero teams, stages and bosses, gear and loot, pets, chests and offline income. Ships a tested deterministic core, data-driven screens with living 2D or 3D characters, a data template, and check-rpg.mjs, which plays the chapters as a scripted player and refuses walls, bad pacing, weak bosses, currencies without a sink and broken saves.",
       whenToUse:
         "Use when the game is an idle RPG, AFK RPG, auto-battler, hero collector or a chibi team RPG with stages, and before reporting such a game done.",
       source: "dsh-skill-game-genre-idle-rpg",

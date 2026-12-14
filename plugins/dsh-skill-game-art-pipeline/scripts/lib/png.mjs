@@ -209,3 +209,19 @@ export function changedFraction(a, b, threshold = 24) {
   }
   return changed / total;
 }
+
+/** How much light and dark change in the middle of a picture, where a button or a panel carries its words. */
+export function middleSpread({ width, height, data }) {
+  let n = 0, sum = 0, squares = 0;
+  for (let y = Math.floor(height * 0.3); y < height * 0.7; y++) {
+    for (let x = Math.floor(width * 0.2); x < width * 0.8; x++) {
+      const i = (y * width + x) * 4;
+      if (data[i + 3] < 128) continue;
+      const light = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+      n++;
+      sum += light;
+      squares += light * light;
+    }
+  }
+  return n ? Math.sqrt(Math.max(0, squares / n - (sum / n) ** 2)) : 0;
+}

@@ -1,0 +1,19 @@
+{
+  "id": "REPLACE with the asset id",
+  "picture": "REPLACE with the file of that asset, e.g. public/assets/characters/char_x.png",
+  "faces": "left",
+  "moves": "walk",
+  "weight": 1,
+  "eyes": [[37, 44, 12, 10], [60, 43, 14, 11]],
+  "attack": { "how": "slash", "with": "armL" },
+  "bones": {
+    "body": { "from": [51, 84], "to": [51, 66] },
+    "head": { "from": [50, 60], "to": [55, 12], "role": "head", "thick": 48 },
+    "hair": { "from": [52, 14], "to": [40, 3], "of": "head", "role": "loose" },
+    "armL": { "from": [35, 67], "to": [27, 70], "role": "arm", "cut": true, "behind": true },
+    "blade": { "from": [26, 71], "to": [4, 52], "of": "armL", "role": "weapon" },
+    "armR": { "from": [68, 68], "to": [78, 73], "role": "arm", "cut": true, "behind": true },
+    "legL": { "from": [44, 83], "to": [44, 97], "role": "leg" },
+    "legR": { "from": [60, 83], "to": [66, 97], "role": "leg" }
+  }
+}

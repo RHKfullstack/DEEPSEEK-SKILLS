@@ -128,7 +128,7 @@ if (MODE !== "nocontract") {
       let animated = 0;
       for (const o of objs) { const sig = [o.dx, o.dy, o.s].map((v) => v.toFixed(2)).join("|"); if (last.has(o) && last.get(o) !== sig) animated++; last.set(o, sig); }
       const audio = MODE === "silent" ? { loaded: ["music_arena"], playing: [], locked: false } : { loaded: ["music_arena"], playing: ["music_arena"], locked: false };
-      return { scenes: [cfg.scene], textures: [...frame.textures], images: frame.images, shapes: frame.shapes, animated, audio };
+      return { scenes: [cfg.scene], textures: [...frame.textures], images: frame.images, shapes: frame.shapes, animated, puppets: cfg.puppets ? Object.entries(cfg.puppets).map(([id, moves]) => ({ id, turns: [0.1, moves ? performance.now() / 1000 : 0.2] })) : undefined, stands: cfg.stands ?? [{ id: "hero", on: "arena_floor" }], audio };
     },
   };
 }
@@ -216,6 +216,11 @@ export const CASES = [
   { name: "fail-living-statue", mode: "ok", livingScene: true, living: { hero: 16, slime: 0 }, expectExit: 1, expectCodes: ["R16"] },
   { name: "fail-living-absent", mode: "ok", livingScene: true, living: { hero: 16 }, expectExit: 1, expectCodes: ["R16"] },
   { name: "fail-no-stage", mode: "ok", livingScene: true, expectExit: 1, expectCodes: ["R06", "R16"] },
+  // living 2D: both bodies bend; one is still the flat picture; one never moves a bone; the feet hang in the sky
+  { name: "pass-puppets", mode: "ok", puppets: { hero: true, slime: true }, expectExit: 0, expectCodes: [] },
+  { name: "fail-puppet-flat", mode: "ok", puppets: { hero: true }, expectExit: 1, expectCodes: ["R17"] },
+  { name: "fail-puppet-stiff", mode: "ok", puppets: { hero: true, slime: false }, expectExit: 1, expectCodes: ["R17"] },
+  { name: "fail-feet-in-air", mode: "ok", stands: [{ id: "hero", on: null }, { id: "slime", on: "arena_floor" }], expectExit: 1, expectCodes: ["R18"] },
   { name: "fail-shapes", mode: "shapes", expectExit: 1, expectCodes: ["R04", "R05"] },
   { name: "fail-still-world", mode: "still", expectExit: 1, expectCodes: ["R06", "R08"] },
   { name: "fail-no-contract", mode: "nocontract", expectExit: 1, expectCodes: ["R02"] },
@@ -263,7 +268,7 @@ export function buildCase(root, kase) {
     ...(flat ? [{ key: "hero", x: 420, y: 560, w: 192, h: 256 }, { key: "slime", x: 880, y: 580, w: 220, h: 192 }] : []),
   ];
   const assets = ASSETS.map((a) => ({ id: a.id, src: kase.mode === "broken" && a.id === "slime" ? "assets/slime_missing.png" : `assets/${a.id}.png` }));
-  write(join(dir, "dist", "scene.json"), JSON.stringify({ scene: "ArenaBattle", assets, objects, living: kase.living ?? null, hud: kase.hud ?? PLAY_HUD, scale: kase.scale ?? null, kit: kase.kit ?? null }));
+  write(join(dir, "dist", "scene.json"), JSON.stringify({ scene: "ArenaBattle", assets, objects, living: kase.living ?? null, puppets: kase.puppets ?? null, stands: kase.stands ?? null, hud: kase.hud ?? PLAY_HUD, scale: kase.scale ?? null, kit: kase.kit ?? null }));
   for (const [name, body] of Object.entries(kase.src || {})) write(join(dir, "src", ...name.split("/")), body);
   if (kase.kit) {
     write(join(dir, "dist", "phaser.js"), PHASER_STUB);
@@ -276,7 +281,7 @@ export function buildCase(root, kase) {
   const doc = {
     schemaVersion: "1.0",
     game: "Runtime Gate Fixture",
-    assets: [...ASSETS.map((a) => ({ id: a.id, kind: a.kind, file: `dist/assets/${a.id}.png` })), { id: "music_arena", kind: "music", file: "dist/audio/music_arena.ogg" }],
+    assets: [...ASSETS.map((a) => ({ id: a.id, kind: a.kind, file: `dist/assets/${a.id}.png`, ...(kase.puppets && !a.kind.startsWith("layer") && a.kind !== "background" ? { puppet: `puppets/${a.id}.json` } : {}) })), { id: "music_arena", kind: "music", file: "dist/audio/music_arena.ogg" }],
     scenes: [{ id: "ArenaBattle", kind: kase.kind ?? "battle", music: "music_arena", layers: ["arena_sky", "arena_stands", "arena_floor"], actors: ["hero", "slime"], minAnimated: 4, ...(kase.livingScene ? { living: "stage3d/design.json" } : {}) }],
   };
   write(join(dir, "content", "game-content.json"), JSON.stringify(doc, null, 2));

@@ -1,6 +1,6 @@
 ---
 name: game-genre-idle-rpg
-description: Use when building an idle, AFK or auto-battler RPG with hero teams, stages and bosses, gear and loot, pets, chests and offline income. Ships a tested deterministic core, data-driven screens over a stage of living 3D characters and a data template, and check-rpg.mjs, which plays the chapters as a scripted player and refuses walls, bad pacing, weak bosses, currencies without a sink and broken saves.
+description: Use when building an idle, AFK or auto-battler RPG with hero teams, stages and bosses, gear and loot, pets, chests and offline income. Ships a tested deterministic core, data-driven screens with living 2D or 3D characters, a data template, and check-rpg.mjs, which plays the chapters as a scripted player and refuses walls, bad pacing, weak bosses, currencies without a sink and broken saves.
 ---
 
 # Game Genre: Idle RPG
@@ -28,6 +28,8 @@ reports for this skill (`<base>`). `<engine-base>` and `<art-base>` are the base
 1. **Load order.** The skills are loaded in this order:
    - `game-design`: what the game is
    - `game-art-pipeline`: the art bible, every image and the inventory
+   - `game-living-2d` for a 2D or cartoon game, `game-engine-godot` for a 3D one: what makes the characters
+     live. The owner decides; ask when their words do not say
    - `game-engine-web`: Phaser 4, the probe, the UI kit and the runtime gate
    - then this skill
 2. **The core decides; scenes only show.** Damage, rewards, costs, drops, unlocks, saves and offline
@@ -35,8 +37,9 @@ reports for this skill (`<base>`). `<engine-base>` and `<art-base>` are the base
    covered by `core.test.mjs`. A scene that computes damage or a price is a second, untested game.
 3. **Every balance number lives in `content/rpg-data.json`.** Scene code holds layout numbers only
    (positions, sizes, tween times), never stats, prices or rewards.
-4. **Done takes five exit codes and a look.** Each of these must exit `0`:
+4. **Done takes six exit codes and a look.** Each of these must exit `0`:
    - the core tests
+   - `check-puppets` (2D) or `check-godot --web` (3D)
    - `check-art`
    - `vite build`
    - `check-runtime`
@@ -51,6 +54,7 @@ reports for this skill (`<base>`). `<engine-base>` and `<art-base>` are the base
 | core systems, game data, the save, screens wiring, the economy simulation | **this skill** |
 | the loop, the fantasy, the story, which numbers matter | `game-design` |
 | every image, the inventory, scene layers and ambient motion | `game-art-pipeline` |
+| the bodies of the characters | `game-living-2d` (2D) or `game-engine-godot` (3D) |
 | Phaser setup, the probe, the UI kit, battle choreography, the runtime gate | `game-engine-web` |
 | owner approval of the screenshots | `live-preview-gate` |
 
@@ -71,12 +75,12 @@ A thinner game is a demo, not an idle RPG.
 | screens | hub, battle, heroes, bag, shop, settings |
 | sound | an attack and a voice of its own for every hero and enemy; a sound for every skill; an sfx for crit, coin, levelup, click and heal; music in the hub and in every fight scene |
 
-**The order of work.** Load `game-design`, `game-engine-godot`, `game-art-pipeline` and `game-engine-web`.
-The heroes and enemies are living 3D bodies on a Godot stage; Phaser draws the menus and bars over it.
+**The order of work.** The heroes, enemies and pets are living bodies made from their pictures: with bones in
+the picture itself in a 2D game, on a Godot stage under the Phaser menus in a 3D one.
 
 1. Data and core (Steps 1 and 2), then tune with `check-rpg`.
 2. The concept picture of each character. The owner says yes or changes it.
-3. A body from each picture, then the line-up of all of them. The owner says yes.
+3. A body from each picture, then the motion board (2D) or the line-up (3D) of all of them. The owner says yes.
 4. The sounds, then the sound board. The owner says yes.
 5. The screens (Step 4) and the gates (Step 5).
 
@@ -87,13 +91,19 @@ New-Item -ItemType Directory -Force src, content
 Copy-Item -Recurse <base>/templates/core src/core
 Copy-Item -Recurse <base>/templates/game/src/* src/
 Copy-Item <engine-base>/templates/probe.js, <engine-base>/templates/ui.js src/
+Copy-Item <living-base>/templates/puppet.mjs, <living-base>/templates/puppet-body.js src/
 Copy-Item <godot-base>/templates/web/living-stage.js src/
-Copy-Item -Recurse <godot-base>/templates/living-game stage3d
 Copy-Item <base>/templates/rpg-data.template.json content/rpg-data.json
 ```
 
-`<godot-base>` is the base directory of `game-engine-godot`. `Preload.js` imports `living-stage.js`, so
-copy it always. In `stage3d/project.godot` set `run/main_scene="res://battle.tscn"`.
+`<living-base>` is the base directory of `game-living-2d`, `<godot-base>` that of `game-engine-godot`; they
+lie beside this skill's own folder. The screens import all three files, so copy them in a 2D game too.
+
+Only for a 3D game, add the stage, and set `run/main_scene="res://battle.tscn"` in `stage3d/project.godot`:
+
+```powershell
+Copy-Item -Recurse <godot-base>/templates/living-game stage3d
+```
 
 ```
 content/rpg-data.json      the game data (Step 2); every REPLACE value is replaced (P04)
@@ -104,25 +114,34 @@ src/state.js               core bridge: indexed data, save store, loadGame, pers
 src/main.js                Phaser config and scene list
 src/scenes/Preload.js      loads art and sound, binds the HUD to the art bible, installs the probe
 src/scenes/Hub.js          the town: walking team, embers, drifting sky, navigation
-src/scenes/Living.js       the hub and the battles on the 3D stage; used for scenes with `living`
-src/scenes/Battle.js       one class per battle scene key; the flat version, only if the owner asked for flat 2D
+src/scenes/Puppets.js      2D: the hub and the battles with living bodies; used when the characters have `puppet`
+src/scenes/Living.js       3D: the hub and the battles on the stage; used for scenes with `living`
+src/scenes/Battle.js       one class per battle scene key; with pictures that slide, only if the owner asked for that
 src/scenes/Heroes.js       portraits, power, level-up buttons
 src/scenes/Bag.js          owned gear, "Equip best"
 src/scenes/Shop.js         the premium chest
 src/scenes/Settings.js     sound, save now, reset (asks twice)
 src/scenes/common.js       inventory layers, wallet header, menu backdrop, back button
+src/puppet.mjs, src/puppet-body.js   from game-living-2d, unchanged: the bodies of a 2D game
+public/puppets/            the bodies, cut from the pictures by game-living-2d
 src/living-stage.js        from game-engine-godot, unchanged: talks to the 3D stage
-stage3d/                   the Godot project of the stage, exported to public/stage/
+stage3d/                   3D only: the Godot project of the stage, exported to public/stage/
 src/probe.js               from game-engine-web, unchanged
 src/ui.js                  from game-engine-web; bound to content.artBible in Preload.create()
 ```
 
-The templates were assembled into a fresh project on 2026-12-10 and passed all five gates as they
-are. Change them for the game: its names, its layout, its feel. Keep these rules while you do:
+The templates were assembled into fresh projects, in 2D on 2026-12-15, and passed the gates as they are.
+Change them for the game: its names, its layout, its feel. Keep these rules while you do:
 
 - every scene key comes from `screens` or from a chapter's `scene`
 - every texture key is an inventory id
 - every control does something
+
+**How the player holds the game.** Ask the owner, or read it from the game they name. For a phone held upright write
+`"screen": "tall"` at the top of `content/game-content.json`: every screen then lays itself out on 720x1280, with
+the ways out of the hub under the thumb and controls a finger can hit. Without it the game is wide, 1280x720. New
+screens take their places from `SCREEN`, `MID`, `TITLE_Y`, `CORNER` and `control` in `common.js`, never from typed
+numbers for one shape of screen. The tall layout is proven with 2D bodies, not yet with a 3D stage.
 
 The HUD is bound to the art bible. `Preload.create()` calls `setArtBible(content.artBible)`, so every
 screen renders with the font families, ink, paper and type scale in `content/game-content.json`. Never
@@ -171,8 +190,14 @@ Every visible thing has an asset of the right kind (`P03`):
 | item `icon`, currency `icon` | `icon` |
 | skill `icon` | `icon` or `fx` |
 
-The hub and every fight scene carry `"living": "stage3d/design.json"`. The `cast` of that design uses the
-same ids as the `art` fields above. A pet that never fights is kind `npc`.
+**2D:** every hero, enemy, boss and pet has `"puppet": "public/puppets/<id>.json"` (`game-living-2d`). The hub and
+the fight scenes are ordinary scenes with layers; the `layer` that is the ground carries `stand`, how far down
+its picture the feet go (0.4 when it says nothing). `drawLayers` lays the stage out around that line.
+
+**3D:** the hub and every fight scene carry `"living": "stage3d/design.json"`. The `cast` of that design uses the
+same ids as the `art` fields above.
+
+A pet that never fights is kind `npc`.
 
 Sound: each hero's and enemy's picture asset names `sounds: { attack, voice, swing? }`. Add the `sfx`
 assets that `sounds` and `skills[].sound` name in the data, plus a `music` loop for the hub, every fight scene and
@@ -230,12 +255,18 @@ Rules for these lists:
 
 ```powershell
 node --test "src/core/*.test.mjs"
-<godot exe> --headless --path stage3d --export-release Web ../public/stage/index.html
-node <godot-base>/scripts/check-godot.mjs --root stage3d --web public/stage
+node <living-base>/scripts/check-puppets.mjs --root .
 node <art-base>/scripts/check-art.mjs --root .
 npx vite build
 node <engine-base>/scripts/check-runtime.mjs --root . --dist dist
 node <base>/scripts/check-rpg.mjs --root .
+```
+
+In a 3D game these two take the place of `check-puppets`, before `vite build`:
+
+```powershell
+<godot exe> --headless --path stage3d --export-release Web ../public/stage/index.html
+node <godot-base>/scripts/check-godot.mjs --root stage3d --web public/stage
 ```
 
 Pass the tests as a glob. On Node 24, `node --test src/core` with a directory fails to find them.
@@ -301,14 +332,14 @@ Stop and report instead of working around the problem when:
 1. `content/rpg-data.json` meets the minimums, and has no `REPLACE` left.
 2. `node --test "src/core/*.test.mjs"` passes.
 3. Each of these exits `0`:
-   - `check-godot --web`
+   - `check-puppets` (2D) or `check-godot --web` (3D)
    - `check-art`
    - `npx vite build`
    - `check-runtime`
    - `check-rpg`
 4. The `BOSS` lines are in the report.
 5. The screenshots in `.work/game-runtime/` were opened and they show:
-   - the hub alive, with living 3D characters and not pictures
+   - the hub alive, with bodies that bend and stand on the ground, and not pictures that slide
    - music playing in each scene (`probe.audio.playing` in `runtime-report.json`)
    - the battle with fighters, bars and numbers
    - every menu with its controls

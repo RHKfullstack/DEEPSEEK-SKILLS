@@ -20,6 +20,43 @@ function collect(list, out) {
   }
 }
 
+/**
+ * How a living 2D body is bent now: the turn of each of its bones against the body it hangs on. A picture that only
+ * slides, hops or grows keeps the same numbers for ever, so the gate can tell the two apart.
+ */
+function bendOf(o) {
+  const { bones, turns } = o.puppet;
+  return { id: o.puppetOf, turns: bones.filter((b) => b.of >= 0).map((b) => +(turns[b.i] - turns[b.of]).toFixed(3)) };
+}
+
+/** Every character on screen and the scenery under its feet; null when only the far background is there. */
+function standing(scene) {
+  const { width, height } = scene.scale;
+  const cam = scene.cameras.main;
+  const seen = (o) => ({ x: (o.x - cam.scrollX * o.scrollFactorX - cam.width / 2) * cam.zoom + cam.width / 2, y: (o.y - cam.scrollY * o.scrollFactorY - cam.height / 2) * cam.zoom + cam.height / 2 });
+  const top = [];
+  const layersFirst = (list) => list.forEach((o) => (o instanceof Phaser.GameObjects.Layer ? layersFirst(o.list) : top.push(o)));
+  layersFirst(scene.children.list);
+  const bodyOf = (o) => (o instanceof Phaser.GameObjects.Container ? o.list.find((c) => c.puppetOf)?.puppetOf : null);
+  const scenery = top.filter((o) => o instanceof Phaser.GameObjects.Image && o.visible && o.displayWidth >= width * 0.9 && o.displayHeight < height * 0.95);
+  const covers = (o, at) => {
+    const p = seen(o);
+    const u = ((at.x - p.x) / (o.displayWidth * cam.zoom) + o.originX) * o.frame.realWidth;
+    const v = ((at.y - p.y) / (o.displayHeight * cam.zoom) + o.originY) * o.frame.realHeight;
+    return u >= 0 && v >= 0 && u < o.frame.realWidth && v < o.frame.realHeight && scene.textures.getPixelAlpha(Math.floor(u), Math.floor(v), o.texture.key) > 127;
+  };
+  const out = [];
+  for (const o of top) {
+    const id = bodyOf(o) ?? (o instanceof Phaser.GameObjects.Image && o.originY > 0.9 && o.displayWidth < width * 0.6 ? o.texture.key : null);
+    if (!id || !o.visible || o.alpha < 0.5) continue;
+    const at = seen(o);
+    if (at.x < 0 || at.x >= width || at.y < 0 || at.y >= height) continue; // still walking in
+    at.y -= 2;
+    out.push({ id, on: scenery.filter((l) => covers(l, at)).pop()?.texture.key ?? null });
+  }
+  return out;
+}
+
 function topOf(o) {
   let top = o;
   while (top.parentContainer) top = top.parentContainer;
@@ -50,6 +87,7 @@ export function installProbe(game, { overlays = [], state } = {}) {
       let images = 0;
       let shapes = 0;
       let animated = 0;
+      const bends = [];
       for (const o of objects) {
         if (o instanceof Phaser.GameObjects.Shape || o instanceof Phaser.GameObjects.Graphics) {
           shapes++;
@@ -62,10 +100,12 @@ export function installProbe(game, { overlays = [], state } = {}) {
           continue;
         }
         if (o.texture && !INTERNAL_TEXTURES.has(o.texture.key)) {
-          textures.add(o.texture.key);
+          textures.add(o.texture.key.replace(/^puppet:/, "")); // a living 2D body counts as the character it is
           images++;
         }
-        const sig = signature(o);
+        const bend = o.puppetOf ? bendOf(o) : null;
+        if (bend) bends.push(bend);
+        const sig = bend ? bend.turns.join() : signature(o);
         if (last.has(o) && last.get(o) !== sig) animated++;
         last.set(o, sig);
       }
@@ -76,7 +116,7 @@ export function installProbe(game, { overlays = [], state } = {}) {
         lastCamera.set(cam, sig);
       }
       const audio = { loaded: game.cache.audio.getKeys(), playing: game.sound.getAllPlaying().map((s) => s.key), locked: game.sound.locked };
-      return { scenes: active.map((s) => s.scene.key), textures: [...textures], images, shapes, animated, audio };
+      return { scenes: active.map((s) => s.scene.key), textures: [...textures], images, shapes, animated, puppets: bends, stands: active.flatMap(standing), audio };
     },
     /** Every enabled interactive object, with its centre in page (CSS pixel) coordinates. */
     buttons: () => {

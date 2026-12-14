@@ -11,7 +11,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { resolve, relative, join, extname, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
-import { decodePng, isPng, imageStats } from "./lib/png.mjs";
+import { decodePng, isPng, imageStats, middleSpread } from "./lib/png.mjs";
 import { codeOf } from "./sound/make.mjs";
 
 const SCHEMA_MAJOR = "1.";
@@ -47,6 +47,7 @@ const MIN_SIDE = { character: 96, npc: 96, enemy: 96, boss: 192, prop: 64, fx: 3
 const MIN_BACKGROUND_HEIGHT = 540;
 const MIN_COLOURS = { character: 96, npc: 96, enemy: 96, boss: 96, prop: 48, icon: 48, ui: 24, fx: 16, layer: 128, background: 128 };
 const MIN_LUM_STDDEV = { character: 14, npc: 14, enemy: 14, boss: 14, prop: 10, icon: 10, ui: 6, fx: 4, layer: 10, background: 10 };
+const MAX_MIDDLE_SPREAD = 26; // light against dark in the middle of a button or a panel, where the words go
 const MAX_DOMINANT_SHARE = { character: 0.6, npc: 0.6, enemy: 0.6, boss: 0.6, prop: 0.7, icon: 0.7, layer: 0.7, background: 0.6 };
 const MIN_TRANSPARENT = 0.1;
 // A nine-slice panel or button is solid inside its rounded corners; the four clear corners prove the cut-out.
@@ -56,7 +57,7 @@ const MIN_OPAQUE = 0.08;
 const LIVING_KINDS = new Set(["character", "npc", "enemy", "boss"]);
 const FIGHT_KINDS = new Set(["battle", "arena"]);
 const FIGHTER_SOUNDS = ["swing", "attack", "voice"];
-const FLAT_WORDS_MIN = 8;
+const STILL_WORDS_MIN = 8;
 const SCENE_KINDS = ["battle", "arena", "hub", "town", "city", "map", "dungeon", "menu", "cutscene", "other"];
 const AMBIENT_KINDS = ["tween", "particles", "spritesheet", "parallax", "path", "light", "filter", "tilescroll"];
 const BATTLE_SCENES = new Set(["battle", "arena", "dungeon"]);
@@ -404,6 +405,10 @@ export function checkArt(root, contentRel) {
     if (s.distinctColours < MIN_COLOURS[a.kind] || s.lumStdDev < MIN_LUM_STDDEV[a.kind]) {
       fail("A07", `${where}.file`, `${s.distinctColours} colours, luminance spread ${s.lumStdDev.toFixed(1)} - flat shapes, not illustrated art (needs >= ${MIN_COLOURS[a.kind]} colours and spread >= ${MIN_LUM_STDDEV[a.kind]})`);
     }
+    if (a.kind === "ui" && /button|panel/i.test(a.id)) {
+      const restless = middleSpread(img);
+      if (restless > MAX_MIDDLE_SPREAD) fail("A19", `${where}.file`, `the middle is restless (spread ${restless.toFixed(0)}, at most ${MAX_MIDDLE_SPREAD}): words on it cannot be read, and it is stretched to every size. Keep leaves, knots and rings in the corners and the middle one calm tone`);
+    }
     if (MAX_DOMINANT_SHARE[a.kind] !== undefined && s.dominantShare > MAX_DOMINANT_SHARE[a.kind]) {
       fail("A07", `${where}.file`, `one colour covers ${(s.dominantShare * 100).toFixed(0)}% of the visible pixels - a filled shape, not a drawing`);
     }
@@ -521,10 +526,11 @@ export function checkArt(root, contentRel) {
       fail("A10", `${where}.minAnimated`, `an integer >= ${minAnimated}: how many objects the runtime gate must see moving`);
     }
   });
-  const flat = scenes.filter((s) => s && s.kind !== "menu" && s.living === undefined && [...(Array.isArray(s.actors) ? s.actors : []), ...(Array.isArray(s.spawns) ? s.spawns : [])].some((id) => LIVING_KINDS.has(byId.get(id)?.kind)));
-  if (flat.length && !(typeof bible.flatCharacters === "string" && bible.flatCharacters.trim().length >= FLAT_WORDS_MIN)) {
-    fail("A15", `scenes[${flat.map((s) => s.id).join(", ")}]`, "the characters are flat pictures that slide about. A picture is the concept; the character in the game is a living 3D body made from it (skill game-engine-godot, then `living` in the scene). Only if the owner asked for flat 2D pictures, quote their words in artBible.flatCharacters");
+  const stiff = new Set(scenes.filter((s) => s && s.kind !== "menu" && s.living === undefined).flatMap((s) => [...(Array.isArray(s.actors) ? s.actors : []), ...(Array.isArray(s.spawns) ? s.spawns : [])]).filter((id) => LIVING_KINDS.has(byId.get(id)?.kind) && byId.get(id).puppet === undefined));
+  if (stiff.size && !(typeof bible.stillCharacters === "string" && bible.stillCharacters.trim().length >= STILL_WORDS_MIN)) {
+    fail("A15", [...stiff].slice(0, 12).join(", "), "flat pictures that slide about. A picture is the concept; the character in the game lives. The owner chooses how: a 2D cartoon gets bones inside its picture (skill game-living-2d, then `puppet` in the asset), a 3D game gets a body (skill game-engine-godot, then `living` in the scene). 2D does not mean still. Only if the owner asked for characters that do not move, quote their words in artBible.stillCharacters");
   }
+  for (const a of assets) if (a && a.puppet !== undefined) checkPuppet(root, a, fail);
   checkSounds(root, scenes, byId, used, fail);
   for (const a of assets) {
     if (a && MUST_APPEAR_IN_SCENE.has(a.kind) && byId.get(a.id) === a && !used.has(a.id)) {
@@ -572,6 +578,22 @@ export function checkArt(root, contentRel) {
   if (codeFiles === 0) fail("A12", ".", "no source files found - the code scan cannot pass on an empty tree");
 
   return { findings, summary: { assets: assets.length, scenes: scenes.length, codeFiles } };
+}
+
+/** A18: the living 2D body of a picture is there, is this one's, and was made from the picture that ships. */
+function checkPuppet(root, a, fail) {
+  const where = `assets[${a.id}].puppet`;
+  const path = typeof a.puppet === "string" ? resolve(root, a.puppet) : "";
+  if (!path.endsWith(".json") || !existsSync(path) || !existsSync(path.replace(/json$/, "png"))) return fail("A18", where, "must be the .json that rig2d.py wrote, with its .png beside it (skill game-living-2d)");
+  let body;
+  try {
+    body = JSON.parse(readFileSync(path, "utf8"));
+  } catch (e) {
+    return fail("A18", where, `not valid JSON: ${e.message}`);
+  }
+  if (body.id !== a.id) return fail("A18", where, `is the body of "${body.id}"`);
+  const file = typeof a.file === "string" ? resolve(root, a.file) : "";
+  if (existsSync(file) && body.sha !== sha256(readFileSync(file)).slice(0, 16)) fail("A18", where, "was made from another picture - run rig2d.py again and look at its check picture");
 }
 
 /** The design sheet of the 3D stage a scene is played on, checked against the scene; {} when it cannot be read. */

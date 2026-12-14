@@ -328,11 +328,26 @@ export function slot(scene, x, y, icon, size = 88) {
 export function toast(scene, message) {
   scene.registry.set("toast", message);
   scene.registry.set("toastCount", (scene.registry.get("toastCount") ?? 0) + 1);
-  const t = text(scene, 640, 150, message, "toast", { font: "display" }).setDepth(1000);
-  scene.tweens.add({ targets: t, y: 110, alpha: 0, delay: 900, duration: 500, onComplete: () => t.destroy() });
+  const t = text(scene, scene.scale.width / 2, 210, message, "toast", { font: "display", align: "center", wordWrap: { width: scene.scale.width * 0.9 } }).setDepth(1000);
+  scene.tweens.add({ targets: t, y: 170, alpha: 0, delay: 900, duration: 500, onComplete: () => t.destroy() });
 }
 
+/** The number of a blow: it pops out big, settles, then floats away. A thick outline keeps it readable on any art. */
 export function floatingNumber(scene, x, y, value, color = null, size = "toast") {
-  const t = text(scene, x, y, value, size, color ? { color } : {}).setDepth(900);
-  scene.tweens.add({ targets: t, y: y - 70, alpha: 0, duration: 800, ease: "Cubic.out", onComplete: () => t.destroy() });
+  const t = text(scene, x + Phaser.Math.Between(-16, 16), y, value, size, color ? { color } : {}).setDepth(900);
+  const { ink, paper } = hudTokens();
+  const px = parseFloat(t.style.fontSize);
+  const bright = (hex) => Phaser.Display.Color.HexStringToColor(hex).v;
+  const [light, dark] = bright(ink) > bright(paper) ? [ink, paper] : [paper, ink];
+  t.setFontStyle("bold").setColor(color ?? light).setStroke(dark, Math.max(4, px * 0.24));
+  t.setScale(0.4).setAngle(Phaser.Math.Between(-8, 8));
+  scene.tweens.chain({
+    targets: t,
+    tweens: [
+      { scale: 1.35, duration: 90, ease: "Back.out" },
+      { scale: 1, duration: 110 },
+      { y: y - 64, alpha: 0, delay: 180, duration: 520, ease: "Cubic.in" },
+    ],
+    onComplete: () => t.destroy(),
+  });
 }

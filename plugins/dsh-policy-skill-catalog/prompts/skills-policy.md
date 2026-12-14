@@ -64,8 +64,9 @@ here.
    | A phone app: an Android/APK build, a Capacitor shell, an app installed on a device | `mobile-build` + `webapp-build` + `ui-design`, in the same turn |
    | Web UI and visual craft | `ui-design` |
    | Design in another medium | `creative-designer` |
-   | A game the player will see, any genre, in a browser or as an `.exe` | `game-design` + `game-engine-godot`, then `game-art-pipeline` for its pictures and sound, and `game-engine-web` for a browser game. Its characters are living 3D bodies in both places; a generated picture is their concept, never the character itself. Flat 2D pictures only when the owner asked for them |
-   | Rigged or living characters in any style (cartoon, chibi, realistic), a picture that must become a 3D character, Godot or Blender work, and before downloading any of those tools | `game-engine-godot` |
+   | A game the player will see, any genre, in a browser or as an `.exe` | `game-design` + the skill that makes its characters live, then `game-art-pipeline` for its pictures and sound, and `game-engine-web` for a browser game. The owner decides 2D or 3D: `game-living-2d` for a 2D or cartoon game, `game-engine-godot` for a 3D one. Ask when their words do not say. A picture that only slides about is not a character, in 2D either |
+   | 2D or cartoon characters that live: bones in a picture, walking, attacking, hurt and fall, characters that look stiff or only slide | `game-living-2d` |
+   | Rigged or living 3D characters in any style (cartoon, chibi, realistic), a picture that must become a 3D character, Godot or Blender work, and before downloading any of those tools | `game-engine-godot` |
    | An idle, AFK or auto-battler RPG: hero team, stages, gear, pets, offline income | `game-genre-idle-rpg`, on the turn the build starts, after `game-design` names the genre |
    | Game feel, frame data, 3D rendering or frame-time at release | `game-client-2d`, `game-client-3d`, `game-quality-gate` |
    | Multiplayer, a game server, accounts or a shop | `game-netcode`, `game-backend` |
@@ -92,15 +93,15 @@ here.
 
    **The skill guard enforces both rules, every time.** A `write` or `edit` is refused until a skill
    other than the three always-on ones is loaded - retrying does not get past it. Writing game code
-   (Phaser, PixiJS, a canvas game, a `game.html`) is refused until `game-engine-godot`,
-   `game-art-pipeline` and `game-engine-web` are loaded, writing `game-content.json` until
-   `game-engine-godot` and `game-art-pipeline` are, writing `rpg-data.json` until
+   (Phaser, PixiJS, a canvas game, a `game.html`) is refused until `game-art-pipeline`,
+   `game-engine-web` and one of `game-living-2d` (2D) or `game-engine-godot` (3D) are loaded, writing
+   `game-content.json` until `game-art-pipeline` and one of those two are, writing `rpg-data.json` until
    `game-genre-idle-rpg` is, and writing a Godot project until `game-engine-godot` is. Downloading Godot or Blender directly
    is always refused: `game-tools.mjs` looks for the installed copy first. The owner decides a game's
-   design: a `design.json` that quotes words or a yes the owner never gave is refused, and so is a style
+   design: a `design.json` or `motion.json` that quotes words or a yes the owner never gave is refused, and so is a style
    changed after their yes.
    After game code changes, the guard tells you which gates must pass and reads back every
-   `CHECK-ART`, `CHECK-RUNTIME`, `CHECK-RPG` and `CHECK-GODOT` result: a `FAIL` means the game is not done.
+   `CHECK-PUPPETS`, `CHECK-ART`, `CHECK-RUNTIME`, `CHECK-RPG` and `CHECK-GODOT` result: a `FAIL` means the game is not done.
    Starting a web app (a `create-vite`/`create-next-app` scaffold, a framework install, a new
    `package.json` naming React, Vue or another framework, or `app-spec.json`) is refused until
    `webapp-build` is loaded. Lorem ipsum and placeholder-image services are refused in any screen

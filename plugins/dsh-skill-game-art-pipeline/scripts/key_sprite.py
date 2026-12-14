@@ -24,7 +24,10 @@ except ImportError:  # pragma: no cover - environment check
 MAX_WORK_SIDE = 1536          # generated images are downscaled to this before keying
 BORDER_RING_PX = 3            # border ring sampled to find the key colour
 MIN_BORDER_FLATNESS = 0.6     # share of the border ring that must match the key
-HOLE_FACTOR = 0.5             # interior pixels this close to the key become holes
+HOLE_FACTOR = 0.5             # an interior patch of pixels this close to the key may be a hole
+HOLE_CORE = 22                # ...and is one only when most of it is the key itself, not a petal of nearly that colour
+HOLE_CORE_SHARE = 0.3
+HOLE_MIN_PX = 10
 MIN_VISIBLE = 0.05            # below this share of visible pixels the subject was erased
 MAX_VISIBLE = 0.97            # above this nothing was keyed
 EDGE_BAND_PX = 5              # width of the band where the soft matte and despill apply
@@ -94,14 +97,34 @@ def flood_background(dist_bytes, w, h, tolerance):
     return bg
 
 
+def interior_holes(dist_bytes, bg, w, h, limit):
+    """The background seen through the subject (between an arm and the body). Patches that only resemble the key stay."""
+    hole = bytearray(w * h)
+    seen = bytearray(bg)
+    for start in range(w * h):
+        if seen[start] or dist_bytes[start] > limit:
+            continue
+        seen[start] = 1
+        patch = [start]
+        for i in patch:  # grows while it is walked
+            x = i % w
+            for j, ok in ((i - 1, x > 0), (i + 1, x < w - 1), (i - w, i >= w), (i + w, i < (h - 1) * w)):
+                if ok and not seen[j] and dist_bytes[j] <= limit:
+                    seen[j] = 1
+                    patch.append(j)
+        core = sum(1 for i in patch if dist_bytes[i] <= HOLE_CORE)
+        if len(patch) >= HOLE_MIN_PX and core >= HOLE_CORE_SHARE * len(patch):
+            for i in patch:
+                hole[i] = 1
+    return hole
+
+
 def key_image(rgb, key, tolerance, soft):
     w, h = rgb.size
     dist = chebyshev_distance_map(rgb, key).tobytes()
     bg = flood_background(dist, w, h, tolerance)
-    hole_limit = tolerance * HOLE_FACTOR
-    alpha = bytearray(w * h)
-    for i in range(w * h):
-        alpha[i] = 0 if (bg[i] or dist[i] <= hole_limit) else 255
+    hole = interior_holes(dist, bg, w, h, tolerance * HOLE_FACTOR)
+    alpha = bytearray(0 if bg[i] or hole[i] else 255 for i in range(w * h))
     # soft matte and despill only in a narrow band next to the removed background
     mask = Image.frombytes("L", (w, h), bytes(255 if a == 0 else 0 for a in alpha))
     band = mask.filter(ImageFilter.MaxFilter(EDGE_BAND_PX)).tobytes()

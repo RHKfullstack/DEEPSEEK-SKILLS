@@ -4,6 +4,7 @@ import { idx, loadGame } from "../state.js";
 import { installProbe } from "../probe.js";
 import { setArtBible, setClickSound } from "../ui.js";
 import { stage } from "../living-stage.js";
+import { loadPuppet } from "../puppet-body.js";
 
 const SOUND = new Set(["music", "sfx"]);
 const url = (p) => p.replace(/^public\//, "");
@@ -17,6 +18,7 @@ export class Preload extends Phaser.Scene {
     for (const a of content.assets) {
       if (SOUND.has(a.kind)) this.load.audio(a.id, [a.file, a.alt].filter(Boolean).map(url));
       else this.load.image(a.id, url(a.file));
+      if (a.puppet) loadPuppet(this, a);
     }
   }
 

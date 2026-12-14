@@ -36,6 +36,9 @@ const MAX_BUTTONS = 24;
 const MIN_TAP_PX = 44;
 // A living scene is played by 3D characters on a stage under the canvas (game-engine-godot).
 const MIN_LIVING_BONES = 8;
+// A living 2D body has bones too (game-living-2d). Between two looks its bones turn against each other by at least this, in radians.
+const MIN_BEND = 0.004;
+const STANDS_IN = new Set(["battle", "arena", "dungeon", "hub", "town", "city"]);
 const LIVING_WAIT_MS = 12000;
 const LIVING_READY_MS = 60000;
 const HUD_STATES = ["default", "hover", "pressed", "focus"];
@@ -416,6 +419,31 @@ function saveCrops(out, id, i, v) {
   writeFileSync(join(out, `${name}-hover.png`), encodePng(v.after.width, v.after.height, v.after.data));
 }
 
+/** R17: a character with bones in its picture must bend on screen; a picture that only slides or grows is refused. */
+function checkPuppets(sc, doc, before, now, fail) {
+  const boned = new Set((doc.assets || []).filter((a) => a.puppet).map((a) => a.id));
+  const wanted = sc.living ? [] : (sc.actors || []).filter((id) => boned.has(id));
+  if (!wanted.length) return;
+  if (!now.puppets) return fail("R17", `scenes[${sc.id}]`, "probe() reports no living 2D bodies - copy templates/probe.js from game-engine-web again");
+  const was = new Map((before.puppets || []).map((p) => [p.id, p.turns]));
+  const flat = wanted.filter((id) => !now.puppets.some((p) => p.id === id));
+  const stiff = wanted.filter((id) => {
+    const p = now.puppets.find((x) => x.id === id);
+    const old = was.get(id);
+    return p && old && !p.turns.some((t, i) => Math.abs(t - old[i]) >= MIN_BEND);
+  });
+  if (flat.length) fail("R17", `scenes[${sc.id}]`, `${flat.join(", ")} ${flat.length > 1 ? "have" : "has"} a body with bones in the inventory, but the scene shows the flat picture - use PuppetBody from game-living-2d`);
+  if (stiff.length) fail("R17", `scenes[${sc.id}]`, `${stiff.join(", ")} did not bend a single bone - call the body's update every frame`);
+}
+
+/** R18: a character stands on something. Feet in the sky mean the layers are not laid out under the ground line. */
+function checkFeet(sc, doc, probe, fail) {
+  if (!probe.stands) return fail("R18", `scenes[${sc.id}]`, "probe() does not say where the characters stand - copy templates/probe.js from game-engine-web again");
+  const people = new Set((doc.assets || []).filter((a) => ["character", "enemy", "boss", "npc"].includes(a.kind)).map((a) => a.id));
+  const lost = [...new Set(probe.stands.filter((s) => people.has(s.id) && s.on === null).map((s) => s.id))];
+  if (lost.length) fail("R18", `scenes[${sc.id}]`, `${lost.join(", ")} stand${lost.length > 1 ? "" : "s"} in the air: only the background is under the feet - lay the floor layer under the ground line (drawLayers with \`ground\` in game-genre-idle-rpg's common.js)`);
+}
+
 /** R13/R14: every control is at least 44 px, declares its states, and looks different when hovered. */
 async function checkHud(cdp, sc, state, entry, out, fail) {
   const where = `scenes[${sc.id}]`;
@@ -585,7 +613,7 @@ export async function checkRuntime(opts) {
         await sleep(opts.settle);
         const living = sc.living ? await watchLiving(cdp, sc.actors || [], LIVING_WAIT_MS) : null;
         if (living) entry.living = living;
-        await evaluate(cdp, "window.__game.probe()");
+        const earlier = await evaluate(cdp, "window.__game.probe()");
         const shotA = await screenshot(cdp);
         await sleep(opts.gap);
         const probe = await evaluate(cdp, "window.__game.probe()");
@@ -617,6 +645,8 @@ export async function checkRuntime(opts) {
             if (statues.length) fail("R16", `scenes[${sc.id}]`, `${statues.join(", ")} stand like statues - a living character moves its bones even when it waits`);
           }
         }
+        checkPuppets(sc, doc, earlier, probe, fail);
+        if (!living && STANDS_IN.has(sc.kind)) checkFeet(sc, doc, probe, fail);
         if (missing.length) fail("R04", `scenes[${sc.id}]`, `not on screen: ${missing.join(", ")} - every layer and actor in the inventory must render with its asset id as the texture key`);
         const stray = probe.textures.filter((k) => !inventory.has(k) && !INTERNAL.has(k));
         if (stray.includes("__MISSING")) fail("R09", `scenes[${sc.id}]`, "a texture failed to load (__MISSING) - check the path in the inventory");
@@ -638,7 +668,8 @@ export async function checkRuntime(opts) {
               const notLoaded = sounds.filter((id) => !probe.audio.loaded.includes(id));
               if (notLoaded.length) fail("R12", "audio", `not loaded: ${notLoaded.join(", ")} - load every music and sfx asset in Preload with its asset id as the key`);
             }
-            if (sc.music && !probe.audio.playing.includes(sc.music)) {
+            // a boss stage plays the boss track: any loop the scene names will do
+            if (sc.music && ![sc.music, ...(sc.altMusic ?? [])].some((id) => probe.audio.playing.includes(id))) {
               fail("R12", `scenes[${sc.id}]`, `its music "${sc.music}" is not playing${probe.audio.locked ? " (the sound manager is still locked)" : ""} - start it in create()`);
             }
           }

@@ -3,12 +3,15 @@
 import Phaser from "phaser";
 import { core, idx, save, persist } from "../state.js";
 import { bar, button, floatingNumber, hudTokens, text } from "../ui.js";
-import { FX, drawLayers, own, playMusic, sfx, skillSound, walletHeader } from "./common.js";
+import { CORNER, FX, MID, SCREEN, TITLE_Y, drawLayers, driftingSky, own, playMusic, sfx, skillSound, sway, walletHeader } from "./common.js";
 
-const ALLY_X = [500, 390, 280, 170];
-const ENEMY_X = [860, 980, 1100, 1220];
-const GROUND = 640;
-const WORLD_W = 1440;
+const PAN = SCREEN.tall ? 60 : 160; // how far the camera wanders; everybody stays in the view at both ends
+const across = (x) => (x * SCREEN.w) / 1280 + PAN / 2;
+const ALLY_X = [500, 390, 280, 170].map(across);
+const ENEMY_X = [860, 980, 1100, 1220].map(across);
+const SPARK = 40; // how high one spark is, whatever the size of its picture
+export const GROUND = SCREEN.tall ? 950 : 640;
+export const WORLD_W = SCREEN.w + PAN;
 
 /**
  * The hit flash fills the sprite with the brighter of the two HUD tokens, so it reads on any art and
@@ -39,22 +42,23 @@ export function makeBattleScene(key) {
     create() {
       this.drawWorld();
       this.units = new Map();
-      this.stageLabel = text(this, 640, 40, "", 36).setScrollFactor(0);
+      this.stageLabel = text(this, MID, TITLE_Y, "", 36).setScrollFactor(0);
       walletHeader(this);
-      button(this, 110, 40, "Hub", () => this.scene.start(idx.data.screens.hub), { w: 160, h: 56 }).setScrollFactor(0);
-      const speed = button(this, 110, 110, `Speed x${this.registry.get("speed")}`, () => {
+      button(this, CORNER.x, CORNER.y, "Hub", () => this.scene.start(idx.data.screens.hub), { w: CORNER.w, h: CORNER.h }).setScrollFactor(0);
+      const speed = button(this, CORNER.x, CORNER.y + CORNER.h + 14, `Speed x${this.registry.get("speed")}`, () => {
         this.registry.set("speed", this.registry.get("speed") === 1 ? 2 : 1);
         speed.setCaption(`Speed x${this.registry.get("speed")}`);
-      }, { w: 160, h: 56 }).setScrollFactor(0);
+      }, { w: CORNER.w, h: CORNER.h }).setScrollFactor(0);
       this.startBattle();
     }
 
     drawWorld() {
-      this.cameras.main.setBounds(0, 0, WORLD_W, 720);
-      const layers = drawLayers(this, { width: WORLD_W, parallax: [0.2, 0.5, 0.8, 1] });
-      layers.slice(1, -1).forEach((l, i) => this.tweens.add({ targets: l, y: l.y - 6, duration: 420 + i * 130, yoyo: true, repeat: -1 }));
-      this.tweens.add({ targets: this.cameras.main, scrollX: WORLD_W - 1280, duration: 9000, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-      this.sparks = FX ? this.add.particles(0, 0, FX, { speed: { min: 80, max: 220 }, lifespan: 600, scale: { start: 0.5, end: 0 }, blendMode: "ADD", emitting: false }) : null;
+      this.cameras.main.setBounds(0, 0, WORLD_W, SCREEN.h);
+      const layers = drawLayers(this, { width: WORLD_W, ground: GROUND, parallax: true });
+      sway(this, layers);
+      this.clouds = driftingSky(this, layers[0]);
+      this.tweens.add({ targets: this.cameras.main, scrollX: WORLD_W - SCREEN.w, duration: 9000, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      this.sparks = FX ? this.add.particles(0, 0, FX, { speed: { min: 80, max: 220 }, lifespan: 600, scale: { start: SPARK / this.textures.get(FX).getSourceImage().height, end: 0 }, blendMode: "ADD", emitting: false }) : null;
     }
 
     startBattle() {
@@ -102,6 +106,7 @@ export function makeBattleScene(key) {
     }
 
     update(_t, delta) {
+      if (this.clouds) this.clouds.tilePositionX += delta * 0.01;
       if (!this.battle || this.battle.done) return;
       for (const e of this.battle.step((delta / 1000) * this.registry.get("speed"))) this.play(e);
     }
@@ -170,7 +175,7 @@ export function makeBattleScene(key) {
               this.removeUnit(u);
               this.units.delete(uid);
             }
-            this.battle.snapshot().enemies.forEach((u, i) => this.spawn(u, ENEMY_X[i], true, ENEMY_X[i] + 320));
+            this.battle.snapshot().enemies.forEach((u, i) => this.spawn(u, ENEMY_X[i], true, ENEMY_X[i] + SCREEN.w / 4));
           }
           break;
         case "end":
@@ -189,7 +194,7 @@ export function makeBattleScene(key) {
       const gains = Object.entries(stage.reward ?? {}).map(([c, n]) => `+${n} ${c}`).join(", ");
       const msg = won ? `Victory! ${gains}${out.drops.length ? `, ${out.drops.length} drop(s)` : ""}` : "Defeat - level up your heroes";
       if (won) sfx(this, "coin");
-      const banner = text(this, 640, 300, msg, 44, { font: "display" }).setScrollFactor(0).setScale(0.6);
+      const banner = text(this, MID, SCREEN.h * 0.42, msg, 44, { font: "display", align: "center", wordWrap: { width: SCREEN.w * 0.9 } }).setScrollFactor(0).setScale(0.6);
       this.tweens.add({ targets: banner, scale: 1, duration: 300, ease: "Back.out" });
       this.time.delayedCall(1600, () => {
         banner.destroy();

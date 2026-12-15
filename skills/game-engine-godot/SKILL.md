@@ -342,3 +342,23 @@ Stop and report instead of working around the problem when:
 Start with the owner's words and the line-up they approved. Say which tools were already installed and
 which were downloaded. Give the exported file, the recording, the last line of the gate and what you saw
 in the frames. Name what is not done yet.
+
+## Likeness-first 3D path (1.4.0)
+
+When the owner supplies a Dola Seedream drawing or another single anime/cartoon hero and wants that exact
+character moving with an intact body, do not substitute a generic KayKit restyle, a primitive toy built
+from spheres, or a sliced 2D puppet. Read `references/likeness-first-3d.md` before choosing tools. It
+records the owner-approved **Lumi, the Aether Squire** case: Hyper3D-Gen2 image-to-3D from the drawing,
+real cleaned-skin atlas embedded in a new GLB, cel palette in Godot, thick clean outer silhouette ink,
+restrained selective interior lines, and a boneless vertex-shader Idle preview.
+
+Key rules from that case:
+
+- Raw image-to-3D sculpt is likeness reference, not a finished rigged game asset. Its baked texture noise,
+  soft face and unclear fingers must be disclosed; zoom crops are part of review.
+- Never outline every internal colour gradient. On dense generated textures that produces dirty grey
+  scribbles. Use the clean alpha silhouette for the thick outer ink and only low-opacity dark painted
+  strokes for interior seams; keep skin/face clean.
+- A vertex-shader breathing/cape preview is not skeletal rigging. Label preview vs production honestly.
+- Approved look = v6 preview; further production still needs retopology, clean UV, hand-painted maps,
+  skin weights and real animation clips. Update plugins/repos only after an explicit owner yes.

@@ -1,0 +1,22 @@
+realtime drill 2026-12-15T00:04:04.891Z -> 2026-12-15T00:04:34.904Z  transport: loopback WebSocket + local impairment relay (application-frame delay/drop, not kernel netem)
+seed 20261215  peers 2  configured_duration_s 30  measured_duration_s 30.012
+configured_latency_rtt_ms 150  configured_loss_pct 2  relay_one_way_delay_ms 75
+tick_rate_hz 60  snapshot_hz 20  interpolation_delay_ms 100  rewind_bound_ms 200
+bandwidth_budget_kbps 64  blend_units 0.25  snap_threshold_units 1  movement_tolerance_ms 100
+ticks_simulated 1818  snapshots_sent 1208  tick_overruns 0  sim_time_ms 30633.33
+impairment c2s total=4053 forwarded=3985 dropped=68 by_type={"input":64,"eventAck":2,"event":2}
+impairment s2c total=1669 forwarded=1638 dropped=27 by_type={"snapshot":21,"eventAck":4,"events":2}
+observed_loss_pct 1.66  dropped_total 95  forwarded_total 5623
+measured_rtt_ms mean=157.57  min=152.69  p95=168.7  max=185.09  samples=232
+inputs accepted=3541  applied=3541  rejected=0  stale=1  client_frames_sent=3606
+inputs_lost_in_relay 64  snapshots_lost_in_relay 21  events_lost_in_relay c2s=2 s2c=2  acks_lost c2s=2 s2c=4
+shots accepted=98  cooldown_rejected=2  validation_rejected=0  hits=96  misses=2  kills=24  total_damage=2400  rewards_granted=24
+rewind_ms mean=200  max=200  bound=200
+reconcile_events 64  blended_corrections 64  fully_smoothed 64  tolerance_smoothed 0  partial_blends 0  snap_events 0
+max_positional_desync_units 0.153  mean_positional_desync_units 0.0738  stale_snapshots_ignored 0
+final_divergence_units 0  permanent_divergence 0  drained yes
+reliable client_event_resends=9  client_events_queued=100  server_event_resends=18  server_events_unique=264  server_events_applied=264  duplicate_server_events_ignored=12  event_acks_received=103
+rewards server_granted=24  client_applied=24  gold_granted_seen=240  server_gold=240  client_gold_display=240  server_score=2400  score_granted_seen=2400
+bandwidth observed_mean_kbps_per_player=47.21  observed_peak_rolling_kbps=50.7  budget_kbps=64  bytes_sent_total=348837
+criteria ticks_ran=ok latency_measured=ok loss_observed=ok inputs_applied=ok prediction_reconciled=ok desync_below_snap_threshold=ok no_permanent_divergence=ok reliable_resend_exercised=ok reliable_fully_drained=ok rewards_consistent=ok rewind_bounded_and_effective=ok bandwidth_within_budget=ok
+result PASS - real 150 ms RTT / 2% frame loss run: measured RTT 157.6 ms, 64 smoothed corrections, max desync 0.153 units (< snap threshold 1), zero permanent divergence

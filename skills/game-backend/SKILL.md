@@ -119,10 +119,14 @@ Read `templates/online-server/README.md`, `docs/NAKAMA.md` and `docs/OPERATIONS.
 production-ready. Its Docker/Caddy Compose files are **not executed** where Docker is absent. A real
 Nakama 3.42 JavaScript runtime module now lives in `deploy/nakama/modules/main.js` and was started on
 PostgreSQL 18.7 with real custom/email auth, versioned save, 12-quest board, server-decided chest/level/
-battle intents, exactly-once claimed ledger rewards, replay refusal and restart persistence. That is a
-verified subset, not parity: Nakama has no state-package export, corrections, rate limits, leaderboard,
-chat, shop/craft, offline income or multi-day clock-rollover proof yet. The Node 24 + SQLite reference
-remains the complete tested state-package target.
+battle intents, exactly-once claimed ledger rewards, replay refusal and restart persistence. A second
+verified pass adds multi-day UTC/Monday resets and backwards-clock watermarks, welcome mail, shop/craft,
+offline income, legacy stipend, leaderboard, chat, operation/chat rate limits, runtime-key admin
+corrections/reversals, fraud scan/review, a Nakama-native exported snapshot and real parallel-commit
+stress. Remaining Nakama limits: snapshot is not yet adapted to the Node state-package gate; email
+recovery/account linking/device login/client-IP signup limits, signed correction approval, separate
+inventory-event chain, crash-between-statements testing and multi-node/load-soak are unverified. The
+Node 24 + SQLite reference remains the complete tested state-package target.
 
 The scripted economy-correction runner ships in `scripts/economy-correction.mjs`; its direct `--approver`
 is only an asserted label. `ops/approval-tool.mjs` and `ops/approved-correction.mjs` add Ed25519 signed
@@ -130,9 +134,18 @@ ticket verification for production use. Payment webhook verification and recover
 under `ops/` but report `payment_provider_unconfigured` / `smtp_unconfigured` until the owner supplies
 real credentials; no live payment or email delivery is claimed. Fraud review CLI records the existing
 append-only policy without auto-ban. Local loopback HTTPS and restore drill are tested; public hosting,
-DNS/TLS, live provider posting, multi-shard handoff and realtime netcode are not claimed. `net/netconfig.json`
-is intentionally absent because no realtime tick/snapshot/rewind channel exists; never fill its numbers
-without a real impairment drill.
+DNS/TLS, live provider posting and multi-shard handoff are not claimed.
+
+Realtime is an **opt-in separate gateway** under `realtime/`, not the HTTPS idle API. It implements a
+zero-dependency authoritative 60 Hz simulation, 20 Hz snapshots, WebSocket transport, prediction with
+blended reconciliation, interpolation, bounded server rewind, reliable resend/dedupe events, server-owned
+damage/rewards and anti-cheat validation. A genuine 30-second loopback relay drill with 75 ms one-way
+delay and 2% seeded frame drops measured RTT mean 157.57 ms, 64 blended corrections, max desync 0.153
+units (< 1.0 threshold), zero permanent divergence and PASS. `check-netcode.mjs --root templates/online-server`
+reports **PASS (470 checks, 0 violations)**; `scripts/export-net.mjs --check` reports authority=18 rows,
+failures=14 rows. The relay impairs application protocol frames over TCP, not kernel netem/UDP/WAN;
+production still needs TLS, bind real account sessions instead of the gateway resume token, and connect
+realtime rewards to the HTTPS ledger. See `realtime/README.md` and `net/README.md`.
 
 ## Phase 1 - Identity: account, character, session
 

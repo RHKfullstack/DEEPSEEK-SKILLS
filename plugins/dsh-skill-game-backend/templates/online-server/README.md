@@ -18,12 +18,12 @@ exports stay out of git.
 | Server-authoritative quests | **IMPLEMENTED, TESTED locally** | `GET /v1/quests`, `quest_claim` intent, 12 main/daily/weekly/achievement quests, persistent SQLite state, server-clock period watermarks, chest/level/battle hooks; `tests/quests.test.mjs` covers reset, backwards clock, exploit and restart |
 | State export + gate | **PASSED** | `check-state-model.ps1` → `CHECKS: 39 passed, 0 failed`, `STATE MODEL CHECK: PASS` |
 | Online backup | **PASSED locally** | `node scripts/snapshot-db.mjs` → `integrity=ok`, sha256 printed |
-| Authority/failure rows | **PASSED within gate** | 10 authority + 7 failure rows; `check-netcode.mjs` validates them and reports only the intentionally absent realtime `netconfig.json` |
+| Authority/failure rows | **PASSED** | 10 HTTP + 8 realtime authority rows and 7 HTTP + 7 realtime failure rows; `scripts/export-net.mjs --check` reports current; `check-netcode.mjs` PASS 470 checks |
 | Docker/Caddy deployment files | **IMPLEMENTED, NOT EXECUTED** | Docker is absent on the build host; compose/Caddyfile not started. `ops/managed-deployment.mjs` and `.test.mjs` cover the process lifecycle; local loopback HTTPS was tested with pinned self-signed cert |
 | Nakama + PostgreSQL runtime | **VERIFIED SUBSET on real Nakama 3.42 + PostgreSQL 18.7** | `deploy/nakama/modules/main.js`; `tests/nakama/proof.mjs`; auth, versioned save, 12 quests, intents, exactly-once ledger claims and restart persistence proven. Not parity: see [docs/NAKAMA.md](docs/NAKAMA.md) |
 | Public deployment | **NOT PERFORMED** | Need owner-supplied durable host/domain/DNS/firewall/cert; host lacks Docker/Caddy/Tailscale and env has no domain/provider credentials. Existing owner cloudflared untouched |
 | Economy correction + launch controls | **IMPLEMENTED, TESTED locally** | `scripts/economy-correction.mjs` direct label is asserted only; `ops/approval-tool.mjs` + `ops/approved-correction.mjs` add Ed25519 signed tickets. `ops/payment-webhook.mjs`, `recovery-email.mjs`, `fraud-review.mjs`, `restore-drill.mjs` are tested offline; live provider/SMTP credentials and route wiring are still pending. See [docs/OPERATIONS.md](docs/OPERATIONS.md) |
-| Realtime netcode (`netconfig.json`) | **NOT APPLICABLE, NOT FABRICATED** | This is an HTTPS request/response backend; no tick/snapshot/rewind channel exists |
+| Realtime gateway | **IMPLEMENTED, OPT-IN, PASSED** | `realtime/` zero-dependency authoritative 60 Hz simulation/20 Hz snapshots WebSocket gateway; real 150 ms RTT / 2% frame-drop relay drill PASS; 26 realtime tests pass; see [realtime/README.md](realtime/README.md) |
 
 The complete reference implementation uses SQLite (`node:sqlite`); the real Nakama runtime subset uses
 PostgreSQL 18.7. See [docs/RUNBOOK.md](docs/RUNBOOK.md) for deployment, [docs/NAKAMA.md](docs/NAKAMA.md)
@@ -342,9 +342,11 @@ The verified file-backed run in this repository produced:
   exported in total).
 - state gate: `CHECKS: 39 passed, 0 failed, 39 total` / `STATE MODEL CHECK: PASS` (exit 0)
 - net export: `NET EXPORT CURRENT: authority=10 rows, failures=7 rows`
-- netcode gate: exit 1 with exactly one violation, `A0 net/netconfig.json: required artifact is missing`.
-  All 251 other checks on exported authority/failure rows pass. `netconfig.json` is intentionally absent
-  because no realtime tick/snapshot/rewind/prediction channel exists; see [net/README.md](net/README.md).
+- realtime netcode: opt-in `realtime/` gateway + measured `net/netconfig.json` and `net/drill.log`.
+  `check-netcode.mjs --root .` PASS 470 checks; 26 realtime tests pass. The 30 s loopback relay drill
+  measured RTT mean 157.57 ms, 64 blended reconciliations, max desync 0.153 units (<1.0), zero permanent
+  divergence. Impairment is application-frame over TCP, not kernel netem/UDP/WAN; gateway auth/TLS and
+  ledger posting remain production integration. See [net/README.md](net/README.md).
 
 `check-state-model.ps1` validates package shape and arithmetic, not the running server. The cheat tests,
 trigger probes, local backup and state export are the runtime evidence. The export includes
@@ -371,10 +373,12 @@ are present.
 
 ## Known limits and residual gaps
 
-- **Nakama runtime is a verified subset, not parity.** Auth, versioned save, quests, intents, chest/
-  level/battle hooks and restart persistence are proven. State export/gate integration, corrections,
-  rate limits, fraud signals, leaderboard, chat, shop/craft, offline income and multi-day rollover on
-  Nakama are not yet ported. Docker compose is still unexecuted.
+- **Nakama runtime is broadly verified but not byte-for-byte parity.** Auth, versioned save, quests,
+  intents, restart, multi-day/backwards clocks, mail, shop/craft, offline income, stipend, leaderboard,
+  chat, rate limits, admin corrections/reversals, fraud scan/review, native snapshot and parallel-commit
+  stress are proven. Still missing: adaptation to Node state-package gate, signed correction approvals,
+  separate sequenced inventory ledger, recovery/linking/device auth/client-IP limits, crash-injection
+  and multi-node soak. Docker compose is still unexecuted. See `docs/NAKAMA.md`.
 - **No PostgreSQL runtime for the reference server.** SQLite is a single-writer single-node database.
   Multi-replica API, shard handoff and horizontal scaling are not implemented; package marks handoff
   and matchmaking not applicable for this topology.
@@ -397,7 +401,10 @@ are present.
   loopback mock; actual environment reports `smtp_unconfigured`, and HTTP route integration remains.
 - **Fraud review is a CLI, not a UI or alert daemon.** `ops/fraud-review.mjs` records filtered reviews
   append-only with no auto-ban; anomaly rules remain policy/query definitions.
-- **Realtime netcode not applicable.** No `netconfig.json` or drill log is fabricated. If realtime
-  gameplay is added, implement prediction/reconciliation and run the real impairment drill.
+- **Realtime is opt-in and not wired into account auth/ledger.** The gateway resume token is separate
+  from HTTPS bearer sessions, has no built-in TLS, uses compact JSON snapshots and loopback relay
+  impairment over TCP. Realtime rewards mutate session gold/score and emit reliable grants; durable
+  wallet posting stays in the HTTPS ledger. Production must bind sessions, terminate TLS and bridge
+  reward grants to the ledger.
 - **One character per account, one process per SQLite file.** Starter simplification, not a final MMO
   character-select design.

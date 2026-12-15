@@ -9,3 +9,11 @@ mail_claim,server,yes,snap,0,reject,server/economy.mjs:181,conditional mail clai
 leaderboard_score,server,yes,snap,0,reject,server/saves.mjs:76,score derived from authoritative inventory; no client score endpoint
 chat_message,server,no,snap,0,reject,server/http-server.mjs:116,persisted chat moderated by server rate limit; no realtime relay in this template
 client_theme_preference,client,no,none,0,ignore,core/rules.mjs:176,cosmetic UI preference only; persisted through versioned cloud save
+realtime_movement,predicted,no,rollback,100,clamp,realtime/prediction.mjs:94,local input is predicted at 60 Hz; tolerance 100 ms equals 0.6 units at 6 units/s; rollback replays pending inputs from the acknowledged snapshot and snaps only above 1.0 units
+remote_player_position,server,no,interpolate,0,clamp,realtime/interpolation.mjs:108,other players are server-owned snapshot entities rendered inside the 100 ms interpolation window; stale snapshot sequences are discarded
+enemy_position,server,no,interpolate,0,clamp,realtime/interpolation.mjs:108,server patrol enemy is interpolated for rendering between bracketing snapshots; hit tests use bounded server tick history only
+damage_hit,server,yes,none,0,reject,realtime/simulation.mjs:221,"fire events carry only aim point and view time; hit test uses the rewound target, hit radius and range; damage is the server constant 25"
+health_state,server,yes,snap,0,reject,realtime/simulation.mjs:235,"enemy hp changes only here from server-computed damage; forged hp, damage, kill and reward fields are rejected before applyFire"
+reward_grant,server,yes,snap,0,reject,realtime/simulation.mjs:271,one kill bounty per kill id after hp reaches zero; gold and score are server-owned and delivered as reliable events; wallet persistence stays in the HTTPS game-backend ledger
+fire_rate_cooldown,server,yes,none,0,reject,realtime/simulation.mjs:205,cooldown is 12 simulation ticks (200 ms at 60 Hz); client timestamps are not part of the schema and rejected shots deal no damage
+realtime_chat_emote,relayed,no,none,0,ignore,realtime/server.mjs:311,"cosmetic text relay only, rate limited to 5 per second, dropped first on tick overrun; no gameplay state; moderation stays in game-backend"

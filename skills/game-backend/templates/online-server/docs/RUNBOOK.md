@@ -25,7 +25,7 @@ Not proven here:
 
 - Docker/Compose build and run (Docker is not installed on the build host).
 - Caddy automatic TLS and public DNS/firewall setup.
-- A real Nakama + PostgreSQL runtime; `deploy/nakama/` is an unverified blueprint only.
+- Nakama Docker Compose deployment; the JavaScript module was verified against a local Nakama 3.42 + PostgreSQL 18.7 runtime, see `docs/NAKAMA.md`.
 - Off-host backup restore and production rollback drills.
 - Running the correction runner against the owner's production-host database (local file-backed proof only).
 - Verified approval identity/signed-ticket enforcement around the correction runner (the CLI `--approver`
@@ -181,12 +181,14 @@ old binary onto new data. Do not raise `SAVE_MIN_SUPPORTED_VERSION` while old sa
   handoff, no verified correction-approver identity/signed-ticket enforcement, and no real Nakama runtime
   proof.
 
-## 7. Nakama + PostgreSQL blueprint
+## 7. Nakama + PostgreSQL runtime
 
-`deploy/nakama/` contains an unverified Compose/config starting point for teams that want Nakama's
-social/realtime stack. It has no game rules wired in, has never been run here because Docker is absent,
-and must not be presented as production-ready. The complete port checklist is in
-`deploy/nakama/README.md`.
+`deploy/nakama/modules/main.js` is a real runtime module exercised on local Nakama 3.42 + PostgreSQL 18.7:
+auth, versioned save, 12 quests, intents/rewards, shop/craft/offline/mail/stipend, leaderboard/chat,
+rate limits, admin corrections, fraud scan/review, clock rollover and restart persistence. The compose
+stack itself remains unexecuted because Docker is absent. It is not yet full parity: snapshot export is
+Nakama-native rather than state-package gate input, recovery/linking/client-IP limits/signed correction
+approval and multi-node soak remain gaps. See `docs/NAKAMA.md` and `deploy/nakama/README.md`.
 
 ## 8. Incident and stop conditions
 

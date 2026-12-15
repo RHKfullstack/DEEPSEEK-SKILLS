@@ -1,5 +1,7 @@
 /** Owns the request/response authority and failure behaviour rows exported for the game-netcode gate. */
 
+import { REALTIME_AUTHORITY_POLICY, REALTIME_FAILURE_POLICY } from "../realtime/net-policy.mjs";
+
 export const AUTHORITY_POLICY = Object.freeze([
   {
     system: "account_session", owner: "server", reward: "no", reconcile: "snap", toleranceMs: 0, rejectRule: "reject",
@@ -51,6 +53,7 @@ export const AUTHORITY_POLICY = Object.freeze([
     file: "core/rules.mjs", marker: "function validateUiState(ui)",
     notes: "cosmetic UI preference only; persisted through versioned cloud save",
   },
+  ...REALTIME_AUTHORITY_POLICY,
 ]);
 
 export const FAILURE_POLICY = Object.freeze([
@@ -89,4 +92,5 @@ export const FAILURE_POLICY = Object.freeze([
     response: "The server clock alone decides offline income, daily keys, token expiry and intent expiry; client clock fields and headers are ignored or rejected.",
     notes: "X-Client-Time header is never read",
   },
+  ...REALTIME_FAILURE_POLICY,
 ]);

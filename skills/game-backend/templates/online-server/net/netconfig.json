@@ -1,0 +1,23 @@
+{
+  "genre": "coop",
+  "tick_rate_hz": 60,
+  "tick_rate_justification": "The shared-arena shooter predicts movement at a 16.7 ms fixed step so one lost input costs 0.1 world units, inside the 0.25 unit blend band; a 20-30 Hz coop step would make each missed input a visible 0.2-0.3 unit jump.",
+  "snapshot_hz": 20,
+  "interpolation_delay_ms": 100,
+  "rewind_bound_ms": 200,
+  "bandwidth_budget_kbps": 64,
+  "transport": {
+    "state": "unreliable_sequenced",
+    "events": "reliable_ordered"
+  },
+  "correction": {
+    "blend_units": 0.25,
+    "snap_threshold_units": 1.0
+  },
+  "drill": {
+    "latency_ms": 150,
+    "loss_pct": 2,
+    "max_desync_units": 0.153,
+    "log": "net/drill.log"
+  }
+}

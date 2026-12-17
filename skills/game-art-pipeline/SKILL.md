@@ -1,6 +1,6 @@
 ---
 name: game-art-pipeline
-description: Use when a game needs characters, enemies, bosses, townspeople, props, effects or world scenes such as an arena, battle, city or map, or when a build shows shapes or one flat background where art should be. Generates every asset with generate_image from one art bible, keys it to a transparent PNG, makes custom music and a sound of its own for every fighter, and gates the inventory.
+description: "Use when a game needs characters, enemies, bosses, townspeople, props, effects or world scenes such as an arena, battle, city or map, or when a build shows shapes or one flat background where art should be. Generates every asset with generate_image from one art bible or cuts out the owner's own picture, keys it to a transparent PNG, holds a built character against the owner's reference picture, makes custom music and a sound of its own for every fighter, and gates the inventory."
 ---
 
 # Game Art Pipeline
@@ -18,7 +18,7 @@ their yes:
 
 | What | First | Then | After the owner's yes |
 |---|---|---|---|
-| a character | `generate_image` makes its picture | show the pictures | it gets a living body: `game-living-2d` in a 2D game, `game-engine-godot` in a 3D one |
+| a character | the owner gives its picture, or `generate_image` makes one from their words | show the pictures | it gets a living body that matches the picture: `game-living-2d` in a 2D game, built in Blender with `game-engine-godot` in a 3D one |
 | music and sounds | `tools/sound/make.mjs` makes them | show the sound board, a page they listen to | the game plays them |
 
 **2D or 3D is the owner's choice.** Read it from their words, and ask when they do not say. Either way the
@@ -47,7 +47,8 @@ for this skill (`<base>`).
 |---|---|
 | the art bible, the inventory, generation, cut-out, music and sound effects, this static gate | **this skill** |
 | the living body of a 2D game: the picture cut into parts, with bones | `game-living-2d` |
-| the living 3D body made from a character's picture, and the stage it moves on | `game-engine-godot` |
+| the 3D body built in Blender to copy the owner's picture, and the Godot stage it moves on | `game-engine-godot` |
+| holding a built character against the owner's picture (`check-likeness.mjs`) | **this skill**, used by `game-engine-godot` |
 | putting the art on screen, scenes, motion, battle choreography, the runtime gate | `game-engine-web` |
 | which heroes, enemies and systems the game has, loop, economy, balance | `game-design` |
 | the licence record a store build needs (`generated` rows) | `game-assets` |
@@ -66,6 +67,15 @@ Read from `profiles/desktop/tools/imgen-mcp.js`: `generate_image` takes `prompt`
   `evomap` for sprites: PNG keeps clean edges.
 - **The tool is in the desktop profile only.** If `generate_image` is not in this session, stop
   (Stop condition 1). Never replace art with shapes because the tool is missing.
+- **Pictures only.** The image server has `generate_image` and `generate_video`. There is no 3D-model
+  tool, and none is wanted: a 3D character is built in Blender to copy the owner's picture
+  (`game-engine-godot`).
+
+**The owner's picture is the reference.** When the owner sends a picture of a character, that picture is
+the character: cut it out and build after it, and never regenerate, redraw or "improve" it. Never make a
+sample reference, a placeholder or an example, and never use a picture from a pack, the web, an earlier
+game or a test fixture as one. A character without the owner's picture or their yes to one waits until
+they give it.
 
 ## Step 1 — the art bible, once per game
 
@@ -267,6 +277,34 @@ Each scene names its sounds:
 A sound that no scene and no fighter lists is refused (`A11`). The gate decodes every sound with ffprobe and ffmpeg,
 which must be on PATH (`winget install Gyan.FFmpeg`).
 
+## Step 4c — is the built character the one in the picture?
+
+A 3D character is rendered the way its reference shows it (`render_likeness.py` in `game-engine-godot`)
+and held against the cut-out reference:
+
+```powershell
+node <base>/scripts/check-likeness.mjs --reference refs/<id>.png --render .work/likeness/<id>.png --out .work/likeness/<id>.likeness --name <id>
+```
+
+Both pictures must be cut out PNGs. It fits the render onto the reference by size and place, then
+refuses any difference:
+
+| Code | Refused when |
+|---|---|
+| L1 | less than 95% of the two silhouettes overlap |
+| L2 | a part of the reference is missing |
+| L3 | the render has a part the reference does not |
+| L4 | colours are off: median distance above 6 or the worst tenth above 15 (CIE Lab), or a patch of wrong colour |
+| L5 | dirt: noise, scratches or specks where the reference is clean |
+| L6 | detail lost: eyes, a pattern or lines the render left blank |
+| L7 | the lines inside the character match less than 80% |
+
+Exit `0` `LIKENESS PASS`, `1` `LIKENESS FAIL`, `2` usage error. It writes `report.json`, `compare.png`
+(reference, render, heat map with a box on every problem) and `details.png` (each problem box of the
+reference beside the same box of the render, enlarged), and adds a line to `rounds.jsonl` on each run.
+Open both pictures every round and look at every pair. The limits have no option to change them, and
+nothing is shown to the owner before `LIKENESS PASS`.
+
 ## Step 5 — the gate
 
 ```powershell
@@ -297,7 +335,9 @@ Exit `0` pass, `1` refused, `2` usage error. `--json` returns the findings.
 | A18 | a `puppet` whose file is missing, names another character, or was cut from another picture than the one on disk |
 | A19 | a button or a panel with a restless middle: words on it cannot be read |
 
-Proof the gate still refuses: `node <base>/scripts/run-fixtures.mjs` → `CASES 27 | MISMATCH 0`.
+Proof the gates still refuse: `node <base>/scripts/run-fixtures.mjs` → `CASES 37 | MISMATCH 0`. The
+fixtures paint test figures in a temporary folder to prove the gates. They are not references and never
+go into a game.
 
 ## Stop conditions
 
@@ -309,6 +349,7 @@ Proof the gate still refuses: `node <base>/scripts/run-fixtures.mjs` → `CASES 
    tolerance past 110.
 5. **The gate refuses.** Fix the art or the inventory. Never edit a threshold or delete a scene to
    pass.
+6. **No picture from the owner for a character.** Ask for it. Never make one up to start with.
 
 ## Definition of done
 

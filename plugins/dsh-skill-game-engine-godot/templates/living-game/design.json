@@ -32,6 +32,8 @@
     "REPLACE": {
       "title": "REPLACE",
       "model": "REPLACE: res://models/<character>.glb",
+      "reference": "REPLACE: res://refs/<character>.png, the picture the owner approved, cut out with key_sprite.py",
+      "reference_given": "REPLACE: the owner's words when they gave or approved that picture, quoted",
       "height": 1.8,
       "hp": 100, "speed": 4.0, "wit": 0.4,
       "wear": ["REPLACE: the attached meshes this character shows"],

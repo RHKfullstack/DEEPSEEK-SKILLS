@@ -10,6 +10,7 @@ import { join, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { CASES, buildCase } from "./fixtures/build.mjs";
+import { LIKENESS_CASES, buildLikenessCase } from "./fixtures/likeness.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const gate = join(here, "check-art.mjs");
@@ -42,6 +43,20 @@ if (keyer.status !== 0) {
   process.stdout.write(keyer.stderr);
 }
 
+// The likeness gate: a figure against itself at another size, and one change per refusal class.
+const likeness = join(here, "check-likeness.mjs");
+for (const kase of LIKENESS_CASES) {
+  const dir = buildLikenessCase(join(root, "likeness"), kase);
+  const run = spawnSync(process.execPath, [likeness, "--reference", join(dir, "reference.png"), "--render", join(dir, "render.png"), "--json"], { encoding: "utf8" });
+  let codes = [];
+  try { codes = [...new Set(JSON.parse(run.stdout).problems.map((p) => p.code))].sort(); } catch { codes = run.status === 2 ? [] : ["<unparsable output>"]; }
+  let ok = run.status === kase.exit;
+  if (kase.codes) ok = ok && JSON.stringify(codes) === JSON.stringify([...kase.codes].sort());
+  if (kase.include) ok = ok && kase.include.every((c) => codes.includes(c));
+  if (!ok) mismatches++;
+  console.log(`${ok ? "MATCH   " : "MISMATCH"} likeness ${kase.name.padEnd(24)} exit=${run.status} codes=${codes.join(",") || "-"} expected exit=${kase.exit} codes=${(kase.codes ?? kase.include).join(",") || "-"}`);
+}
+
 if (keepIdx < 0) rmSync(root, { recursive: true, force: true });
-console.log(`CASES ${CASES.length + 1} | MISMATCH ${mismatches}`);
+console.log(`CASES ${CASES.length + 1 + LIKENESS_CASES.length} | MISMATCH ${mismatches}`);
 process.exit(mismatches ? 1 : 0);

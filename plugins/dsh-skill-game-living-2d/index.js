@@ -13,7 +13,7 @@ export function apply(ctx) {
     ctx.skills.register({
       name: "game-living-2d",
       description:
-        "Use when a 2D or cartoon game needs characters that live. Cuts one generated picture into parts, puts bones in it, and makes it breathe, blink, walk, strike with its own weapon, take hits, fall and cheer in Phaser 4, with no 3D and no frame animation. Ships the rig tool, the motion runtime, a motion board the owner approves, and check-puppets.mjs, which refuses pictures that only slide.",
+        "Use when a 2D or cartoon game needs characters that live. Cuts the owner's own picture, or one they approved, into parts, keeps every pixel of it, puts bones in it, and makes it breathe, blink, walk, strike with its own weapon, take hits, fall and cheer in Phaser 4, with no 3D and no frame animation. Ships the rig tool, the motion runtime, a motion board the owner approves, and check-puppets.mjs, which refuses pictures that only slide.",
       whenToUse:
         "Use for every character, enemy, boss and pet of a 2D game, when 2D characters look stiff or only slide, or when the owner says 2D, cartoon or not 3D.",
       source: "dsh-skill-game-living-2d",

@@ -1,6 +1,6 @@
 ---
 name: game-living-2d
-description: Use when a 2D or cartoon game needs characters that live. Cuts one generated picture into parts, puts bones in it, and makes it breathe, blink, walk, strike with its own weapon, take hits, fall and cheer in Phaser 4, with no 3D and no frame animation. Ships the rig tool, the motion runtime, a motion board the owner approves, and check-puppets.mjs, which refuses pictures that only slide.
+description: "Use when a 2D or cartoon game needs characters that live. Cuts the owner's own picture, or one they approved, into parts, keeps every pixel of it, puts bones in it, and makes it breathe, blink, walk, strike with its own weapon, take hits, fall and cheer in Phaser 4, with no 3D and no frame animation. Ships the rig tool, the motion runtime, a motion board the owner approves, and check-puppets.mjs, which refuses pictures that only slide."
 ---
 
 # Game Living 2D
@@ -32,13 +32,20 @@ Ask, or read it from what they already said. Never turn a 2D game into 3D.
 
 | The owner wants | Use |
 |---|---|
-| a 2D cartoon, "like Legend of Mushroom", a side view with pictures | **this skill** |
+| a 2D cartoon, a side view with pictures, or a game they name that is 2D | **this skill** |
 | 3D characters, a camera that turns, a 3D world | `game-engine-godot` |
 | pictures that do not move at all | neither; quote their words in `artBible.stillCharacters` |
 
 "2D" is not a wish for still pictures. In a 2D game every character, enemy, boss and pet gets a body.
 
 ## Step 1 - a picture that can be cut
+
+**The picture is the owner's.** It is the picture they sent, or one `game-art-pipeline` made from their
+words that they said yes to. The body is cut from that picture itself, every pixel, so the character in the
+game is exactly their picture. Never redraw, regenerate, trace, repaint or "clean up" it, never draw a part
+with shapes, and never make a sample or placeholder picture to start with. A character without the owner's
+picture waits until they give it. `check-art` refuses a body cut from any other picture than the one on
+disk (`A18`).
 
 `game-art-pipeline` makes the pictures and the owner says yes to them first. A picture is easy to bring to
 life when its `description` in the inventory asks for:
@@ -214,6 +221,7 @@ cannot see whether a pose is ugly.
 
 Stop and report instead of working around the problem when:
 
+- a character has no picture from the owner, or the owner has not said yes to it: ask, never make one up
 - the owner has not said yes to the pictures, or not to the motion board
 - after four honest tries the check picture of a character is still wrong: its arms lie on its body, so ask
   for a new picture with the pose of Step 1 and say why

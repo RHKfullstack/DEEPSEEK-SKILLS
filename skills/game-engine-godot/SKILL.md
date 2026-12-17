@@ -1,14 +1,25 @@
 ---
 name: game-engine-godot
-description: "Use when a 3D game's characters must move like living bodies, in a browser or a Windows exe, and when a generated picture must become a 3D character (2D games use game-living-2d). Runs Godot 4 and Blender by command. The owner decides the style and approves a line-up picture first. Has a finder for installed tools, a template driven by a design sheet, scripts that sculpt a character, a stage for browser games, and check-godot.mjs, which refuses statues, sliding feet, dead keys and wrong styles."
+description: "Use when a 3D game's characters must move like living bodies, in a browser or a Windows exe, and when the owner's reference picture must become a 3D character (2D games use game-living-2d). Blender builds every character and place to copy the owner's picture, and Godot only puts them on stage. Has a tool finder, a template driven by a design sheet, a likeness render, and check-godot.mjs, which refuses a character unlike its reference, statues, sliding feet and dead keys."
+---
+
+---
+name: game-engine-godot
+description: "Use when a 3D game's characters must move like living bodies, in a browser or a Windows exe, and when the owner's reference picture must become a 3D character (2D games use game-living-2d). Blender builds every character and place to copy the owner's picture, and Godot only puts them on stage. Has a tool finder, a template driven by a design sheet, a likeness render, and check-godot.mjs, which refuses a character unlike its reference, statues, sliding feet and dead keys."
 ---
 
 # Game Engine: Godot and Blender
 
 This skill builds games on a real engine. Use it whenever characters must move like living bodies, in
 a Windows `.exe` and **in a browser**: action, fighting, adventure, platform games, idle and
-auto-battler RPGs. A generated picture is the concept of a character; the character in the game is a
-living 3D body made from it.
+auto-battler RPGs.
+
+**The owner's picture is the reference, and the character is a copy of it.** The owner gives the
+reference picture, or says yes to one made with `mcp__imgen__generate_image` from their words. An image
+model makes pictures only; there is no 3D-model service. You build every character and every place
+yourself in **Blender**, by script, until the render of the model matches the reference
+(`check-likeness.mjs`, Step 3b). **Godot is only the stage**: it loads what Blender made, lights it,
+moves it, tests it and exports the game. It never makes a character, a place or scenery of its own.
 
 **2D or 3D is the owner's choice.** This skill is the 3D one. When they ask for a 2D game, or name a game
 that is 2D, load `game-living-2d` instead: it makes their pictures live without Godot. Never make a 2D game
@@ -16,8 +27,8 @@ that is 2D, load `game-living-2d` instead: it makes their pictures live without 
 
 For a browser game, load `game-engine-web` too and read "A game in a browser" below.
 
-Godot 4 runs, lights, animates, tests and exports the game. Blender 5 makes and changes 3D models
-without opening a window. Both work fully from the command line, so you can build and check a game
+Blender 5 makes and changes every 3D model without opening a window. Godot 4 runs, lights, animates,
+tests and exports the game. Both work fully from the command line, so you can build and check a game
 yourself.
 
 Every `scripts/` path below resolves against the base directory the loader printed with this skill.
@@ -106,21 +117,25 @@ game's look is not the next game's look.
    their own language. Leave `owner.approved` empty for now. Turn their word for the style into
    numbers:
 
-   | Their word | Heads tall | `look.shading` | Characters that fit |
-   |---|---|---|---|
-   | chibi | 1.5 to 3.3 | `soft` or `toon` | The KayKit pack as it is (2.1) |
-   | cartoon | 3 to 6.5 | `toon` | The KayKit pack through `restyle.py` |
-   | anime | 5 to 8.2 | `toon` | Another rigged pack, or a model from the owner |
-   | realistic | 6.5 to 8.6 | `real` | A model from the owner or an artist, another rigged pack, or armoured and masked figures from Blender |
-   | any other word | Ask, or show two pictures | what fits | what fits |
+   | Their word | Heads tall | `look.shading` |
+   |---|---|---|
+   | chibi | 1.5 to 3.3 | `soft` or `toon` |
+   | cartoon | 3 to 6.5 | `toon` |
+   | anime | 5 to 8.2 | `toon` |
+   | realistic | 6.5 to 8.6 | `real` |
+   | any other word | Ask, or show two pictures | what fits |
 
-4. **Make the line-up picture**: the whole cast side by side, moving and lit as in the game.
+   The heads come from the owner's reference pictures, not from a pack.
+
+4. **Build every character after its reference** (Step 3 and 3b). Only characters that pass
+   `check-likeness.mjs` go into the line-up.
+5. **Make the line-up picture**: the whole cast side by side, moving and lit as in the game.
 
    ```
    <godot console exe> --path <project> -- --lineup .work/lineup.png
    ```
 
-5. **Open it, show it to the owner and ask.** Change what they want changed and make it again. After
+6. **Open it, show it to the owner and ask.** Change what they want changed and make it again. After
    their yes, quote it in `owner.approved`. Then build the rest of the game.
 
 Never write a quote the owner did not give. The skill guard compares both quotes with their messages,
@@ -133,27 +148,41 @@ opponents. Keep four things, because the gate uses them: `design.json`, the grou
 `player`, `--demo` and `--lineup`. Name each character's node after its entry in `cast`, and let the demo
 reach everyone.
 
-Put the characters and the place in `models/` and sounds in `audio/`. Sounds come from
+Put the characters and the place in `models/`, the owner's cut-out pictures in `refs/`, and sounds in
+`audio/`. Sounds come from
 `game-art-pipeline` Step 4b, made with `--formats wav --out audio`; music as `.ogg`. Give each member of
 `cast` its own: `"sounds": { "swing": "...", "attack": "...", "voice": "..." }`, file names without `.wav`.
 Everyone shares `crit` and `levelup`. `music` may be `""`.
 
-## Step 3: Choose where the characters come from
+## Step 3: The reference comes from the owner, the model from Blender
 
-A living character needs a skeleton, skin weights and animation clips. Say which source you use
-before you build.
+**Only the owner gives a reference.** It is the picture they sent, or a picture made with
+`mcp__imgen__generate_image` from their words that they said yes to. Never make a sample reference, a
+placeholder or an example to start with, and never take a picture from a pack, the web, an earlier game,
+a test fixture or your own render as one. Without the owner's picture for a character, stop and ask for
+it. A picture that shows one side only still is the reference: build the hidden sides so they fit it,
+and ask the owner for another view before you guess a large part.
 
-| Source | Good for | Limit |
+1. **Cut it out** with the art pipeline's keyer, which keeps every pixel of the character:
+
+   ```
+   python <art-base>/scripts/key_sprite.py <the owner's picture> <project>/refs/<who>.png --report <project>/refs/<who>.key.json
+   ```
+
+2. **Write it down** under the character in `design.json`: `"reference": "res://refs/<who>.png"` and
+   `"reference_given"`: the owner's words when they gave or approved that picture, quoted.
+3. **Build the model in Blender** by script (Step 3b). Run scripts with the `gametools` MCP job
+   `blender_script` when it is loaded, or with the command under "Blender without a window".
+
+Starting points that live inside Blender. They give a skeleton and clips, never the look:
+
+| Start | Gives | Limit |
 |---|---|---|
-| The KayKit Adventurers pack (`kaykit-adventurers`, CC0) | Knight, Barbarian, Mage, Rogue, hooded Rogue; 41 bones and 76 clips each | Chibi, 2.1 heads tall |
-| `scripts/sculpt.py` on a rigged character | A body of your own shapes, made from the concept picture; keeps the skeleton and the clips the design names | Humanoid skeletons only: an insect or an animal becomes a mascot on two legs |
-| `scripts/restyle.py` on a rigged character | Cartoon proportions and other colours; keeps the skeleton and every clip | Same face and clothes; tested up to 4.4 heads tall |
-| Another rigged glTF pack | A different style or creature | Needs the owner's yes, and its licence goes to `game-assets` |
-| Blender from a script | Places, props, weapons, and figures in armour, masks or robes | Poor at human faces |
-| A model the owner or an artist gives you | A hero nobody else has | It costs their time or money |
-
-Tell the owner the limit plainly. A free pack gives a good-looking independent game, not a big-studio
-hero. Never call a capsule, a box or an unanimated model a character.
+| The KayKit Adventurers pack (`kaykit-adventurers`, CC0) | A rigged body with 41 bones and 76 clips | Its own face and clothes are never the owner's character: reshape and repaint them |
+| `scripts/sculpt.py` on a rigged body | Your own shapes, described from the reference, on that skeleton; keeps the clips the design names | Humanoid skeletons only: an insect or an animal becomes a mascot on two legs |
+| `scripts/restyle.py` on a rigged body | Other proportions and colours; keeps the skeleton and every clip | Tested up to 4.4 heads tall |
+| Your own `bpy` script | Any shape, cloth, hair, armour, weapon or place | Takes rounds; human faces need the most |
+| A model the owner or an artist gives you | Their own hero | It is checked against its reference like any other |
 
 **Restyle.** Put `restyle` under the character in `design.json`. The header of the script lists every
 factor. It prints the colours the model uses and how many heads tall the result is:
@@ -162,10 +191,9 @@ factor. It prints the colours the model uses and how many heads tall the result 
 <blender exe> --background --factory-startup --python-exit-code 1 --python <base>/scripts/restyle.py -- <project> all
 ```
 
-**From a picture to a living body.** Look at the concept picture, then describe it as simple shapes in
-`cast.<name>.sculpt`: `{ picture, from, keep, parts }`. The header of the script lists the shapes and the
-measures. It writes `cast.<name>.model` and prints how many heads tall the body is. Run it again after
-you name a new clip:
+**Sculpt.** Describe the reference as shapes in `cast.<name>.sculpt`: `{ picture, from, keep, parts }`,
+where `picture` is the reference. The header of the script lists the shapes and the measures. It writes
+`cast.<name>.model` and prints how many heads tall the body is. Run it again after you name a new clip:
 
 ```
 <blender exe> --background --factory-startup --python-exit-code 1 --python <base>/scripts/sculpt.py -- <project> all
@@ -178,9 +206,9 @@ names, and also knows Unreal, VRM and Rigify names. For other names, list them u
 **A long leg takes a long step.** A `speed` of 4 fits two heads tall. Use about 5 to 6 for a taller
 body, or it looks like it wades.
 
-`examples/make_sentinel.py` builds a realistic armoured figure from nothing, and
-`examples/make_arena.py` builds a place. Learn the method from them and build what the owner asked for.
-Do not put the example warden, reaver or ruin in their game.
+**The place.** It comes from the owner too: their picture of it, or their words and their yes to a
+picture. Build it in Blender, export it to `models/<place>.glb` and name it in `stage.model`. Never set
+up boxes, planes or CSG shapes in Godot as scenery, and never reuse a place from another game.
 
 List what a file really contains before you plan around it:
 
@@ -190,6 +218,55 @@ List what a file really contains before you plan around it:
 ```
 
 It exits 1 when the model has no skeleton or no clips.
+
+## Step 3b: Copy the reference, round by round, until it matches
+
+A character is done when its render matches the reference, not when it looks close. Work in rounds,
+and in every round look at the details yourself:
+
+1. **Render the model the way the reference shows it**: the same side, the same pose. Turn it with
+   `--yaw` and `--pitch`, pose it with `--clip <action> --frame <n>`:
+
+   ```
+   <blender exe> --background --factory-startup --python-exit-code 1 --python <base>/scripts/render_likeness.py -- --model <project>/models/<who>.glb --out <project>/.work/likeness/<who>.png
+   ```
+
+2. **Compare** with the art pipeline's gate:
+
+   ```
+   node <art-base>/scripts/check-likeness.mjs --reference <project>/refs/<who>.png --render <project>/.work/likeness/<who>.png --out <project>/.work/likeness/<who>.likeness --name <who>
+   ```
+
+3. **Look at both pictures it writes, every round.** `compare.png` shows the reference, the render and a
+   heat map: blue is a part the render lacks, red a part it has too much, boxes mark every problem.
+   `details.png` puts each problem box of the reference beside the same box of the render, enlarged.
+   Go through every pair: the outline, the face, the eyes, the hair, every piece of clothing and armour,
+   the weapon, the colours, the lines, and any dirt the reference does not have.
+4. **Write the round down** in `.work/likeness/<who>.rounds.md`: the scores, each difference you saw in
+   your own words, and what you change in Blender for it.
+5. **Fix the model in Blender**, export it, and go back to 1.
+
+| Code | The render differs from the reference |
+|---|---|
+| L1 | The outline: less than 95% of the two silhouettes overlap |
+| L2 | A part of the reference is missing |
+| L3 | The render has a part the reference does not |
+| L4 | Colours: median distance above 6 or the worst tenth above 15 (CIE Lab), or a patch of wrong colour |
+| L5 | Dirt: noise, scratches or specks where the reference is clean |
+| L6 | Detail lost: eyes, a pattern or lines the render left blank |
+| L7 | Drawn lines inside the character match less than 80% |
+
+Hold to this:
+
+- Show the owner nothing before the gate prints `LIKENESS PASS`: no preview, no "close enough", no
+  "first pass".
+- The limits cannot be changed. Never edit, crop, blur or repaint the reference or the render to pass,
+  and never render the reference from your model.
+- When it still fails after 12 rounds, do not deliver it. Tell the owner which codes are left, show
+  `compare.png` and `details.png`, and ask what they want.
+- After `LIKENESS PASS`, show the owner the reference and the render side by side. Only after their yes
+  rig, animate and put it in the line-up. Render and compare again after every change to the model;
+  `check-godot.mjs` does it once more (G14) on the model that ships.
 
 ## A game in a browser
 
@@ -286,13 +363,15 @@ node <base>/scripts/check-godot.mjs --root <project> --exe <out.exe>
 | G11 | A flat or frozen picture; more than 16.7 ms a frame |
 | G12 | An exported game that is missing, older than the project, or does not run |
 | G13 | A web game that is missing, older, throws errors, shows statues, has the wrong light, is slow, stands still for more than 1.5 s while it is played, or is over 40 MB to download |
+| G14 | A character without the owner's reference or their words for it, a reference that is a render, a likeness render that was not made from the model that ships, or a model that fails `check-likeness.mjs` |
 
 Fix the cause and run it again. The last run before you report must have the pictures, so without
 `--no-shots`. `run-godot-fixtures.mjs` proves the gate itself after you change it.
 
 The gate cannot see beauty. Do this too:
 
-1. Open `.work/godot-check/sheet.png` and compare it with the owner's words.
+1. Open `.work/godot-check/sheet.png` and every `.work/likeness/<who>.likeness/compare.png`, and compare
+   them with the owner's words and pictures.
 2. Read the `--demo` log. A fight where one side never lands a blow is not a fight. A player who is
    `healed` often means the game is too hard.
 3. Record it, and look at 12 frames a second around one attack:
@@ -322,7 +401,7 @@ before `quit()` leaves Godot running forever.
 - Use `TONE_MAPPER_AGX` or ACES, ambient occlusion, a little glow, and volumetric fog for depth.
 - A plain box on the horizon reads as a placeholder. Give distant shapes a broken outline.
 - Use a chosen font for the HUD, never the engine default.
-- Keep the camera on the open side of the arena and keep both fighters in the frame.
+- Keep the camera on the open side of the place and keep both fighters in the frame.
 
 ## Stop conditions
 
@@ -332,33 +411,16 @@ Stop and report instead of working around the problem when:
   proprietary, needs a licence or agreement, or raises an administrator prompt, and the owner has
   not agreed
 - the owner has not named a style, or has not said yes to the line-up picture
-- the owner asks for a style or a hero that none of the sources above can give
+- a character has no reference picture from the owner: ask for it, never make one up
+- a character still fails `check-likeness.mjs` after 12 rounds: report what differs, deliver nothing
+- the owner asks for a hero you cannot build in Blender to match their picture
 - the owner wants 2D characters: this template is 3D, so go on with `game-living-2d`
 - a paid pack, a paid editor licence or a billed image run is needed
 - the game copies the characters, names or art of an existing game
 
 ## Report
 
-Start with the owner's words and the line-up they approved. Say which tools were already installed and
+Start with the owner's words, their reference pictures, and the line-up they approved. For each
+character give the last `LIKENESS` line, the number of rounds, and `compare.png`. Say which tools were already installed and
 which were downloaded. Give the exported file, the recording, the last line of the gate and what you saw
 in the frames. Name what is not done yet.
-
-## Likeness-first 3D path (1.4.0)
-
-When the owner supplies a Dola Seedream drawing or another single anime/cartoon hero and wants that exact
-character moving with an intact body, do not substitute a generic KayKit restyle, a primitive toy built
-from spheres, or a sliced 2D puppet. Read `references/likeness-first-3d.md` before choosing tools. It
-records the owner-approved **Lumi, the Aether Squire** case: Hyper3D-Gen2 image-to-3D from the drawing,
-real cleaned-skin atlas embedded in a new GLB, cel palette in Godot, thick clean outer silhouette ink,
-restrained selective interior lines, and a boneless vertex-shader Idle preview.
-
-Key rules from that case:
-
-- Raw image-to-3D sculpt is likeness reference, not a finished rigged game asset. Its baked texture noise,
-  soft face and unclear fingers must be disclosed; zoom crops are part of review.
-- Never outline every internal colour gradient. On dense generated textures that produces dirty grey
-  scribbles. Use the clean alpha silhouette for the thick outer ink and only low-opacity dark painted
-  strokes for interior seams; keep skin/face clean.
-- A vertex-shader breathing/cape preview is not skeletal rigging. Label preview vs production honestly.
-- Approved look = v6 preview; further production still needs retopology, clean UV, hand-painted maps,
-  skin weights and real animation clips. Update plugins/repos only after an explicit owner yes.

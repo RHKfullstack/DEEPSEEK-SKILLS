@@ -1,8 +1,8 @@
 {
   "name": "dsh-skill-game-living-2d",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
-  "description": "Living characters for 2D games: cuts one picture into parts, puts bones in it and moves it in Phaser 4. Ships rig2d.py, the motion runtime, a motion board for the owner and scripts/check-puppets.mjs.",
+  "description": "Living characters for 2D games: a Blender model of the owner's picture, filmed into sprite sheets with every clip, skill and pose, played in Phaser 4. Ships render_sprites.py, the body runtime, a motion board for the owner and scripts/check-puppets.mjs.",
   "type": "module",
   "main": "./index.js",
   "exports": {
@@ -20,7 +20,7 @@
   "dsh": {
     "id": "dsh-skill-game-living-2d",
     "name": "dsh-skill-game-living-2d",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "permissions": "skill registration",
     "bundle": {
       "patch": "./cordis.patch.yml"

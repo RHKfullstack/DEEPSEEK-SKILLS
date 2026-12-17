@@ -7,7 +7,8 @@ import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } 
 import { join, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { encodePng } from "../lib/png.mjs";
+import { crc32 } from "node:zlib";
+import { decodePng, encodePng } from "../lib/png.mjs";
 import { buildPrompt } from "../check-art.mjs";
 
 const KEY = [255, 0, 255];
@@ -291,10 +292,56 @@ function buildPass(dir) {
     ],
     codeWaivers: [{ file: "src/battle.js", line: 6, reason: "health bar fill is a tinted rectangle inside the ui frame art" }],
   };
+  places(dir, assets);
   writeFile(join(dir, "src/battle.js"), MAIN_JS);
   writeFile(join(dir, "index.html"), '<!doctype html><html><head><meta charset="utf-8"><title>Mossbell Guard</title></head><body><script type="module" src="/src/battle.js"></script></body></html>\n');
   return doc;
 }
+
+// The places the scenes are played in. In a game render_place.py renders them from a place built in Blender after the
+// owner's picture; here the layers are painted, stacked into the view, and the view is marked the way Blender marks its
+// renders. The reference is that same view: a stand-in for the gate's test only, never a reference for a game.
+const PLACES = [
+  { id: "arena", layers: [["arena_sky", 0], ["arena_stands", 240], ["arena_floor", 420]] },
+  { id: "city", layers: [["city_sky", 0], ["city_houses", 180], ["city_street", 460]] },
+];
+const shaOf = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");
+/** Puts the text Blender writes into every render (Camera, RenderTime) into a PNG. */
+export function markRendered(png) {
+  const chunk = (key, value) => { const body = Buffer.from(`tEXt${key}\0${value}`, "latin1"); const out = Buffer.alloc(body.length + 8); out.writeUInt32BE(body.length - 4, 0); body.copy(out, 4); out.writeUInt32BE(crc32(body) >>> 0, body.length + 4); return out; };
+  return Buffer.concat([png.subarray(0, 33), chunk("Camera", "Camera"), chunk("RenderTime", "00:01.00"), png.subarray(33)]);
+}
+function places(dir, assets) {
+  const W = 1280, H = 720;
+  for (const pl of PLACES) {
+    const view = canvas(W, H, [0, 0, 0, 255]);
+    const layers = [];
+    for (const [id, y] of pl.layers) {
+      const wd = WORLD.find((w) => w.id === id);
+      const img = wd.make(200 + WORLD.indexOf(wd));
+      const full = canvas(W, H);
+      for (let v = 0; v < img.height && y + v < H; v++) img.data.copy(full.data, (y + v) * W * 4, v * img.width * 4, v * img.width * 4 + Math.min(img.width, W) * 4);
+      for (let i = 0; i < W * H * 4; i += 4) { const a = full.data[i + 3] / 255; for (let c = 0; c < 3; c++) view.data[i + c] = Math.round(full.data[i + c] * a + view.data[i + c] * (1 - a)); }
+      const file = `public/places/${id}.png`;
+      writeImage(join(dir, file), full);
+      layers.push({ id, file, sha256: shaOf(join(dir, file)), collections: [id] });
+      const a = assets.find((x) => x.id === id);
+      for (const k of ["model", "prompt", "raw"]) delete a[k];
+      Object.assign(a, { source: "in-house", author: "Blender, render_place.py (fixture stand-in)", sourcePath: `places/${pl.id}.blend`, file, place: `public/places/${pl.id}.json` });
+    }
+    writeFile(join(dir, `places/${pl.id}.blend`), "fixture stand-in for a place built in Blender\n");
+    writeImage(join(dir, `refs/${pl.id}.png`), view);
+    const viewFile = `public/places/${pl.id}.view.png`;
+    writeFile(join(dir, viewFile), markRendered(encodePng(W, H, view.data)));
+    writeFile(join(dir, `public/places/${pl.id}.json`), JSON.stringify({
+      tool: "render_place.py", version: 1, id: pl.id, model: `places/${pl.id}.blend`, sha256: shaOf(join(dir, `places/${pl.id}.blend`)),
+      reference: `refs/${pl.id}.png`, reference_given: "Fixture only: the gate's own test place, never a reference for a game",
+      view: { file: viewFile, sha256: shaOf(join(dir, viewFile)) }, layers,
+    }, null, 1));
+  }
+}
+const placeJson = (dir, id) => join(dir, `public/places/${id}.json`);
+const editPlace = (dir, id, f) => { const p = JSON.parse(readFileSync(placeJson(dir, id), "utf8")); f(p); writeFile(placeJson(dir, id), JSON.stringify(p)); };
 
 function saveDoc(dir, doc) {
   writeFile(join(dir, "content/game-content.json"), JSON.stringify(doc, null, 2) + "\n");
@@ -467,6 +514,51 @@ export const CASES = [
         s.layers = s.layers.filter((id) => !gone.includes(id));
         s.ambient = [{ id: "embers", kind: "particles", targets: ["spark_fx"], note: "golden embers rise over the stage and fade out" }];
       }
+    },
+  },
+  {
+    name: "fail-world-pasted-in",
+    expectExit: 1,
+    expectCodes: ["A20"],
+    mutate: (dir, doc) => { delete find(doc, "arena_floor").place; },
+  },
+  {
+    name: "fail-place-unlike-its-picture",
+    expectExit: 1,
+    expectCodes: ["A20"],
+    mutate: (dir) => copyFileSync(join(dir, "refs/city.png"), join(dir, "refs/arena.png")),
+  },
+  {
+    name: "fail-place-reference-is-a-render",
+    expectExit: 1,
+    expectCodes: ["A20"],
+    mutate: (dir) => copyFileSync(join(dir, "public/places/arena.view.png"), join(dir, "refs/arena.png")),
+  },
+  {
+    name: "fail-place-reference-never-given",
+    expectExit: 1,
+    expectCodes: ["A20"],
+    mutate: (dir) => editPlace(dir, "arena", (p) => { p.reference_given = ""; }),
+  },
+  {
+    name: "fail-layer-changed-after-render",
+    expectExit: 1,
+    expectCodes: ["A20"],
+    mutate: (dir) => {
+      const floor = decodePng(readFileSync(join(dir, "public/places/arena_floor.png")));
+      for (let y = 500; y < 600; y++) for (let x = 100; x < 400; x++) floor.data.set([40, 30, 30, 255], (y * floor.width + x) * 4);
+      writeImage(join(dir, "public/places/arena_floor.png"), floor);
+    },
+  },
+  {
+    name: "fail-layers-not-the-view",
+    expectExit: 1,
+    expectCodes: ["A20"],
+    mutate: (dir) => {
+      const other = decodePng(readFileSync(join(dir, "public/places/city_houses.png")));
+      for (let y = 0; y < other.height; y++) for (let x = 0; x < other.width / 2; x++) { const a = (y * other.width + x) * 4, b = (y * other.width + other.width - 1 - x) * 4, t = Buffer.from(other.data.subarray(a, a + 4)); other.data.copy(other.data, a, b, b + 4); t.copy(other.data, b); }
+      writeImage(join(dir, "public/places/arena_stands.png"), other);
+      editPlace(dir, "arena", (p) => { p.layers.find((l) => l.id === "arena_stands").sha256 = shaOf(join(dir, "public/places/arena_stands.png")); });
     },
   },
   {

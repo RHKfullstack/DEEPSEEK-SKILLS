@@ -20,7 +20,7 @@ const clips = (idle) => ({ idle, run: "Running_A", left: "Running_Strafe_Left", 
 const t = JSON.parse(readFileSync(join(TEMPLATE, "design.json"), "utf8"));
 const good = { ...t, owner: { words: "fixture: a chibi duel", approved: "fixture" }, title: "Fixture", style: { name: "chibi", heads_tall: [1.8, 3] },
   look: { ...t.look, shading: "soft", font: ["Arial"], colors: { key: "#ffffff", ambient: "#8090b0", sky_top: "#203050", sky_low: "#8090a0", fire: "#ff8a3c", ink: "#ffffff", shade: "#101018", accent: "#ffd080", hero: "#80b0e0", foe: "#c03030" } },
-  stage: { model: "res://floor.tscn", ring: 8 }, music: "", words: { win: "Win", win_sub: "", lose: "Lose", lose_sub: "", enter: "%d of %d" }, player: "knight", foes: ["barbarian", "barbarian"],
+  stage: { model: "res://floor.tscn", ring: 8, reference: "res://refs/place.png", reference_given: "Fixture only: the gate's own test place, never a reference for a game", view: { from: [0, 6, 14], at: [0, 1, 0], fov: 42 } }, music: "", words: { win: "Win", win_sub: "", lose: "Lose", lose_sub: "", enter: "%d of %d" }, player: "knight", foes: ["barbarian", "barbarian"],
   cast: {
     knight: { title: "Knight", model: "res://models/Knight.glb", height: 2.3, hp: 130, speed: 4.4, wit: 0.8, wear: ["1H_Sword", "Badge_Shield", "Knight_Cape"], weapon: "1H_Sword", hang: ["Knight_Cape"], trail: "#a6d9ff", clips: { ...clips("Idle"), guard: "Blocking", guard_hit: "Block_Hit" }, blows: [{ clip: "1H_Melee_Attack_Slice_Diagonal", power: 12, reach: 2.5, push: 3.4, rate: 1.15 }, { clip: "1H_Melee_Attack_Chop", power: 22, reach: 2.7, push: 5, rate: 1.1, heavy: true }] },
     barbarian: { title: "Barbarian", model: "res://models/Barbarian.glb", height: 2.3, hp: 70, speed: 3.6, wit: 0.2, wear: ["2H_Axe"], weapon: "2H_Axe", hang: [], trail: "#ff8c4d", clips: clips("2H_Melee_Idle"), blows: [{ clip: "2H_Melee_Attack_Slice", power: 10, reach: 2.8, push: 3, rate: 0.85 }] },
@@ -30,22 +30,34 @@ const base = join(work, "good"); cpSync(TEMPLATE, base, { recursive: true });
 mkdirSync(join(base, "models"), { recursive: true });
 for (const m of ["Knight", "Barbarian"]) copyFileSync(join(pack.stdout.trim(), `${m}.glb`), join(base, "models", `${m}.glb`));
 for (const [w, c] of Object.entries(good.cast)) { c.reference = `res://refs/${w}.png`; c.reference_given = "Fixture only: the gate's own test figure, never a reference for a game"; }
-// Each character's reference and its likeness render: the fixture's reference is the model's own picture.
-const blenderRun = (args) => { const r = spawnSync(spawnSync(process.execPath, [join(HERE, "game-tools.mjs"), "path", "blender"], { encoding: "utf8" }).stdout.trim(), ["--background", "--factory-startup", "--python-exit-code", "1", "--python", join(HERE, "render_likeness.py"), "--", ...args], { encoding: "utf8", timeout: 300000 }); if (r.status) throw new Error(r.stdout + r.stderr); };
-const likeness = (d, who, model) => {
-  mkdirSync(join(d, "refs"), { recursive: true }); mkdirSync(join(d, ".work", "likeness"), { recursive: true });
-  blenderRun(["--model", join(d, model), "--out", join(d, "refs", `${who}.png`), "--size", "900", "900"]);
-  rmSync(join(d, "refs", `${who}.json`), { force: true }); plain(join(d, "refs", `${who}.png`));
-  blenderRun(["--model", join(d, model), "--out", join(d, ".work", "likeness", `${who}.png`), "--size", "700", "860"]);
+// Each character's reference. In the fixture it is the game's own picture of the character at another size, standing
+// in for the owner's cut-out picture. Only this test does that: a game takes its references from the owner.
+const pathOf = (id) => spawnSync(process.execPath, [join(HERE, "game-tools.mjs"), "path", id], { encoding: "utf8" }).stdout.trim();
+const refsFromGame = (d, names) => {
+  const exe = pathOf("godot"), con = exe.replace(/\.exe$/i, "_console.exe"), g = existsSync(con) ? con : exe, tmp = join(d, ".work", "ref-shots");
+  spawnSync(g, ["--headless", "--path", d, "--import"], { encoding: "utf8", timeout: 300000 });
+  const r = spawnSync(g, ["--resolution", "640x360", "--windowed", "--disable-vsync", "--path", d, "--", "--likeness", tmp, "900", "1100"], { encoding: "utf8", timeout: 300000 });
+  mkdirSync(join(d, "refs"), { recursive: true });
+  for (const w of names ?? Object.keys(JSON.parse(readFileSync(join(d, "design.json"), "utf8")).cast)) {
+    const f = join(tmp, `${w}.png`); if (!existsSync(f)) throw new Error(`no likeness shot of ${w}:\n${r.stdout}${r.stderr}`); copyFileSync(f, join(d, "refs", `${w}.png`)); }
+  rmSync(tmp, { recursive: true, force: true });
 };
-// The fixture's stand-in for a picture from outside: the same pixels without Blender's text chunks.
-const plain = (f) => { const b = readFileSync(f), keep = [b.subarray(0, 8)];
-  for (let o = 8; o + 8 <= b.length;) { const n = b.readUInt32BE(o), t = b.toString("latin1", o + 4, o + 8); if (!/^(tEXt|iTXt|zTXt)$/.test(t)) keep.push(b.subarray(o, o + 12 + n)); if (t === "IEND") break; o += 12 + n; }
-  writeFileSync(f, Buffer.concat(keep)); };
-// A cast member that shares a model shares its pictures.
-const fillLikeness = (d) => { const x = JSON.parse(readFileSync(join(d, "design.json"), "utf8")); const at = (w) => join(d, ".work", "likeness", `${w}.png`);
-  for (const [w, c] of Object.entries(x.cast)) { if (existsSync(at(w))) continue; const twin = Object.entries(x.cast).find(([o, oc]) => o !== w && oc.model === c.model && existsSync(at(o))); if (!twin) continue; for (const e of ["png", "json"]) copyFileSync(at(twin[0]).replace(/png$/, e), at(w).replace(/png$/, e)); } };
-writeFileSync(join(base, "floor.tscn"), FLOOR); writeFileSync(join(base, "design.json"), JSON.stringify(good)); likeness(base, "knight", "models/Knight.glb"); likeness(base, "barbarian", "models/Barbarian.glb"); writeFileSync(join(base, "project.godot"), readFileSync(join(base, "project.godot"), "utf8").replace('"REPLACE"', '"Fixture"'));
+// The place drawn by the game itself from a view, as the reference of the fixture's place: for the gate's test only.
+const placeFromGame = (d, view, out) => {
+  const exe = pathOf("godot"), con = exe.replace(/\.exe$/i, "_console.exe"), g = existsSync(con) ? con : exe, file = join(d, "design.json"), keep = readFileSync(file, "utf8");
+  if (view) { const x = JSON.parse(keep); x.stage.view = view; writeFileSync(file, JSON.stringify(x)); }
+  const r = spawnSync(g, ["--resolution", "960x540", "--windowed", "--disable-vsync", "--path", d, "--", "--place", out], { encoding: "utf8", timeout: 300000 });
+  writeFileSync(file, keep);
+  if (!existsSync(out)) throw new Error(`no place shot:\n${r.stdout}${r.stderr}`);
+};
+// A picture Blender rendered of the model, used as a reference: the gate must see that it is not the owner's.
+const blenderShot = (model, out) => { const r = spawnSync(pathOf("blender"), ["--background", "--factory-startup", "--python-exit-code", "1", "--python", join(HERE, "render_likeness.py"), "--", "--model", model, "--out", out], { encoding: "utf8", timeout: 300000 }); if (r.status) throw new Error(r.stdout + r.stderr); rmSync(out.replace(/\.png$/, ".json"), { force: true }); };
+// The mark check-godot puts on its own likeness shots.
+const markShot = (f) => { const b = readFileSync(f), body = Buffer.from("tEXtLikeness\0check-godot G14 shot of the model; never a reference", "latin1");
+  const crc = (buf) => { let c = ~0; for (const x of buf) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; };
+  const len = Buffer.alloc(4); len.writeUInt32BE(body.length - 4); const sum = Buffer.alloc(4); sum.writeUInt32BE(crc(body));
+  writeFileSync(f, Buffer.concat([b.subarray(0, 33), len, body, sum, b.subarray(33)])); };
+writeFileSync(join(base, "floor.tscn"), FLOOR); writeFileSync(join(base, "design.json"), JSON.stringify(good)); writeFileSync(join(base, "project.godot"), readFileSync(join(base, "project.godot"), "utf8").replace('"REPLACE"', '"Fixture"')); refsFromGame(base); placeFromGame(base, null, join(base, "refs", "place.png"));
 
 const swap = (dir, file, a, b) => { const p = join(dir, file); const s = readFileSync(p, "utf8").replace(/\r\n/g, "\n"); if (!s.includes(a)) throw new Error(`fixture is out of date: ${file} no longer has ${a.slice(0, 60)}`); writeFileSync(p, s.split(a).join(b)); };
 const plan = (change) => (dir) => { const d = JSON.parse(readFileSync(join(dir, "design.json"), "utf8")); change(d); writeFileSync(join(dir, "design.json"), JSON.stringify(d)); };
@@ -54,7 +66,7 @@ const stage = (d) => { plan((x) => { x.cast.squire = { ...x.cast.knight, title: 
 const tool = (id) => spawnSync(process.execPath, [join(HERE, "game-tools.mjs"), "path", id], { encoding: "utf8" }).stdout.trim();
 const toWeb = (d) => { mkdirSync(join(d, "build", "web"), { recursive: true }); for (const a of [["--import"], ["--export-release", "Web", join(d, "build", "web", "index.html")]]) spawnSync(tool("godot"), ["--headless", "--path", d, ...a], { encoding: "utf8" }); };
 const sculpt = (d) => { plan((x) => { const k = x.cast.knight; k.sculpt = { from: k.model, keep: ["1H_Sword"], parts: [{ shape: "limb", chain: ["hips", "spine", "chest", "head"], thick: [0.12, 0.15, 0.13, 0.05], color: "#b06030" }, { shape: "limb", chain: ["upperarm_l", "lowerarm_l", "hand_l"], thick: [0.05, 0.05, 0.05], color: "#80c050", mirror: true }, { shape: "limb", chain: ["upperleg_l", "lowerleg_l", "foot_l"], thick: [0.06, 0.06, 0.06], color: "#80c050", mirror: true }, { shape: "egg", bone: "head", at: [0, 0.2, 0], size: [0.45, 0.42, 0.42], color: "#a0e070" }, { shape: "leaf", bone: "head", at: [0.02, 0.4, 0], size: [0.15, 0.28, 0.14], turn: [0, 0, -38], color: "#409030", attach: "Leaf", mirror: true }] }; k.model = "res://models/sprout.glb"; k.wear = ["1H_Sword", "Leaf_L", "Leaf_R"]; k.hang = []; })(d);
-  const r = spawnSync(tool("blender"), ["--background", "--factory-startup", "--python-exit-code", "1", "--python", join(HERE, "sculpt.py"), "--", d, "knight"], { encoding: "utf8" }); if (r.status) throw new Error(r.stdout + r.stderr); likeness(d, "knight", "models/sprout.glb"); };
+  const r = spawnSync(tool("blender"), ["--background", "--factory-startup", "--python-exit-code", "1", "--python", join(HERE, "sculpt.py"), "--", d, "knight"], { encoding: "utf8" }); if (r.status) throw new Error(r.stdout + r.stderr); refsFromGame(d, ["knight"]); };
 const CASES = [
   ["a good game", "", () => {}, ["shots"]],
   ["the template as it ships", "G01", (d) => copyFileSync(join(TEMPLATE, "design.json"), join(d, "design.json"))],
@@ -86,10 +98,14 @@ const CASES = [
   ["light that burns out in the browser", "G13", (d) => { stage(d); swap(d, "scripts/look.gd", "pow(r, g), 1.0 / g) * 0.8", "pow(r, g), 1.0 / g) * 6.0"); toWeb(d); }, ["shots", "--web", "build/web"]],
   ["an exported game that is not there", "G12", () => {}, ["--exe", join(work, "none.exe")]],
   ["a character without its reference", "G14", plan((d) => { delete d.cast.knight.reference; })],
-  ["a likeness render of another model", "G14", (d) => { const f = join(d, ".work", "likeness", "knight.json"); const j = JSON.parse(readFileSync(f, "utf8")); j.sha256 = "0".repeat(64); writeFileSync(f, JSON.stringify(j)); }],
+  ["a reference Blender rendered from the model", "G14", (d) => blenderShot(join(d, "models", "Knight.glb"), join(d, "refs", "knight.png"))],
   ["a character unlike its reference", "G14", (d) => copyFileSync(join(d, "refs", "barbarian.png"), join(d, "refs", "knight.png"))],
   ["a reference the owner never gave", "G14", plan((d) => { d.cast.knight.reference_given = ""; })],
-  ["a reference rendered from the model", "G14", (d) => copyFileSync(join(d, ".work", "likeness", "knight.png"), join(d, "refs", "knight.png"))],
+  ["the gate's own picture as a reference", "G14", (d) => markShot(join(d, "refs", "knight.png"))],
+  ["a place without its reference", "G15", plan((d) => { delete d.stage.reference; })],
+  ["a place the owner never gave", "G15", plan((d) => { d.stage.reference_given = ""; })],
+  ["the gate's own place shot as a reference", "G15", (d) => markShot(join(d, "refs", "place.png"))],
+  ["a place unlike its reference", "G15", (d) => placeFromGame(d, { from: [0, 30, 1], at: [0, 0, 0], fov: 42 }, join(d, "refs", "place.png"))],
 ];
 let bad = 0, ran = 0;
 for (const [name, want, breakIt, more = []] of CASES) {
@@ -97,7 +113,7 @@ for (const [name, want, breakIt, more = []] of CASES) {
   const dir = name === "a good game" ? base : join(work, `case-${ran}`);
   if (dir !== base) cpSync(base, dir, { recursive: true });
   mkdirSync(join(dir, ".work"), { recursive: true }); writeFileSync(join(dir, ".work", "lineup.png"), "fixture: the gate only asks that the picture was made after the models\n"); const soon = new Date(Date.now() + 30000); utimesSync(join(dir, ".work", "lineup.png"), soon, soon);
-  breakIt(dir); fillLikeness(dir); ran++;
+  breakIt(dir); ran++;
   const r = spawnSync(process.execPath, [join(HERE, "check-godot.mjs"), "--root", dir, ...(more.includes("shots") ? [] : ["--no-shots"]), ...more.filter((x) => x !== "shots").map((x) => (x === "build/web" ? join(dir, x) : x))], { encoding: "utf8" });
   const codes = [...new Set([...r.stdout.matchAll(/^FAIL (G\d\d)/gm)].map((m) => m[1]))]; const ok = want ? r.status === 1 && codes.includes(want) : r.status === 0;
   if (!ok) bad++;

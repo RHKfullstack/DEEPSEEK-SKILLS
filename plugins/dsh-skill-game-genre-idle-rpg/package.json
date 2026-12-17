@@ -1,6 +1,6 @@
 {
   "name": "dsh-skill-game-genre-idle-rpg",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "private": true,
   "description": "Use when building an idle, AFK or auto-battler RPG. Ships a tested deterministic core with quests and achievements, data-driven Phaser screens, a data template, and scripts/check-rpg.mjs, which simulates a player and refuses walls, bad pacing, weak bosses, currencies without a sink, broken saves and impossible or double-paying quests.",
   "type": "module",
@@ -20,7 +20,7 @@
   "dsh": {
     "id": "dsh-skill-game-genre-idle-rpg",
     "name": "dsh-skill-game-genre-idle-rpg",
-    "version": "1.3.0",
+    "version": "1.3.1",
     "permissions": "skill registration",
     "bundle": {
       "patch": "./cordis.patch.yml"

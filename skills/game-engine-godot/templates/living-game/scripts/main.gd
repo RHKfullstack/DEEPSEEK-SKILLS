@@ -1,6 +1,7 @@
 extends Show
 ## A duel that reads everything the owner decides from design.json: the cast, the look, the place, the words.
 ##   godot --path . -- --lineup <file.png>   one picture of the whole cast, for the owner's yes before the game is built
+##   godot --path . -- --likeness <dir>      each character alone as the game draws it, for check-likeness.mjs
 ##   godot --path . -- --demo                the computer plays both sides and the game ends by itself
 
 var hero: Fighter

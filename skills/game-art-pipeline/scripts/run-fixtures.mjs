@@ -11,6 +11,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { CASES, buildCase } from "./fixtures/build.mjs";
 import { LIKENESS_CASES, buildLikenessCase } from "./fixtures/likeness.mjs";
+import { PLACE_CASES, buildPlaceCase } from "./fixtures/place.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const gate = join(here, "check-art.mjs");
@@ -57,6 +58,20 @@ for (const kase of LIKENESS_CASES) {
   console.log(`${ok ? "MATCH   " : "MISMATCH"} likeness ${kase.name.padEnd(24)} exit=${run.status} codes=${codes.join(",") || "-"} expected exit=${kase.exit} codes=${(kase.codes ?? kase.include).join(",") || "-"}`);
 }
 
+// The place gate: a painted village against itself, and one change per refusal class.
+const placeGate = join(here, "check-place.mjs");
+for (const kase of PLACE_CASES) {
+  const dir = buildPlaceCase(join(root, "place"), kase);
+  const run = spawnSync(process.execPath, [placeGate, "--reference", join(dir, "reference.png"), "--render", join(dir, "render.png"), "--json"], { encoding: "utf8" });
+  let codes = [];
+  try { codes = [...new Set(JSON.parse(run.stdout).problems.map((p) => p.code))].sort(); } catch { codes = run.status === 2 ? [] : ["<unparsable output>"]; }
+  let ok = run.status === kase.exit;
+  if (kase.codes) ok = ok && JSON.stringify(codes) === JSON.stringify([...kase.codes].sort());
+  if (kase.include) ok = ok && kase.include.every((c) => codes.includes(c));
+  if (!ok) mismatches++;
+  console.log(`${ok ? "MATCH   " : "MISMATCH"} place ${kase.name.padEnd(27)} exit=${run.status} codes=${codes.join(",") || "-"} expected exit=${kase.exit} codes=${(kase.codes ?? kase.include).join(",") || "-"}`);
+}
+
 if (keepIdx < 0) rmSync(root, { recursive: true, force: true });
-console.log(`CASES ${CASES.length + 1 + LIKENESS_CASES.length} | MISMATCH ${mismatches}`);
+console.log(`CASES ${CASES.length + 1 + LIKENESS_CASES.length + PLACE_CASES.length} | MISMATCH ${mismatches}`);
 process.exit(mismatches ? 1 : 0);

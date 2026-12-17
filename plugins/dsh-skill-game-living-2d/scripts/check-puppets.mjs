@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 // Owns the proof that living 2D bodies really live: plays every clip of every body without a browser and measures it.
-// How a body looks is not judged here; that is for the owner, on the motion board.
+// A body Blender filmed (`sprites`) is also held against the owner's picture (check-sheet.mjs). Whether a walk is
+// funny is not judged here; that is for the owner, on the motion board.
 //
-// Usage: node check-puppets.mjs --root <project> [--content content/game-content.json] [--motion content/motion.json] [--json]
+// Usage: node check-puppets.mjs --root <project> [--content content/game-content.json] [--motion content/motion.json]
+//          [--blender PATH] [--likeness-gate PATH] [--json]
 // Exit codes: 0 pass, 1 findings, 2 usage
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Puppet, CLIP_NAMES } from "../templates/puppet.mjs";
+import { checkSheet } from "./check-sheet.mjs";
 
 const STEP = 1 / 60;
 const FIGHTERS = new Set(["character", "enemy", "boss"]);
@@ -96,20 +99,21 @@ function main() {
   }
   const findings = [];
   const doc = JSON.parse(readFileSync(join(root, arg("content", "content/game-content.json")), "utf8"));
-  const bodies = doc.assets.filter((a) => a.puppet);
+  const bodies = doc.assets.filter((a) => a.sprites || a.puppet);
   const add = (code, where, msg) => findings.push({ code, where, msg });
-  if (!bodies.length) add("P01", "assets", "no asset has `puppet` - nothing lives yet");
+  if (!bodies.length) add("P01", "assets", "no asset has `sprites` or `puppet` - nothing lives yet");
   const board = join(root, ".work", "motion-board.json");
   const heard = existsSync(board) ? JSON.parse(readFileSync(board, "utf8")) : null;
   for (const a of bodies) {
-    const file = resolve(root, a.puppet);
+    const file = resolve(root, a.sprites ?? a.puppet);
     const sheet = file.replace(/json$/, "png");
+    if (!LIVING.has(a.kind)) add("P01", a.id, `is a ${a.kind}; only characters, enemies, bosses and npcs get a body`);
+    if (a.sprites) checkSheet(root, a, a.kind, (code, msg) => add(code, a.id, msg), { blender: arg("blender"), likenessGate: arg("likeness-gate") });
     if (!existsSync(file) || !existsSync(sheet)) {
-      add("P01", a.id, `${a.puppet} or its .png is not there - run rig2d.py`);
+      if (!a.sprites) add("P01", a.id, `${a.puppet} or its .png is not there - run rig2d.py`);
       continue;
     }
-    if (!LIVING.has(a.kind)) add("P01", a.id, `is a ${a.kind}; only characters, enemies, bosses and npcs get a body`);
-    checkBody(JSON.parse(readFileSync(file, "utf8")), a.kind, (code, msg) => add(code, a.id, msg));
+    if (!a.sprites) checkBody(JSON.parse(readFileSync(file, "utf8")), a.kind, (code, msg) => add(code, a.id, msg));
     const code = createHash("sha256").update(readFileSync(file)).update(readFileSync(sheet)).digest("hex").slice(0, 12);
     if (heard && heard[a.id] !== code) add("P07", a.id, "changed after the owner saw it, or never on the page: make the motion board again and ask");
   }

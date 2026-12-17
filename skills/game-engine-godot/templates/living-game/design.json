@@ -19,7 +19,12 @@
     "key_energy": 1.0, "key_angle": [-48, 145], "ambient_energy": 0.35, "exposure": 1.25,
     "saturation": 1.1, "contrast": 1.05, "glow": 0.5, "fog_density": 0.02, "grain": 0.6
   },
-  "stage": { "model": "REPLACE: res://models/<place>.glb", "ring": 8.0 },
+  "stage": {
+    "model": "REPLACE: res://models/<place>.glb", "ring": 8.0,
+    "reference": "REPLACE: res://refs/<place>.png, the owner's picture of the place",
+    "reference_given": "REPLACE: the owner's words when they gave or approved that picture",
+    "view": { "from": [0, 6, 14], "at": [0, 1, 0], "fov": 42 }
+  },
   "music": "REPLACE: res://audio/<track>.ogg",
   "words": { "win": "REPLACE", "win_sub": "REPLACE", "lose": "REPLACE", "lose_sub": "REPLACE", "enter": "REPLACE: Challenger %d of %d" },
   "controls": {
@@ -34,6 +39,7 @@
       "model": "REPLACE: res://models/<character>.glb",
       "reference": "REPLACE: res://refs/<character>.png, the picture the owner approved, cut out with key_sprite.py",
       "reference_given": "REPLACE: the owner's words when they gave or approved that picture, quoted",
+      "view": { "yaw": 0, "pitch": 0 },
       "height": 1.8,
       "hp": 100, "speed": 4.0, "wit": 0.4,
       "wear": ["REPLACE: the attached meshes this character shows"],

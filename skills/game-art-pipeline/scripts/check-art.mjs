@@ -6,13 +6,15 @@
 //   node check-art.mjs --root <project> --prompt <assetId>     print the canonical prompt for one asset
 // Exit: 0 pass, 1 findings, 2 usage error or unreadable root.
 
-import { readFileSync, existsSync, statSync, readdirSync } from "node:fs";
+import { readFileSync, existsSync, statSync, readdirSync, mkdirSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { resolve, relative, join, extname, isAbsolute } from "node:path";
+import { resolve, relative, join, extname, isAbsolute, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { decodePng, isPng, imageStats, middleSpread } from "./lib/png.mjs";
+import { decodePng, encodePng, isPng, imageStats, middleSpread } from "./lib/png.mjs";
 import { codeOf } from "./sound/make.mjs";
+
+const SCRIPTS = dirname(fileURLToPath(import.meta.url));
 
 const SCHEMA_MAJOR = "1.";
 const ID_RE = /^[a-z][a-z0-9_]{1,47}$/;
@@ -448,6 +450,8 @@ export function checkArt(root, contentRel) {
       }
     }
     if (layers.length && backgrounds === 0) fail("A10", `${where}.layers`, "no background asset - the back of the scene is missing");
+    // A20: where the game is played is a place built in Blender after the owner's picture, never a picture pasted in.
+    if (!isMenu && !living) for (const id of layers) if (WORLD_KINDS.has(byId.get(id)?.kind)) checkPlaceLayer(root, byId.get(id), fail, placesSeen);
     const actorKinds = [];
     for (const id of actors) {
       const a = byId.get(id);
@@ -526,11 +530,12 @@ export function checkArt(root, contentRel) {
       fail("A10", `${where}.minAnimated`, `an integer >= ${minAnimated}: how many objects the runtime gate must see moving`);
     }
   });
-  const stiff = new Set(scenes.filter((s) => s && s.kind !== "menu" && s.living === undefined).flatMap((s) => [...(Array.isArray(s.actors) ? s.actors : []), ...(Array.isArray(s.spawns) ? s.spawns : [])]).filter((id) => LIVING_KINDS.has(byId.get(id)?.kind) && byId.get(id).puppet === undefined));
+  const stiff = new Set(scenes.filter((s) => s && s.kind !== "menu" && s.living === undefined).flatMap((s) => [...(Array.isArray(s.actors) ? s.actors : []), ...(Array.isArray(s.spawns) ? s.spawns : [])]).filter((id) => LIVING_KINDS.has(byId.get(id)?.kind) && byId.get(id).puppet === undefined && byId.get(id).sprites === undefined));
   if (stiff.size && !(typeof bible.stillCharacters === "string" && bible.stillCharacters.trim().length >= STILL_WORDS_MIN)) {
-    fail("A15", [...stiff].slice(0, 12).join(", "), "flat pictures that slide about. A picture is the concept; the character in the game lives. The owner chooses how: a 2D cartoon gets bones inside its picture (skill game-living-2d, then `puppet` in the asset), a 3D game gets a body (skill game-engine-godot, then `living` in the scene). 2D does not mean still. Only if the owner asked for characters that do not move, quote their words in artBible.stillCharacters");
+    fail("A15", [...stiff].slice(0, 12).join(", "), "flat pictures that slide about. A picture is the concept; the character in the game lives. A 2D game gets a Blender model of the owner's picture filmed into a sprite sheet (skill game-living-2d, then `sprites` in the asset), a 3D game gets a body (skill game-engine-godot, then `living` in the scene). 2D does not mean still. Only if the owner asked for characters that do not move, quote their words in artBible.stillCharacters");
   }
   for (const a of assets) if (a && a.puppet !== undefined) checkPuppet(root, a, fail);
+  for (const a of assets) if (a && a.sprites !== undefined) checkSprites(root, a, fail);
   checkSounds(root, scenes, byId, used, fail);
   for (const a of assets) {
     if (a && MUST_APPEAR_IN_SCENE.has(a.kind) && byId.get(a.id) === a && !used.has(a.id)) {
@@ -594,6 +599,105 @@ function checkPuppet(root, a, fail) {
   if (body.id !== a.id) return fail("A18", where, `is the body of "${body.id}"`);
   const file = typeof a.file === "string" ? resolve(root, a.file) : "";
   if (existsSync(file) && body.sha !== sha256(readFileSync(file)).slice(0, 16)) fail("A18", where, "was made from another picture - run rig2d.py again and look at its check picture");
+}
+
+const MADE_KEYS = ["Camera", "RenderTime", "Render Time", "Scene", "Likeness", "Sprites"]; // text programs write into the pictures they make
+const placesSeen = new Set();
+
+/** The keys of a PNG's text chunks. Blender writes Camera, Scene and RenderTime into every picture it renders. */
+function pngTextKeys(buf) {
+  const keys = [];
+  for (let at = 8; at + 8 <= buf.length; ) {
+    const len = buf.readUInt32BE(at);
+    const kind = buf.toString("latin1", at + 4, at + 8);
+    if (kind === "tEXt" || kind === "iTXt" || kind === "zTXt") {
+      const body = buf.subarray(at + 8, at + 8 + len);
+      keys.push(body.toString("latin1", 0, Math.max(0, body.indexOf(0))));
+    }
+    if (kind === "IEND") break;
+    at += 12 + len;
+  }
+  return keys;
+}
+
+/** Runs check-place.mjs and returns its report, or null with the reason. */
+function placeReport(reference, render, out, name) {
+  const run = spawnSync(process.execPath, [join(SCRIPTS, "check-place.mjs"), "--reference", reference, "--render", render, "--out", out, "--name", name, "--json"], { encoding: "utf8" });
+  try {
+    return { report: JSON.parse(run.stdout) };
+  } catch {
+    return { why: `${run.stderr}${run.stdout}`.trim().split(/\r?\n/).pop() };
+  }
+}
+const tally = (problems) => { const c = {}; for (const p of problems) c[p.code] = (c[p.code] ?? 0) + 1; return Object.entries(c).map(([k, v]) => `${k} x${v}`).join(", "); };
+
+/** A20: a world layer is a layer Blender rendered of a place, and that place is the place in the owner's picture. */
+function checkPlaceLayer(root, a, fail, seen) {
+  const at = `assets[${a.id}].place`;
+  if (typeof a.place !== "string") return fail("A20", at, `"${a.id}" is a picture pasted in as the world. Build the place in Blender after the owner's picture of it, render its layers with render_place.py, and set place on this asset`);
+  const path = resolve(root, a.place);
+  if (!path.endsWith(".json") || !existsSync(path)) return fail("A20", at, "must be the .json that render_place.py wrote");
+  let place;
+  try {
+    place = JSON.parse(readFileSync(path, "utf8"));
+  } catch (e) {
+    return fail("A20", at, `not valid JSON: ${e.message}`);
+  }
+  if (place.tool !== "render_place.py") return fail("A20", at, "was not written by render_place.py");
+  const entry = (place.layers ?? []).find((l) => l.id === a.id);
+  if (!entry) return fail("A20", at, `the place "${place.id}" has no layer called ${a.id}`);
+  const file = typeof a.file === "string" ? resolve(root, a.file) : "";
+  if (!existsSync(file) || sha256(readFileSync(file)) !== entry.sha256) fail("A20", `assets[${a.id}].file`, "is not the layer Blender rendered: it changed after render_place.py, or it is another picture");
+  if (seen.has(path)) return;
+  seen.add(path);
+  const pw = `place ${place.id}`;
+  const model = place.model ? resolve(root, place.model) : "";
+  if (!model || !existsSync(model)) fail("A20", pw, `the Blender place ${place.model} is not on disk`);
+  else if (sha256(readFileSync(model)) !== place.sha256) fail("A20", pw, `${place.model} changed after it was rendered - run render_place.py again`);
+  const ref = place.reference ? resolve(root, place.reference) : "";
+  if (!ref || !existsSync(ref)) return fail("A20", pw, "names no reference on disk: the owner's picture of this place is what it is held against");
+  const given = typeof place.reference_given === "string" ? place.reference_given.trim() : "";
+  if (given.length < 8 || /^REPLACE/i.test(given)) return fail("A20", pw, "reference_given is empty: write what the owner said when they gave this picture. A picture they never gave is no reference");
+  const made = pngTextKeys(readFileSync(ref)).filter((k) => MADE_KEYS.includes(k));
+  if (made.length) return fail("A20", pw, `${place.reference} is a picture a program made (${made.join(", ")}): only the owner's picture is the reference`);
+  const view = place.view?.file ? resolve(root, place.view.file) : "";
+  if (!view || !existsSync(view) || sha256(readFileSync(view)) !== place.view.sha256) return fail("A20", pw, "its whole view is missing or changed after render_place.py");
+  if (!pngTextKeys(readFileSync(view)).some((k) => k === "RenderTime" || k === "Camera")) return fail("A20", pw, "its view was not rendered by Blender");
+  const out = join(root, ".work", "place-check", String(place.id));
+  const held = placeReport(ref, view, out, String(place.id));
+  if (!held.report) return fail("A20", pw, `check-place could not judge: ${held.why}`);
+  if (!held.report.pass) fail("A20", pw, `not the place in the owner's picture: ${held.report.problems.length} problems (${tally(held.report.problems)}) - look at ${held.report.picture} and ${held.report.details?.picture ?? "details.png"}, fix the place in Blender and render it again`);
+  // The layers stack back into the view, so the game shows the place that was held against the picture.
+  const pictures = (place.layers ?? []).map((l) => resolve(root, l.file)).filter((f) => existsSync(f)).map((f) => decodePng(readFileSync(f)));
+  const v = decodePng(readFileSync(view));
+  if (pictures.length !== (place.layers ?? []).length || pictures.some((p) => p.width !== v.width || p.height !== v.height)) return fail("A20", pw, "a layer is missing or not the size of the view");
+  const stack = Buffer.alloc(v.width * v.height * 4);
+  for (const p of pictures) for (let i = 0; i < stack.length; i += 4) {
+    const k = p.data[i + 3] / 255;
+    for (let c = 0; c < 3; c++) stack[i + c] = Math.round(p.data[i + c] * k + stack[i + c] * (1 - k));
+    stack[i + 3] = Math.max(stack[i + 3], p.data[i + 3]);
+  }
+  mkdirSync(out, { recursive: true });
+  const stacked = join(out, "stacked.png");
+  writeFileSync(stacked, encodePng(v.width, v.height, stack));
+  const same = placeReport(view, stacked, join(out, "stacked"), `${place.id} layers`);
+  const apart = same.report ? same.report.problems.filter((p) => p.code === "W1" || p.code === "W3" || p.code === "W5") : [];
+  if (!same.report || apart.length) fail("A20", pw, `its layers do not stack into its view (${same.report ? tally(apart) : same.why}): render them again with render_place.py`);
+}
+
+/** A18: the sprite sheet of a character is there, is this one's, and was filmed by render_sprites.py. */
+function checkSprites(root, a, fail) {
+  const where = `assets[${a.id}].sprites`;
+  const path = typeof a.sprites === "string" ? resolve(root, a.sprites) : "";
+  if (!path.endsWith(".json") || !existsSync(path) || !existsSync(path.replace(/json$/, "png"))) return fail("A18", where, "must be the .json that render_sprites.py wrote, with its .png beside it (skill game-living-2d)");
+  let sheet;
+  try {
+    sheet = JSON.parse(readFileSync(path, "utf8"));
+  } catch (e) {
+    return fail("A18", where, `not valid JSON: ${e.message}`);
+  }
+  if (sheet.tool !== "render_sprites.py") return fail("A18", where, "was not filmed by render_sprites.py: a sheet comes from the Blender model, never from a paint program or the image model");
+  if (sheet.id !== a.id) fail("A18", where, `is the sheet of "${sheet.id}"`);
 }
 
 /** The design sheet of the 3D stage a scene is played on, checked against the scene; {} when it cannot be read. */

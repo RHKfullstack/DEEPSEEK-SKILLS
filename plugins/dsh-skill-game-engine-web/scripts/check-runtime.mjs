@@ -419,9 +419,9 @@ function saveCrops(out, id, i, v) {
   writeFileSync(join(out, `${name}-hover.png`), encodePng(v.after.width, v.after.height, v.after.data));
 }
 
-/** R17: a character with bones in its picture must bend on screen; a picture that only slides or grows is refused. */
+/** R17: a character with a living body (a sheet Blender filmed, or bones in its picture) must move on screen; a picture that only slides or grows is refused. */
 function checkPuppets(sc, doc, before, now, fail) {
-  const boned = new Set((doc.assets || []).filter((a) => a.puppet).map((a) => a.id));
+  const boned = new Set((doc.assets || []).filter((a) => a.sprites || a.puppet).map((a) => a.id));
   const wanted = sc.living ? [] : (sc.actors || []).filter((id) => boned.has(id));
   if (!wanted.length) return;
   if (!now.puppets) return fail("R17", `scenes[${sc.id}]`, "probe() reports no living 2D bodies - copy templates/probe.js from game-engine-web again");
@@ -432,8 +432,8 @@ function checkPuppets(sc, doc, before, now, fail) {
     const old = was.get(id);
     return p && old && !p.turns.some((t, i) => Math.abs(t - old[i]) >= MIN_BEND);
   });
-  if (flat.length) fail("R17", `scenes[${sc.id}]`, `${flat.join(", ")} ${flat.length > 1 ? "have" : "has"} a body with bones in the inventory, but the scene shows the flat picture - use PuppetBody from game-living-2d`);
-  if (stiff.length) fail("R17", `scenes[${sc.id}]`, `${stiff.join(", ")} did not bend a single bone - call the body's update every frame`);
+  if (flat.length) fail("R17", `scenes[${sc.id}]`, `${flat.join(", ")} ${flat.length > 1 ? "have" : "has"} a living body in the inventory, but the scene shows the flat picture - use PuppetBody from game-living-2d`);
+  if (stiff.length) fail("R17", `scenes[${sc.id}]`, `${stiff.join(", ")} did not move: no bone bent and no frame changed - call the body's update every frame`);
 }
 
 /** R18: a character stands on something. Feet in the sky mean the layers are not laid out under the ground line. */

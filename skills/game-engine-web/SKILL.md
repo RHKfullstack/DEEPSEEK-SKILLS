@@ -15,7 +15,7 @@ character; only an owner who asked for still pictures gets them.
 
 In a **2D** game load `game-living-2d`: each picture gets bones and bends as a mesh in the Phaser scene.
 
-- `src/puppet.mjs` and `src/puppet-body.js` come from that skill, `Preload` calls `loadPuppet` for each asset
+- `src/puppet.mjs`, `src/sprites.mjs` and `src/puppet-body.js` come from that skill, `Preload` calls `loadPuppet` for each asset
 - the number, the bar and the sound come in `onHit`, at the moment the weapon touches
 - the ground layer lies under the feet; layers stacked on the bottom edge leave everybody in the sky (`R18`)
 
@@ -284,7 +284,7 @@ each inventory scene with `__game.goto`, probes twice 700 ms apart, and writes
 | R13 | a control whose rendered `w` or `h` is under 44 CSS px |
 | R14 | a control whose `states` omits default, hover, pressed or focus, or whose hover frame is identical to its default frame |
 | R16 | a `living` scene without a stage, without one of its actors on it, or with an actor that stands like a statue |
-| R17 | an actor with a `puppet` in the inventory is on screen as a flat picture, or its body does not bend |
+| R17 | an actor with `sprites` or a `puppet` in the inventory is on screen as a flat picture, or its body does not move |
 | R18 | the feet of a living 2D actor are over no scenery layer: it stands in the sky |
 | R15 | a colour literal (`#rrggbb`, `0xrrggbb`, `rgb()`) or a `font-family` in the game's `src/**` outside `src/ui.js`; an eight-digit `0x` constant counts only on a line that passes it to a colour call, so hash and RNG seeds are not colours |
 

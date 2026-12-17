@@ -1,16 +1,17 @@
 ---
 name: game-art-pipeline
-description: "Use when a game needs characters, enemies, bosses, townspeople, props, effects or world scenes such as an arena, battle, city or map, or when a build shows shapes or one flat background where art should be. Generates every asset with generate_image from one art bible or cuts out the owner's own picture, keys it to a transparent PNG, holds a built character against the owner's reference picture, makes custom music and a sound of its own for every fighter, and gates the inventory."
+description: "Use when a game needs characters, enemies, bosses, townspeople, props, effects or world scenes such as an arena, battle, city or map, or when a build shows shapes or one flat background where art should be. Generates concept art with generate_image from one art bible or cuts out the owner's own picture, holds every Blender-built character and place against the owner's reference picture, makes custom music and a sound of its own for every fighter, and gates the inventory."
 ---
 
 # Game Art Pipeline
 
 A game the player can see is made of art. A coloured circle with a health bar is not a character, and
-one painted picture behind the fighters is not a world. This skill makes every character, enemy,
-boss, townsperson, prop, effect, world layer and background with the `generate_image` tool from **one
-art bible**, cuts each one out to a transparent PNG, records it in `content/game-content.json`, and
-refuses the pack while any of it is still a placeholder. It also makes the music and sound effects
-(Step 4b).
+one painted picture behind the fighters is not a world. This skill makes the concept pictures of every
+character, enemy, boss, townsperson, prop, effect and place with the `generate_image` tool from **one art
+bible** (or takes the owner's own pictures), cuts them out, records them in `content/game-content.json`,
+and refuses the pack while any of it is still a placeholder. Characters and places the game is played in
+are then built in Blender after those pictures and held against them (Steps 4c and 4d). It also makes
+the music and sound effects (Step 4b).
 
 **The owner has the idea; this skill does the work.** Ask what a character should look like and what
 the game should sound like before making either. Use their words. Then show the result and wait for
@@ -18,11 +19,12 @@ their yes:
 
 | What | First | Then | After the owner's yes |
 |---|---|---|---|
-| a character | the owner gives its picture, or `generate_image` makes one from their words | show the pictures | it gets a living body that matches the picture: `game-living-2d` in a 2D game, built in Blender with `game-engine-godot` in a 3D one |
+| a character | the owner gives its picture, or `generate_image` makes one from their words | show the pictures | it is built in Blender until it matches the picture: filmed into a sprite sheet by `game-living-2d` in a 2D game, played by `game-engine-godot` in a 3D one |
+| a place the game is played in | the owner gives its picture, or `generate_image` makes one from their words | show the pictures | it is built in Blender until it matches the picture (Step 4d), then rendered into layers (2D) or played as the stage (3D) |
 | music and sounds | `tools/sound/make.mjs` makes them | show the sound board, a page they listen to | the game plays them |
 
 **2D or 3D is the owner's choice.** Read it from their words, and ask when they do not say. Either way the
-character in the scene is a living body with bones, never a picture that slides about: "2D" and "cartoon"
+character in the scene is a living body, never a picture that slides about: "2D" and "cartoon"
 are a style, not a wish for still pictures. Only an owner who wants pictures that do not move gets them:
 quote their words in `artBible.stillCharacters` (`A15`).
 
@@ -118,10 +120,12 @@ ornament is in the corners and small, at most an eighth of the height, or it is 
 from the front, wide for a button (three times as wide as high). A picture with a busy middle is refused
 (`A19`).
 
-In a 2D game each character, enemy, boss and pet has `"puppet": "public/puppets/<id>.json"`, the body that
-`game-living-2d` cuts from its picture (`A15`, `A18`). Its scenes are ordinary ones, with layers. The layer
-that is the ground may say where feet go: `"stand": 0.4` is 40% down its picture. Draw that layer with
-grass, path or floor across its whole width, because the fighters stand on it (`R18`).
+In a 2D game each character, enemy, boss and pet has `"sprites": "public/sprites/<id>.json"`, the sheet
+`game-living-2d` films from its Blender model (`A15`, `A18`). Its scenes are ordinary ones, with layers,
+and the layers of every scene the game is played in are rendered by Blender from a place built after the
+owner's picture (Step 4d, `A20`). The layer that is the ground may say where feet go: `"stand": 0.4` is 40%
+down its picture. Build that layer with grass, path or floor across its whole width, because the fighters
+stand on it (`R18`).
 
 A scene played by living 3D characters names the design of its stage: `"living": "stage3d/design.json"`.
 The `cast` names in that file are the asset ids of the pictures (`A14`). Such a scene needs no `layers`
@@ -279,8 +283,9 @@ which must be on PATH (`winget install Gyan.FFmpeg`).
 
 ## Step 4c — is the built character the one in the picture?
 
-A 3D character is rendered the way its reference shows it (`render_likeness.py` in `game-engine-godot`)
-and held against the cut-out reference:
+A 3D character is drawn by the game alone, with the game's own shading, outline and light, from the side
+and in the pose its reference shows (`-- --likeness` in `game-engine-godot`), and held against the cut-out
+reference:
 
 ```powershell
 node <base>/scripts/check-likeness.mjs --reference refs/<id>.png --render .work/likeness/<id>.png --out .work/likeness/<id>.likeness --name <id>
@@ -303,7 +308,48 @@ Exit `0` `LIKENESS PASS`, `1` `LIKENESS FAIL`, `2` usage error. It writes `repor
 (reference, render, heat map with a box on every problem) and `details.png` (each problem box of the
 reference beside the same box of the render, enlarged), and adds a line to `rounds.jsonl` on each run.
 Open both pictures every round and look at every pair. The limits have no option to change them, and
-nothing is shown to the owner before `LIKENESS PASS`.
+nothing is shown to the owner before `LIKENESS PASS`. A 2D character is filmed the same way by
+`render_sprites.py --likeness` of `game-living-2d`.
+
+## Step 4d — is the built place the one in the picture?
+
+The place the game is played in is built in Blender after the owner's picture of it, never pasted in as a
+picture. Seen from the camera the picture was seen from, it is held against that picture as a whole:
+
+```powershell
+node <base>/scripts/check-place.mjs --reference refs/<place>.png --render <the place drawn> --out .work/place/<place> --name <place>
+```
+
+Both pictures fill their frame. It takes out a small camera difference first, then refuses:
+
+| Code | Refused when |
+|---|---|
+| W1 | the big shapes and lines of the place match less than 70% |
+| W2 | colours are off: median distance above 8 or the worst tenth above 16, or one area has the wrong colour |
+| W3 | something is there in one picture and not in the other: a house, a tree, a rock, a path |
+| W4 | dirt: noise, scratches or specks where the reference is clean |
+| W5 | another shape of picture, or a camera moved, turned or zoomed more than 2% |
+| W6 | detail lost: windows, planks or leaves the render left blank |
+
+It writes `compare.png`, `details.png`, `report.json` and a line in `rounds.jsonl`, like Step 4c. Look at
+both every round, fix the place in Blender, and show nothing before `PLACE PASS`. After 12 failed rounds,
+stop and show the owner the pictures and the problems.
+
+**In a 2D game** the place is rendered into its layers with Blender, all from the same camera:
+
+```powershell
+& $blender --background --factory-startup --python-exit-code 1 --python <base>/scripts/render_place.py -- content/places/<place>.json --out public/places
+node <base>/scripts/check-place.mjs --reference refs/<place>.png --render public/places/<place>.view.png
+```
+
+`content/places/<place>.json` names `model` (the `.blend`), `camera`, `reference`, `reference_given` (the
+owner's words when they gave it), `size` (the reference's proportions) and `layers` back to front, each
+with an `id` and the `collections` of the `.blend` in it; every object of the place is in one layer.
+Each layer becomes an asset of kind `background` (the first) or `layer`, with `"source": "in-house"`,
+`"author": "Blender, render_place.py"`, `"sourcePath": "<the .blend>"`, `"file": "public/places/<layer id>.png"`
+and `"place": "public/places/<place>.json"`. `check-art` holds the view against the reference again and
+checks that the layers stack back into it (`A20`). **In a 3D game** `game-engine-godot` draws its stage
+from `stage.view` and holds it against `stage.reference` (`G15`).
 
 ## Step 5 — the gate
 
@@ -329,14 +375,15 @@ Exit `0` pass, `1` refused, `2` usage error. `--json` returns the findings.
 | A12 | source code draws a primitive shape or carries placeholder wording; a waiver with no hit |
 | A13 | a sound that is not .ogg/.mp3/.wav/.m4a, does not decode, is the wrong length for its kind, or is silent |
 | A14 | a `living` scene whose design file, cast member, 3D model or place is missing |
-| A15 | a character, enemy or boss without a body (`puppet`, or a `living` scene) and without the owner's words in `artBible.stillCharacters` |
+| A15 | a character, enemy or boss without a body (`sprites`, `puppet`, or a `living` scene) and without the owner's words in `artBible.stillCharacters` |
 | A16 | a made sound that `content/sound.json` does not design; no owner's words or no yes; a sound changed after the owner heard it; music without a tune, with one section, or with fewer than four parts |
 | A17 | a fighter without its own `sounds.attack` and `sounds.voice`, or two fighters that share a sound |
-| A18 | a `puppet` whose file is missing, names another character, or was cut from another picture than the one on disk |
+| A18 | a `sprites` sheet that is missing, names another character, or was not filmed by `render_sprites.py`; a `puppet` cut from another picture than the one on disk |
 | A19 | a button or a panel with a restless middle: words on it cannot be read |
+| A20 | a layer of a place the game is played in that is a picture pasted in, not a layer `render_place.py` rendered; a place unlike the owner's picture of it, whose reference is missing, never given or made by a program, whose `.blend` changed, or whose layers do not stack into its view |
 
-Proof the gates still refuse: `node <base>/scripts/run-fixtures.mjs` → `CASES 37 | MISMATCH 0`. The
-fixtures paint test figures in a temporary folder to prove the gates. They are not references and never
+Proof the gates still refuse: `node <base>/scripts/run-fixtures.mjs` → `CASES 54 | MISMATCH 0`. The
+fixtures paint test figures and places in a temporary folder to prove the gates. They are not references and never
 go into a game.
 
 ## Stop conditions
@@ -349,7 +396,8 @@ go into a game.
    tolerance past 110.
 5. **The gate refuses.** Fix the art or the inventory. Never edit a threshold or delete a scene to
    pass.
-6. **No picture from the owner for a character.** Ask for it. Never make one up to start with.
+6. **No picture from the owner for a character or a place.** Ask for it, or make one from their words and
+   wait for their yes. Never make one up to start with, and never put a generated picture in as the place.
 
 ## Definition of done
 

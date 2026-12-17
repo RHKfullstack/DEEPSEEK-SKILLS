@@ -18,7 +18,7 @@ export class Preload extends Phaser.Scene {
     for (const a of content.assets) {
       if (SOUND.has(a.kind)) this.load.audio(a.id, [a.file, a.alt].filter(Boolean).map(url));
       else this.load.image(a.id, url(a.file));
-      if (a.puppet) loadPuppet(this, a);
+      if (a.sprites || a.puppet) loadPuppet(this, a);
     }
   }
 

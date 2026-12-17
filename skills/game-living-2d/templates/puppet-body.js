@@ -1,13 +1,16 @@
-// Owns a living 2D character in a Phaser 4.2+ scene: the bending mesh, its shadow, and what a fight asks of it.
-// How it moves is in puppet.mjs; this file only says when and where.
+// Owns a living 2D character in a Phaser 4.2+ scene: its body, its shadow, and what a fight asks of it.
+// The body is the sprite sheet Blender filmed (sprites.mjs), or a picture cut into a bending mesh (puppet.mjs).
+// This file only says when and where.
 //
-//   preload:  loadPuppet(this, asset)                       asset.puppet = "public/puppets/<id>.json"
+//   preload:  loadPuppet(this, asset)                       asset.sprites = "public/sprites/<id>.json" (or asset.puppet)
 //   create:   const hero = new PuppetBody(this, x, groundY, "char_x", { height: 190, faces: "right" })
-//   play:     hero.walkTo(400)   hero.strike(foe, () => showDamage())   foe.hurt()   foe.fall()   hero.cheer()
+//   play:     hero.walkTo(400)   hero.strike(foe, () => showDamage(), { skill: "whirl" })   foe.hurt()   foe.fall()
+//             hero.cheer()   hero.act("pose:kneel")   for the story: any clip or pose the sheet has
 //
 // It is a Container whose origin is between the feet. setScale, setDepth, setAlpha and tweens work on it.
 import Phaser from "phaser";
 import { Puppet } from "./puppet.mjs";
+import { Sprites, isSheet } from "./sprites.mjs";
 
 const RUN_SPEED = 1700; // how fast a fighter dashes to its target, in game pixels a second at height 200
 const HOLD = 0.1; // seconds the blow stays on its target before the fighter goes back
@@ -18,10 +21,11 @@ const FLASH_MS = 80;
 const keyOf = (id) => `puppet:${id}`;
 const web = (path) => path.replace(/^public\//, "");
 
-/** Queues the body file and its texture. Call it for every asset of the inventory that has `puppet`. */
+/** Queues the body file and its texture. Call it for every asset of the inventory that has `sprites` or `puppet`. */
 export function loadPuppet(scene, asset) {
-  scene.load.json(keyOf(asset.id), web(asset.puppet));
-  scene.load.image(keyOf(asset.id), web(asset.puppet).replace(/\.json$/, ".png"));
+  const body = asset.sprites ?? asset.puppet;
+  scene.load.json(keyOf(asset.id), web(body));
+  scene.load.image(keyOf(asset.id), web(body).replace(/\.json$/, ".png"));
 }
 
 export const hasPuppet = (scene, id) => scene.cache.json.exists(keyOf(id));
@@ -34,7 +38,7 @@ export class PuppetBody extends Phaser.GameObjects.Container {
     const data = scene.cache.json.get(keyOf(id));
     if (!data) throw new Error(`puppet-body: ${id} has no loaded body; call loadPuppet() for it in preload()`);
     this.id = id;
-    this.puppet = new Puppet(data, { seed: ++born });
+    this.puppet = isSheet(data) ? new Sprites(data) : new Puppet(data, { seed: ++born });
     this.fit = Math.min(height / data.size[1], (height * WIDEST) / data.size[0]); // a wide beetle is not twice as big as a hero
     this.tall = data.size[1] * this.fit;
     this.wide = data.size[0] * this.fit;
@@ -47,6 +51,7 @@ export class PuppetBody extends Phaser.GameObjects.Container {
     const texture = scene.textures.get(keyOf(id));
     if (!texture.has("shade")) texture.add("shade", 0, ...data.shade);
     if (!texture.has("trail")) texture.add("trail", 0, ...data.trail);
+    if (isSheet(data)) data.frames.forEach((f, i) => texture.has(`f${i}`) || texture.add(`f${i}`, 0, ...f));
     this.shadow = scene.add.image(0, 0, keyOf(id), "shade").setDisplaySize(this.wide * 0.85, this.wide * 0.17);
     this.mesh = this.makeMesh(scene, id);
     this.add([this.shadow, this.mesh]);
@@ -60,6 +65,13 @@ export class PuppetBody extends Phaser.GameObjects.Container {
   }
 
   makeMesh(scene, id) {
+    if (this.puppet.sheet) {
+      const { anchor, frame } = this.puppet.data;
+      const image = new Phaser.GameObjects.Image(scene, 0, 0, keyOf(id), this.puppet.frameName).setOrigin(anchor[0] / frame[0], anchor[1] / frame[1]);
+      image.puppetOf = id; // the runtime gate finds the body by this name
+      image.puppet = this.puppet;
+      return image;
+    }
     const { points, quads } = this.puppet;
     const pairs = [];
     const triangles = [];
@@ -86,7 +98,8 @@ export class PuppetBody extends Phaser.GameObjects.Container {
 
   /** Where the top of the head is now, for a health bar or a number. */
   get topY() {
-    return this.y - (this.tall * (1 + this.puppet.hover) + 6) * this.scaleY;
+    const up = this.puppet.sheet ? this.puppet.top * this.fit : this.tall * (1 + this.puppet.hover);
+    return this.y - (up + 6) * this.scaleY;
   }
 
   get busy() {
@@ -106,6 +119,17 @@ export class PuppetBody extends Phaser.GameObjects.Container {
   cheer() {
     this.puppet.play("win");
     return this;
+  }
+
+  /** Plays any clip or pose the body has, for the story: "pose:kneel", "skill:whirl", "talk". It stays until the next one. */
+  act(name) {
+    if (!this.can(name)) throw new Error(`puppet-body: ${this.id} has no clip called ${name}`);
+    this.puppet.play(name);
+    return this;
+  }
+
+  can(name) {
+    return this.puppet.sheet ? this.puppet.has(name) : ["idle", "walk", "win", "appear", "attack", "skill", "hurt", "fall"].includes(name);
   }
 
   /** Drops in from above with a squash, for a new fighter or a new hero in the team. */
@@ -130,7 +154,8 @@ export class PuppetBody extends Phaser.GameObjects.Container {
     this.finish();
     this.trip = null;
     this.face(target.x < this.x ? "left" : "right");
-    const name = skill ? "skill" : "attack";
+    const named = typeof skill === "string" && this.puppet.sheet && this.puppet.has(`skill:${skill}`);
+    const name = named ? `skill:${skill}` : skill ? "skill" : "attack";
     const style = this.puppet.data.attack.how;
     const stays = this.puppet.ranged && style !== "whip";
     const reach = style === "whip" ? this.tall * 0.95 : (this.wide + target.wide) * 0.36;
@@ -283,6 +308,7 @@ export class PuppetBody extends Phaser.GameObjects.Container {
 
   draw() {
     const { puppet, shadow } = this;
+    if (puppet.sheet && this.mesh.frame.name !== puppet.frameName) this.mesh.setFrame(puppet.frameName);
     const high = Math.max(0, -puppet.root.y / puppet.height); // the higher it is, the smaller and paler its shadow
     shadow.setPosition(puppet.middle * this.fit * this.turned, 0).setAlpha(1 - Math.min(0.6, high));
     shadow.setDisplaySize(this.wide * 0.85 * (1 - Math.min(0.45, high)), this.wide * 0.17 * (1 - Math.min(0.45, high)));

@@ -92,7 +92,7 @@ New-Item -ItemType Directory -Force src, content
 Copy-Item -Recurse <base>/templates/core src/core
 Copy-Item -Recurse <base>/templates/game/src/* src/
 Copy-Item <engine-base>/templates/probe.js, <engine-base>/templates/ui.js src/
-Copy-Item <living-base>/templates/puppet.mjs, <living-base>/templates/puppet-body.js src/
+Copy-Item <living-base>/templates/puppet.mjs, <living-base>/templates/sprites.mjs, <living-base>/templates/puppet-body.js src/
 Copy-Item <godot-base>/templates/web/living-stage.js src/
 Copy-Item <base>/templates/rpg-data.template.json content/rpg-data.json
 ```
@@ -115,7 +115,7 @@ src/state.js               core bridge: indexed data, save store, loadGame, pers
 src/main.js                Phaser config and scene list
 src/scenes/Preload.js      loads art and sound, binds the HUD to the art bible, installs the probe
 src/scenes/Hub.js          the town: walking team, embers, drifting sky, navigation
-src/scenes/Puppets.js      2D: the hub and the battles with living bodies; used when the characters have `puppet`
+src/scenes/Puppets.js      2D: the hub and the battles with living bodies; used when the characters have `sprites` (or `puppet`)
 src/scenes/Living.js       3D: the hub and the battles on the stage; used for scenes with `living`
 src/scenes/Battle.js       one class per battle scene key; with pictures that slide, only if the owner asked for that
 src/scenes/Heroes.js       portraits, power, level-up buttons
@@ -124,8 +124,8 @@ src/scenes/Shop.js         the premium chest
 src/scenes/Settings.js     sound, save now, reset (asks twice)
 src/scenes/Quest.js       main, daily, weekly and achievement progress with Claim buttons
 src/scenes/common.js       inventory layers, wallet header, menu backdrop, back button
-src/puppet.mjs, src/puppet-body.js   from game-living-2d, unchanged: the bodies of a 2D game
-public/puppets/            the bodies, cut from the pictures by game-living-2d
+src/puppet.mjs, src/sprites.mjs, src/puppet-body.js   from game-living-2d, unchanged: the bodies of a 2D game
+public/sprites/            the sheets game-living-2d filmed from the Blender models
 src/living-stage.js        from game-engine-godot, unchanged: talks to the 3D stage
 stage3d/                   3D only: the Godot project of the stage, exported to public/stage/
 src/probe.js               from game-engine-web, unchanged
@@ -193,9 +193,12 @@ Every visible thing has an asset of the right kind (`P03`):
 | item `icon`, currency `icon` | `icon` |
 | skill `icon` | `icon` or `fx` |
 
-**2D:** every hero, enemy, boss and pet has `"puppet": "public/puppets/<id>.json"` (`game-living-2d`). The hub and
-the fight scenes are ordinary scenes with layers; the `layer` that is the ground carries `stand`, how far down
-its picture the feet go (0.4 when it says nothing). `drawLayers` lays the stage out around that line.
+**2D:** every hero, enemy, boss and pet has `"sprites": "public/sprites/<id>.json"`, filmed from its Blender
+model by `game-living-2d`; each skill of a hero is a `skill:<name>` clip of its sheet and `strike(foe, onHit,
+{ skill: "<name>" })` plays it. The hub and the fight scenes are ordinary scenes with layers that Blender rendered
+from places built after the owner's pictures (`render_place.py`, `A20` of `game-art-pipeline`); the `layer` that
+is the ground carries `stand`, how far down its picture the feet go (0.4 when it says nothing). `drawLayers` lays
+the stage out around that line.
 
 **3D:** the hub and every fight scene carry `"living": "stage3d/design.json"`. The `cast` of that design uses the
 same ids as the `art` fields above.

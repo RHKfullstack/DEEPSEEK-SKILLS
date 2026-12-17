@@ -1,11 +1,11 @@
 ---
 name: game-engine-godot
-description: "Use when a 3D game's characters must move like living bodies, in a browser or a Windows exe, and when the owner's reference picture must become a 3D character (2D games use game-living-2d). Blender builds every character and place to copy the owner's picture, and Godot only puts them on stage. Has a tool finder, a template driven by a design sheet, a likeness render, and check-godot.mjs, which refuses a character unlike its reference, statues, sliding feet and dead keys."
+description: "Use when a 3D game's characters must move like living bodies, in a browser or a Windows exe, and when the owner's reference picture must become a 3D character (2D games use game-living-2d). Blender builds every character and place to copy the owner's picture, and Godot only puts them on stage. Has a tool finder, a design-sheet template that draws each character and the place as the game shows them, and check-godot.mjs, which refuses a character or place unlike its reference and statues."
 ---
 
 ---
 name: game-engine-godot
-description: "Use when a 3D game's characters must move like living bodies, in a browser or a Windows exe, and when the owner's reference picture must become a 3D character (2D games use game-living-2d). Blender builds every character and place to copy the owner's picture, and Godot only puts them on stage. Has a tool finder, a template driven by a design sheet, a likeness render, and check-godot.mjs, which refuses a character unlike its reference, statues, sliding feet and dead keys."
+description: "Use when a 3D game's characters must move like living bodies, in a browser or a Windows exe, and when the owner's reference picture must become a 3D character (2D games use game-living-2d). Blender builds every character and place to copy the owner's picture, and Godot only puts them on stage. Has a tool finder, a design-sheet template that draws each character and the place as the game shows them, and check-godot.mjs, which refuses a character or place unlike its reference and statues."
 ---
 
 # Game Engine: Godot and Blender
@@ -207,8 +207,20 @@ names, and also knows Unreal, VRM and Rigify names. For other names, list them u
 body, or it looks like it wades.
 
 **The place.** It comes from the owner too: their picture of it, or their words and their yes to a
-picture. Build it in Blender, export it to `models/<place>.glb` and name it in `stage.model`. Never set
-up boxes, planes or CSG shapes in Godot as scenery, and never reuse a place from another game.
+picture. Cut nothing out of it; keep it whole in `refs/<place>.png`, name it in `stage.reference` and quote
+the owner's words for it in `stage.reference_given`. Build it in Blender after that picture, export it to
+`models/<place>.glb` and name it in `stage.model`. Write in `stage.view` where the picture was seen from:
+`{"from": [x, y, z], "at": [x, y, z], "fov": degrees}`. Then compare round by round, as for a character:
+
+```
+<godot exe> --resolution <reference width>x<reference height> --path <project> -- --place .work/place.png
+node <art-base>/scripts/check-place.mjs --reference refs/<place>.png --render .work/place.png --out .work/place
+```
+
+The game draws its stage alone, with its own light, sky and fog, from `stage.view`. Open `compare.png` and
+`details.png` every round, fix the place in Blender (or the look, or `stage.view`), and show nobody a place
+that does not pass (`G15`). Never set up boxes, planes or CSG shapes in Godot as scenery, never put a
+generated picture in as the place, and never reuse a place from another game.
 
 List what a file really contains before you plan around it:
 
@@ -221,16 +233,22 @@ It exits 1 when the model has no skeleton or no clips.
 
 ## Step 3b: Copy the reference, round by round, until it matches
 
-A character is done when its render matches the reference, not when it looks close. Work in rounds,
-and in every round look at the details yourself:
+A character is done when the game draws it the way the reference shows it, not when it looks close.
+What is compared is what the player sees: the model with the game's shading, outline and light. A model
+that looks right in Blender can still fail here. Work in rounds, and in every round look at the details
+yourself:
 
-1. **Render the model the way the reference shows it**: the same side, the same pose. Turn it with
-   `--yaw` and `--pitch`, pose it with `--clip <action> --frame <n>`:
+1. **Let the game draw it.** Under the character in `design.json`, name the side and the pose the
+   reference shows: `"view": { "yaw": 0, "pitch": 0, "clip": "<a clip of the model>", "at": 0.4 }`
+   (yaw turns it towards its own left, pitch looks from above, `at` is seconds into the clip). Export the
+   model from Blender to `models/<who>.glb`, then:
 
    ```
-   <blender exe> --background --factory-startup --python-exit-code 1 --python <base>/scripts/render_likeness.py -- --model <project>/models/<who>.glb --out <project>/.work/likeness/<who>.png
+   <godot console exe> --headless --path <project> --import
+   <godot console exe> --path <project> -- --likeness .work/likeness
    ```
 
+   It writes `.work/likeness/<who>.png` for every character, alone on clear pixels.
 2. **Compare** with the art pipeline's gate:
 
    ```
@@ -244,7 +262,10 @@ and in every round look at the details yourself:
    the weapon, the colours, the lines, and any dirt the reference does not have.
 4. **Write the round down** in `.work/likeness/<who>.rounds.md`: the scores, each difference you saw in
    your own words, and what you change in Blender for it.
-5. **Fix the model in Blender**, export it, and go back to 1.
+5. **Fix it**: shapes, colours and painted lines in Blender, the shading, outline width and colours in
+   `look` of `design.json`. Export and go back to 1. Do not build an outline into the mesh: the game
+   draws one (`look.outline`), and a second one doubles it. `scripts/render_likeness.py` shows the model
+   in Blender while you shape it; it is a quick look and does not count.
 
 | Code | The render differs from the reference |
 |---|---|
@@ -264,9 +285,9 @@ Hold to this:
   and never render the reference from your model.
 - When it still fails after 12 rounds, do not deliver it. Tell the owner which codes are left, show
   `compare.png` and `details.png`, and ask what they want.
-- After `LIKENESS PASS`, show the owner the reference and the render side by side. Only after their yes
-  rig, animate and put it in the line-up. Render and compare again after every change to the model;
-  `check-godot.mjs` does it once more (G14) on the model that ships.
+- After `LIKENESS PASS`, show the owner the reference and the game's picture side by side. Only after
+  their yes put it in the line-up. Draw and compare again after every change to the model or the look;
+  `check-godot.mjs` draws and compares once more (G14) on the game that ships.
 
 ## A game in a browser
 
@@ -363,15 +384,16 @@ node <base>/scripts/check-godot.mjs --root <project> --exe <out.exe>
 | G11 | A flat or frozen picture; more than 16.7 ms a frame |
 | G12 | An exported game that is missing, older than the project, or does not run |
 | G13 | A web game that is missing, older, throws errors, shows statues, has the wrong light, is slow, stands still for more than 1.5 s while it is played, or is over 40 MB to download |
-| G14 | A character without the owner's reference or their words for it, a reference that is a render, a likeness render that was not made from the model that ships, or a model that fails `check-likeness.mjs` |
+| G14 | A character without the owner's reference or their words for it, a reference that is a picture of a model, or a character that, drawn by the game alone with its own look, fails `check-likeness.mjs` |
+| G15 | A place without the owner's picture of it, their words for it or `stage.view`, a reference a program made, or a stage that, drawn by the game alone from `stage.view`, fails `check-place.mjs` |
 
 Fix the cause and run it again. The last run before you report must have the pictures, so without
 `--no-shots`. `run-godot-fixtures.mjs` proves the gate itself after you change it.
 
 The gate cannot see beauty. Do this too:
 
-1. Open `.work/godot-check/sheet.png` and every `.work/likeness/<who>.likeness/compare.png`, and compare
-   them with the owner's words and pictures.
+1. Open `.work/godot-check/sheet.png` and every `.work/godot-check/likeness/<who>.likeness/compare.png`,
+   and compare them with the owner's words and pictures.
 2. Read the `--demo` log. A fight where one side never lands a blow is not a fight. A player who is
    `healed` often means the game is too hard.
 3. Record it, and look at 12 frames a second around one attack:
@@ -413,6 +435,7 @@ Stop and report instead of working around the problem when:
 - the owner has not named a style, or has not said yes to the line-up picture
 - a character has no reference picture from the owner: ask for it, never make one up
 - a character still fails `check-likeness.mjs` after 12 rounds: report what differs, deliver nothing
+- the place has no picture from the owner, or still fails `check-place.mjs` after 12 rounds: ask, or report what differs
 - the owner asks for a hero you cannot build in Blender to match their picture
 - the owner wants 2D characters: this template is 3D, so go on with `game-living-2d`
 - a paid pack, a paid editor licence or a billed image run is needed

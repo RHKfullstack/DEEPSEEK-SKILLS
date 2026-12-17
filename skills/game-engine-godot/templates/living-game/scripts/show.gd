@@ -17,6 +17,10 @@ func raise() -> bool:
 	soft.fill = GradientTexture2D.FILL_RADIAL; soft.fill_from = Vector2(0.5, 0.5); soft.fill_to = Vector2(0.5, 0.0); soft.gradient = Gradient.new(); soft.gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0]); soft.gradient.colors = PackedColorArray([Color.WHITE, Color(0.45, 0.45, 0.45), Color.BLACK])
 	if look.plain: soft.gradient.offsets = PackedFloat32Array([0.0, 0.3, 0.75]); soft.gradient.colors = PackedColorArray([Color.WHITE, Color(0.1, 0.1, 0.1), Color.BLACK])      # added after the conversion for the screen, faint light looks strong
 	look.light(self); camera.fov = 42; add_child(camera); camera.make_current(); add_child(Page.new())
+	var shot := OS.get_cmdline_user_args().find("--likeness")
+	if shot >= 0: _likeness(OS.get_cmdline_user_args().slice(shot + 1)); return false
+	var spot := OS.get_cmdline_user_args().find("--place")
+	if spot >= 0: _place_shot(OS.get_cmdline_user_args().slice(spot + 1)); return false
 	var at := OS.get_cmdline_user_args().find("--lineup")
 	if at >= 0: _line_up(OS.get_cmdline_user_args()[at + 1]); return false
 	if demo: seed(11)
@@ -24,9 +28,7 @@ func raise() -> bool:
 
 # ---- the line-up: the cast side by side, so the owner judges the design before the game is built -------
 func _line_up(file: String) -> void:
-	for l in find_children("*", "DirectionalLight3D", true, false): l.light_energy *= 0.3
-	for a in [[-28, 24, 0.8], [-12, -50, 0.3]]:      # a light from the front and one from the side, whatever hour the game plays in
-		var lamp := DirectionalLight3D.new(); lamp.rotation_degrees = Vector3(a[0], a[1], 0); lamp.light_energy = a[2]; lamp.light_color = look.color("key").lerp(Color.WHITE, 0.6); lamp.shadow_enabled = a[2] > 0.5 and not look.plain; add_child(lamp)
+	_cast_light()
 	var names: Array = design.cast.keys(); var tall := 0.0; var at := 0.0
 	for n in names: tall = maxf(tall, design.cast[n].height)
 	for n in names:
@@ -36,6 +38,68 @@ func _line_up(file: String) -> void:
 	var seen := get_viewport().get_visible_rect().size; var slope := tan(deg_to_rad(camera.fov / 2)); var far := maxf(at * 0.53 / (slope * seen.x / seen.y), tall * 0.66 / slope) + 0.5; camera.position = Vector3(at / 2, tall * 0.62, far); camera.look_at(Vector3(at / 2, tall * 0.5, 0))
 	for i in 12: await get_tree().process_frame
 	DirAccess.make_dir_recursive_absolute(file.get_base_dir()); get_viewport().get_texture().get_image().save_png(file); print("LINEUP %s cast=%s" % [file, names]); get_tree().quit()
+
+func _cast_light() -> void:
+	for l in find_children("*", "DirectionalLight3D", true, false): l.light_energy *= 0.3
+	for a in [[-28, 24, 0.8], [-12, -50, 0.3]]:      # a light from the front and one from the side, whatever hour the game plays in
+		var lamp := DirectionalLight3D.new(); lamp.rotation_degrees = Vector3(a[0], a[1], 0); lamp.light_energy = a[2]; lamp.light_color = look.color("key").lerp(Color.WHITE, 0.6); lamp.shadow_enabled = a[2] > 0.5 and not look.plain; add_child(lamp)
+
+# ---- the likeness shots: each character alone, drawn the way the game draws it, held against the owner's picture --
+## godot --path . -- --likeness <dir> [width height] writes <dir>/<who>.png for everyone in cast, on clear pixels, with
+## the game's shading, outline and light. cast.<who>.view turns and poses it the way the owner's picture shows it:
+## {"yaw": degrees towards its own left, "pitch": degrees seen from above, "clip": a clip of its model, "at": seconds into it}.
+func _likeness(args: Array) -> void:
+	var dir: String = args[0] if args.size() > 0 else ".work/likeness"
+	var size := Vector2i(int(args[1]), int(args[2])) if args.size() > 2 else Vector2i(1000, 1300)
+	_cast_light()
+	var env: Environment = (find_children("*", "WorldEnvironment", true, false)[0] as WorldEnvironment).environment.duplicate()
+	env.background_mode = Environment.BG_CLEAR_COLOR; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; env.fog_enabled = false; env.volumetric_fog_enabled = false
+	var vp := SubViewport.new(); vp.size = size; vp.transparent_bg = true; vp.msaa_3d = Viewport.MSAA_4X; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp)
+	var eye := Camera3D.new(); eye.projection = Camera3D.PROJECTION_ORTHOGONAL; eye.environment = env; eye.far = 400.0; vp.add_child(eye); eye.current = true
+	DirAccess.make_dir_recursive_absolute(dir)
+	for who: String in design.cast.keys():
+		var kit: Dictionary = design.cast[who]; var view: Dictionary = kit.get("view", {})
+		var b := LivingBody.new().setup(kit, look); b.rotation.y = deg_to_rad(float(view.get("yaw", 0.0))); add_child(b)
+		if view.has("clip"): b.act(String(view["clip"]))
+		var t := 0.0; var until := float(view.get("at", 0.0)) if view.has("clip") else 0.33
+		while t < until: b.advance(1.0 / 60.0); t += 1.0 / 60.0
+		b.advance(1.0 / 60.0)
+		var pitch := deg_to_rad(float(view.get("pitch", 0.0))); var way := Vector3(0, sin(pitch), cos(pitch))
+		var box := _bounds(b); var middle := box.get_center(); var tall := maxf(box.size.y, 0.5) * 1.3; var img: Image
+		for tries in 5:      # frame it on what was really drawn: a skinned mesh does not know its posed size
+			eye.size = tall; eye.look_at_from_position(middle + way * 80.0, middle, Vector3.UP)
+			await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw
+			img = vp.get_texture().get_image(); var used := img.get_used_rect()
+			if used.size.x == 0: break
+			var per := tall / size.y; var off := Vector2(used.position) + Vector2(used.size) / 2.0 - Vector2(size) / 2.0
+			var touches := used.position.x <= 0 or used.position.y <= 0 or used.end.x >= size.x or used.end.y >= size.y
+			var need := maxf(used.size.y, used.size.x * float(size.y) / size.x) * per * 1.12
+			if not touches and absf(need - tall) < tall * 0.04 and off.length() < 3.0: break
+			middle += eye.global_basis.x * off.x * per - eye.global_basis.y * off.y * per; tall = need * (1.6 if touches else 1.0)
+		var file := dir.path_join(who + ".png"); img.save_png(file); print("LIKENESS-SHOT %s who=%s" % [file, who])
+		b.queue_free(); await get_tree().process_frame
+	get_tree().quit()
+
+# ---- the place shot: the stage alone, seen from where the owner's picture of it was seen, held against that picture --
+## godot --resolution WxH --path . -- --place <file.png> draws the stage with the game's own light, sky and fog and no
+## cast, from stage.view: {"from": [x, y, z], "at": [x, y, z], "fov": degrees}.
+func _place_shot(args: Array) -> void:
+	var file: String = args[0] if args.size() > 0 else ".work/place.png"
+	var view: Dictionary = design.stage.get("view", {})
+	var stage: Node3D = load(design.stage.model).instantiate(); add_child(stage); look.paint(stage)
+	for f in stage.find_children("Fire_*", "", true, false):
+		var lamp := OmniLight3D.new(); lamp.light_color = look.color("fire"); lamp.omni_range = 12.0; lamp.omni_attenuation = 1.3; lamp.light_energy = 3.4; lamp.position = f.global_position + Vector3(0, 0.55, 0); add_child(lamp)
+	var from: Array = view.get("from", [0, 6, 14]); var at: Array = view.get("at", [0, 1, 0])
+	camera.fov = float(view.get("fov", 42.0)); camera.position = Vector3(from[0], from[1], from[2]); camera.look_at(Vector3(at[0], at[1], at[2]))
+	for i in 20: await get_tree().process_frame
+	DirAccess.make_dir_recursive_absolute(file.get_base_dir()); get_viewport().get_texture().get_image().save_png(file); print("PLACE-SHOT %s" % file); get_tree().quit()
+
+func _bounds(n: Node3D) -> AABB:
+	var box := AABB(); var first := true
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		if not m.is_visible_in_tree() or m.mesh == null: continue
+		var b := m.global_transform * m.get_aabb(); box = b if first else box.merge(b); first = false
+	return AABB(n.global_position - Vector3(0.5, 0, 0.5), Vector3(1, 2, 1)) if first else box
 
 # ---- the place --------------------------------------------------------------------------------------
 func _place() -> void:

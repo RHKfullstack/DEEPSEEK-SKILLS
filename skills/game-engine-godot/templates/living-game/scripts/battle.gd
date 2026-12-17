@@ -3,6 +3,7 @@ extends Show
 ## reward. It is told what happened, one event after another, and shows it with living bodies; when a blow has really
 ## landed it tells the page, which then draws the number. Make it the main scene in project.godot for such a game.
 ##   godot --path . -- --lineup <file.png>   the cast side by side, for the owner's yes
+##   godot --path . -- --likeness <dir>      each character alone as the game draws it, for check-likeness.mjs
 ##   godot --path . -- --demo                a rehearsal in which everyone in the design appears
 ## The page says, through Page:
 ##   {"do": "battle", "allies": [{"uid", "id"}], "foes": [...], "pets": [...]}     id is a name in cast

@@ -1,6 +1,6 @@
 {
   "name": "dsh-skill-game-engine-godot",
-  "version": "1.5.0",
+  "version": "1.7.0",
   "private": true,
   "description": "Use when building a 3D game with living characters on Godot 4 and Blender. Blender builds every character and place to copy the owner's reference picture, and Godot only puts them on stage. Ships a tool finder, a template driven by the owner's design sheet, a likeness render, and check-godot.mjs, which refuses a character unlike its reference.",
   "type": "module",
@@ -20,7 +20,7 @@
   "dsh": {
     "id": "dsh-skill-game-engine-godot",
     "name": "dsh-skill-game-engine-godot",
-    "version": "1.5.0",
+    "version": "1.7.0",
     "permissions": "skill registration",
     "bundle": {
       "patch": "./cordis.patch.yml"

@@ -5,11 +5,10 @@
 //
 // Reads design.json, loads every cast model, plays the demo, presses the keys, takes pictures with the real renderer,
 // starts the exported game, plays the web game in a real browser, and holds every character against the picture
-// the owner approved (G14). Pictures go to <project>/.work/godot-check/ and <project>/.work/likeness/.
+// the owner approved, as the game draws it (G14). Pictures go to <project>/.work/godot-check/.
 // Exit: 0 PASS, 1 FAIL, 2 usage error or no Godot on this computer.
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { downloadSize, findBrowser, runWeb } from "./web-run.mjs";
@@ -178,34 +177,77 @@ if (value("--web")) {
   }
 }
 // ---- G14: every character is the one in the picture the owner approved -----------------------------------
-// The render must come from the model that ships; the comparison is redone here, so a report cannot be borrowed.
+// The game draws each character alone, with its own shading, outline and light (-- --likeness), and that picture is
+// held against the owner's reference. The gate draws it itself every run, so nothing can be borrowed or touched up.
 {
   const gate = [process.env.LIKENESS_GATE, join(HERE, "..", "..", "dsh-skill-game-art-pipeline", "scripts", "check-likeness.mjs")].find((p) => p && existsSync(p));
   const local = (p) => join(ROOT, String(p ?? "").replace(/^res:\/\//, ""));
-  const sha = (f) => createHash("sha256").update(readFileSync(f)).digest("hex");
-  // A picture Blender rendered carries its camera and render time in PNG text chunks: that is a render of a model,
-  // never a picture the owner gave.
-  const renderMarks = (f) => { const b = readFileSync(f), keys = []; if (b.toString("latin1", 1, 4) !== "PNG") return keys;
+  // Text chunks tell a made picture from a given one: Blender writes its camera and render time, and this gate marks
+  // every likeness shot it draws. Either one is a picture of the model, never the owner's.
+  const SHOT = "Likeness";
+  const marks = (f) => { const b = readFileSync(f), keys = []; if (b.toString("latin1", 1, 4) !== "PNG") return keys;
     for (let o = 8; o + 8 <= b.length;) { const n = b.readUInt32BE(o), t = b.toString("latin1", o + 4, o + 8);
       if (t === "tEXt" || t === "iTXt" || t === "zTXt") keys.push(b.toString("latin1", o + 8, Math.min(o + 8 + n, o + 88)).split("\0")[0]);
       if (t === "IEND") break; o += 12 + n; }
-    return keys.filter((k) => ["Camera", "RenderTime", "Render Time", "Scene"].includes(k)); };
+    return keys.filter((k) => ["Camera", "RenderTime", "Render Time", "Scene", SHOT].includes(k)); };
+  const crc = (buf) => { let c = ~0; for (const x of buf) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; };
+  const mark = (f) => { const b = readFileSync(f), body = Buffer.from(`tEXt${SHOT}\0check-godot shot of the game; never a reference`, "latin1");
+    const len = Buffer.alloc(4); len.writeUInt32BE(body.length - 4); const sum = Buffer.alloc(4); sum.writeUInt32BE(crc(body));
+    writeFileSync(f, Buffer.concat([b.subarray(0, 33), len, body, sum, b.subarray(33)])); };
+  const ready = [];
   for (const [w, c] of Object.entries(design.cast ?? {})) {
-    const render = join(ROOT, ".work", "likeness", `${w}.png`);
-    if (!c.reference) { fail("G14", `${w}: no reference. Every character is built after the picture the owner approved; name it in cast.${w}.reference, cut out with key_sprite.py`); continue; }
+    if (!c.reference) { fail("G14", `${w}: no reference. Every character is built after the picture the owner gave or approved; name it in cast.${w}.reference, cut out with key_sprite.py`); continue; }
     if (!existsSync(local(c.reference))) { fail("G14", `${w}: the reference ${c.reference} does not exist`); continue; }
     if (!String(c.reference_given ?? "").trim()) { fail("G14", `${w}: reference_given is empty. Quote the owner's words when they gave or approved ${c.reference}; a picture they never saw is not a reference`); continue; }
-    if (renderMarks(local(c.reference)).length) { fail("G14", `${w}: ${c.reference} is a Blender render (${renderMarks(local(c.reference)).join(", ")}), not the owner's picture. Never make a reference yourself: cut out the picture the owner gave`); continue; }
-    if (!existsSync(render)) { fail("G14", `${w}: nothing to compare. Render the model the way the reference shows it: <blender> --background --factory-startup --python-exit-code 1 --python ${join(HERE, "render_likeness.py")} -- --model ${local(c.model)} --out ${render}`); continue; }
-    let made = null; try { made = JSON.parse(readFileSync(render.replace(/\.png$/, ".json"), "utf8")); } catch { made = null; }
-    if (!made?.sha256 || !existsSync(local(c.model)) || made.sha256 !== sha(local(c.model))) { fail("G14", `${w}: .work/likeness/${w}.png was not rendered from the model that ships (${c.model}). Render it again with render_likeness.py`); continue; }
-    if (!gate) { fail("G14", "check-likeness.mjs was not found: install the game-art-pipeline skill next to this one, or set LIKENESS_GATE"); break; }
-    const r = spawnSync(process.execPath, [gate, "--reference", local(c.reference), "--render", render, "--out", join(ROOT, ".work", "likeness", `${w}.likeness`), "--name", w, "--json"], { encoding: "utf8" });
-    let rep = null; try { rep = JSON.parse(r.stdout); } catch { rep = null; }
-    if (r.status === 0 && rep?.pass) { const s = rep.scores; console.log(`  ${w}: matches its reference (shape ${(s.shapeOverlap * 100).toFixed(1)}%, colour ${s.colourMedian}, lines ${(s.lineMatch * 100).toFixed(0)}%)`); continue; }
-    if (!rep) { fail("G14", `${w}: the likeness gate could not judge: ${(r.stderr || r.stdout).trim().slice(0, 300)}`); continue; }
-    const ps = rep.problems;
-    fail("G14", `${w} is not the character in its reference: ${ps.slice(0, 3).map((p) => `${p.code} ${p.what}${p.w ? ` at x=${p.x} y=${p.y}` : ""}`).join("; ")}${ps.length > 3 ? `; ${ps.length - 3} more` : ""}. Look at ${rep.picture}, fix the model in Blender, export, render and compare again. Show nobody a character that fails here`);
+    const made = marks(local(c.reference));
+    if (made.length) { fail("G14", `${w}: ${c.reference} is a picture of a model (${made.join(", ")}), not the owner's picture. Never make a reference yourself: cut out the picture the owner gave`); continue; }
+    ready.push([w, c]);
+  }
+  if (ready.length && !gate) fail("G14", "check-likeness.mjs was not found: install the game-art-pipeline skill next to this one, or set LIKENESS_GATE");
+  else if (ready.length) {
+    const shots = join(ROOT, ".work", "godot-check", "likeness");
+    rmSync(shots, { recursive: true, force: true });
+    godot("drawing each character alone", ["--resolution", "640x360", "--windowed", "--disable-vsync", "--path", ROOT, "--", "--likeness", shots]);
+    for (const [w, c] of ready) {
+      const shot = join(shots, `${w}.png`);
+      if (!existsSync(shot)) { fail("G14", `${w}: the game drew no picture of it. Keep "--likeness" in show.gd's raise() and run: <godot> --path <project> -- --likeness .work/likeness`); continue; }
+      mark(shot);
+      const r = spawnSync(process.execPath, [gate, "--reference", local(c.reference), "--render", shot, "--out", join(shots, `${w}.likeness`), "--name", w, "--json"], { encoding: "utf8" });
+      let rep = null; try { rep = JSON.parse(r.stdout); } catch { rep = null; }
+      if (r.status === 0 && rep?.pass) { const s = rep.scores; console.log(`  ${w}: matches its reference (shape ${(s.shapeOverlap * 100).toFixed(1)}%, colour ${s.colourMedian}, lines ${(s.lineMatch * 100).toFixed(0)}%)`); continue; }
+      if (!rep) { fail("G14", `${w}: the likeness gate could not judge: ${(r.stderr || r.stdout).trim().slice(0, 300)}`); continue; }
+      const ps = rep.problems;
+      fail("G14", `${w} as the game draws it is not the character in its reference: ${ps.slice(0, 3).map((p) => `${p.code} ${p.what}${p.w ? ` at x=${p.x} y=${p.y}` : ""}`).join("; ")}${ps.length > 3 ? `; ${ps.length - 3} more` : ""}. Look at ${rep.picture} and ${rep.details?.picture ?? "details.png"}, change the model in Blender or the look in design.json, and compare again. Show nobody a character that fails here`);
+    }
+  }
+  // ---- G15: the place is the one in the owner's picture of it ---------------------------------------------
+  // The game draws its stage alone from stage.view (-- --place), with its own light, sky and fog, and check-place.mjs
+  // holds that against the owner's picture. A place that is only a picture pasted in, or never given, is refused.
+  const stage = design.stage ?? {};
+  const placeGate = gate ? join(dirname(gate), "check-place.mjs") : [process.env.PLACE_GATE, join(HERE, "..", "..", "dsh-skill-game-art-pipeline", "scripts", "check-place.mjs")].find((p) => p && existsSync(p));
+  const size = (f) => { const b = readFileSync(f); return b.toString("latin1", 1, 4) === "PNG" ? [b.readUInt32BE(16), b.readUInt32BE(20)] : null; };
+  if (!stage.reference) fail("G15", "stage: no reference. The place is built in Blender after the owner's picture of it; name that picture in stage.reference");
+  else if (!existsSync(local(stage.reference))) fail("G15", `stage: the reference ${stage.reference} does not exist`);
+  else if (!String(stage.reference_given ?? "").trim() || /^REPLACE/.test(String(stage.reference_given))) fail("G15", "stage: reference_given is empty. Quote the owner's words when they gave or approved this picture of the place");
+  else if (marks(local(stage.reference)).length) fail("G15", `stage: ${stage.reference} is a picture a program made (${marks(local(stage.reference)).join(", ")}), not the owner's picture of the place`);
+  else if (!size(local(stage.reference))) fail("G15", `stage: ${stage.reference} must be a PNG`);
+  else if (!Array.isArray(stage.view?.from) || !Array.isArray(stage.view?.at)) fail("G15", 'stage: no view. Write stage.view {"from": [x, y, z], "at": [x, y, z], "fov": degrees}: where the owner\'s picture of the place was seen from');
+  else if (!placeGate || !existsSync(placeGate)) fail("G15", "check-place.mjs was not found: install the game-art-pipeline skill next to this one, or set PLACE_GATE");
+  else {
+    const [rw, rh] = size(local(stage.reference)), k = Math.min(1, 1280 / rw, 1280 / rh);
+    const shots = join(ROOT, ".work", "godot-check");
+    const shot = join(shots, "place.png");
+    rmSync(shot, { force: true });
+    godot("drawing the place alone", ["--resolution", `${Math.round((rw * k) / 2) * 2}x${Math.round((rh * k) / 2) * 2}`, "--windowed", "--disable-vsync", "--path", ROOT, "--", "--place", shot]);
+    if (!existsSync(shot)) fail("G15", 'the game drew no picture of its place. Keep "--place" in show.gd\'s raise() and run: <godot> --path <project> -- --place .work/place.png');
+    else {
+      mark(shot);
+      const r = spawnSync(process.execPath, [placeGate, "--reference", local(stage.reference), "--render", shot, "--out", join(shots, "place.check"), "--name", "stage", "--json"], { encoding: "utf8" });
+      let rep = null; try { rep = JSON.parse(r.stdout); } catch { rep = null; }
+      if (rep?.pass) console.log(`  the place matches its reference (lines ${(rep.scores.lineMatch * 100).toFixed(0)}%, colour ${rep.scores.colourMedian})`);
+      else if (!rep) fail("G15", `the place gate could not judge: ${(r.stderr || r.stdout).trim().slice(0, 300)}`);
+      else fail("G15", `the place as the game draws it is not the place in its reference: ${rep.problems.slice(0, 3).map((p) => `${p.code} ${p.what}`).join("; ")}${rep.problems.length > 3 ? `; ${rep.problems.length - 3} more` : ""}. Look at ${rep.picture} and ${rep.details?.picture ?? "details.png"}, change the place in Blender, the look or stage.view, and compare again. Show nobody a place that fails here`);
+    }
   }
 }
 finish(value("--web") ? " web=yes" : "");

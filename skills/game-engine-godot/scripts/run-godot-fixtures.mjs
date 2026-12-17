@@ -5,6 +5,7 @@
 //   node run-godot-fixtures.mjs [--only <part of a name>] [--keep]      --keep leaves the projects in place
 // Exit: 0 every case as expected, 1 a mismatch, 2 a tool is missing.
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { cpSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -59,6 +60,13 @@ const markShot = (f) => { const b = readFileSync(f), body = Buffer.from("tEXtLik
   writeFileSync(f, Buffer.concat([b.subarray(0, 33), len, body, sum, b.subarray(33)])); };
 writeFileSync(join(base, "floor.tscn"), FLOOR); writeFileSync(join(base, "design.json"), JSON.stringify(good)); writeFileSync(join(base, "project.godot"), readFileSync(join(base, "project.godot"), "utf8").replace('"REPLACE"', '"Fixture"')); refsFromGame(base); placeFromGame(base, null, join(base, "refs", "place.png"));
 
+// Each character's report from character-from-picture. Fixture only: written here for the fixture's own models so
+// the gate's G16 check can be tested; a game takes the report check-character.mjs wrote after every stage passed.
+const passReport = (d, w, model) => { const file = join(d, ".work", "character", w, "character-report.json"); mkdirSync(dirname(file), { recursive: true });
+  const sha = createHash("sha256").update(readFileSync(join(d, model.replace(/^res:\/\//, "")))).digest("hex");
+  writeFileSync(file, JSON.stringify({ tool: "check-character.mjs", id: w, pass: true, fixture: "Fixture only: not made by check-character.mjs", blendSha256: null, exports: [{ file: model, sha256: sha }], problems: [] })); };
+const reports = (d) => { const x = JSON.parse(readFileSync(join(d, "design.json"), "utf8")); for (const [w, c] of Object.entries(x.cast)) { passReport(d, w, c.model); c.character = `.work/character/${w}/character-report.json`; } writeFileSync(join(d, "design.json"), JSON.stringify(x)); };
+reports(base);
 const swap = (dir, file, a, b) => { const p = join(dir, file); const s = readFileSync(p, "utf8").replace(/\r\n/g, "\n"); if (!s.includes(a)) throw new Error(`fixture is out of date: ${file} no longer has ${a.slice(0, 60)}`); writeFileSync(p, s.split(a).join(b)); };
 const plan = (change) => (dir) => { const d = JSON.parse(readFileSync(join(dir, "design.json"), "utf8")); change(d); writeFileSync(join(dir, "design.json"), JSON.stringify(d)); };
 // A stage for rules that live in a page: nobody holds keys, and the rehearsal shows the whole cast.
@@ -66,7 +74,7 @@ const stage = (d) => { plan((x) => { x.cast.squire = { ...x.cast.knight, title: 
 const tool = (id) => spawnSync(process.execPath, [join(HERE, "game-tools.mjs"), "path", id], { encoding: "utf8" }).stdout.trim();
 const toWeb = (d) => { mkdirSync(join(d, "build", "web"), { recursive: true }); for (const a of [["--import"], ["--export-release", "Web", join(d, "build", "web", "index.html")]]) spawnSync(tool("godot"), ["--headless", "--path", d, ...a], { encoding: "utf8" }); };
 const sculpt = (d) => { plan((x) => { const k = x.cast.knight; k.sculpt = { from: k.model, keep: ["1H_Sword"], parts: [{ shape: "limb", chain: ["hips", "spine", "chest", "head"], thick: [0.12, 0.15, 0.13, 0.05], color: "#b06030" }, { shape: "limb", chain: ["upperarm_l", "lowerarm_l", "hand_l"], thick: [0.05, 0.05, 0.05], color: "#80c050", mirror: true }, { shape: "limb", chain: ["upperleg_l", "lowerleg_l", "foot_l"], thick: [0.06, 0.06, 0.06], color: "#80c050", mirror: true }, { shape: "egg", bone: "head", at: [0, 0.2, 0], size: [0.45, 0.42, 0.42], color: "#a0e070" }, { shape: "leaf", bone: "head", at: [0.02, 0.4, 0], size: [0.15, 0.28, 0.14], turn: [0, 0, -38], color: "#409030", attach: "Leaf", mirror: true }] }; k.model = "res://models/sprout.glb"; k.wear = ["1H_Sword", "Leaf_L", "Leaf_R"]; k.hang = []; })(d);
-  const r = spawnSync(tool("blender"), ["--background", "--factory-startup", "--python-exit-code", "1", "--python", join(HERE, "sculpt.py"), "--", d, "knight"], { encoding: "utf8" }); if (r.status) throw new Error(r.stdout + r.stderr); refsFromGame(d, ["knight"]); };
+  const r = spawnSync(tool("blender"), ["--background", "--factory-startup", "--python-exit-code", "1", "--python", join(HERE, "sculpt.py"), "--", d, "knight"], { encoding: "utf8" }); if (r.status) throw new Error(r.stdout + r.stderr); refsFromGame(d, ["knight"]); reports(d); };
 const CASES = [
   ["a good game", "", () => {}, ["shots"]],
   ["the template as it ships", "G01", (d) => copyFileSync(join(TEMPLATE, "design.json"), join(d, "design.json"))],
@@ -102,6 +110,9 @@ const CASES = [
   ["a character unlike its reference", "G14", (d) => copyFileSync(join(d, "refs", "barbarian.png"), join(d, "refs", "knight.png"))],
   ["a reference the owner never gave", "G14", plan((d) => { d.cast.knight.reference_given = ""; })],
   ["the gate's own picture as a reference", "G14", (d) => markShot(join(d, "refs", "knight.png"))],
+  ["a character never made with character-from-picture", "G16", plan((d) => { delete d.cast.knight.character; })],
+  ["a model changed after CHARACTER PASS", "G16", (d) => copyFileSync(join(d, "models", "Barbarian.glb"), join(d, "models", "Knight.glb"))],
+  ["a report that did not pass", "G16", (d) => { const f = join(d, ".work", "character", "knight", "character-report.json"); const r = JSON.parse(readFileSync(f, "utf8")); r.pass = false; writeFileSync(f, JSON.stringify(r)); }],
   ["a place without its reference", "G15", plan((d) => { delete d.stage.reference; })],
   ["a place the owner never gave", "G15", plan((d) => { d.stage.reference_given = ""; })],
   ["the gate's own place shot as a reference", "G15", (d) => markShot(join(d, "refs", "place.png"))],

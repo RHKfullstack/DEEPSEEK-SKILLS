@@ -5,6 +5,7 @@
 //
 // Usage: node run-fixtures.mjs [--keep <dir>] [--blender PATH]     Exit 0 only when every case matches.
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -111,6 +112,7 @@ try {
 const HIDE = ["1H_Sword_Offhand", "Rectangle_Shield", "Round_Shield", "Spike_Shield", "2H_Sword", "Icosphere"];
 const SPEC = {
   id: "char_knight", model: "models/Knight.glb", reference: "refs/knight.png", reference_given: "Fixture only: the gate's own test figure, never a reference for a game",
+  character: ".work/character/char_knight/character-report.json",
   height: 120, fps: 8, outline: 2, hide: HIDE, likeness: { clip: "Idle", frame: 0, size: [600, 800] },
   clips: { idle: { clip: "Idle" }, walk: { clip: "Walking_A" }, attack: { clip: "1H_Melee_Attack_Chop" }, hurt: { clip: "Hit_A" }, fall: { clip: "Death_A" }, "skill:spin": { clip: "2H_Melee_Attack_Spin" }, "pose:sit": { clip: "Sit_Floor_Pose" } },
 };
@@ -121,7 +123,9 @@ const edit = (d, f) => { const b = JSON.parse(readFileSync(sheetJson(d), "utf8")
 const paint = (d, f) => { const file = sheetJson(d).replace(/json$/, "png"); const p = decodePng(readFileSync(file)); const b = JSON.parse(readFileSync(sheetJson(d), "utf8")); f(p, b); writeFileSync(file, encodePng(p.width, p.height, p.data)); };
 const SHEET_CASES = [
   { name: "sheet-pass", codes: [] },
-  { name: "sheet-model-changed", change: (d) => copyFileSync(join(pack, "Barbarian.glb"), join(d, "models/Knight.glb")), codes: ["P09", "P10"] },
+  { name: "sheet-model-changed", change: (d) => copyFileSync(join(pack, "Barbarian.glb"), join(d, "models/Knight.glb")), codes: ["P09", "P10", "P14"] },
+  { name: "sheet-never-made-from-picture", spec: (s) => { delete s.character; }, codes: ["P14"] },
+  { name: "sheet-character-failed", change: (d) => { const f = join(d, ".work/character/char_knight/character-report.json"); const r = JSON.parse(readFileSync(f, "utf8")); r.pass = false; writeFileSync(f, JSON.stringify(r)); }, codes: ["P14"] },
   { name: "sheet-painted-over", change: (d) => paint(d, (p, b) => { const [x, y, w, h] = b.frames[b.standing]; for (let v = h / 3; v < h / 2; v++) for (let u = w / 3; u < w / 2; u++) p.data.set([255, 0, 255, 255], ((y + Math.floor(v)) * p.width + x + Math.floor(u)) * 4); }), codes: ["P09"] },
   { name: "sheet-frame-cut", change: (d) => paint(d, (p, b) => { const [x, y, , h] = b.frames[3]; for (let v = 0; v < h / 2; v++) p.data.set([20, 20, 20, 255], ((y + v) * p.width + x) * 4); }), codes: ["P09", "P11"] },
   { name: "sheet-clip-missing", change: (d) => edit(d, (b) => { delete b.anims.hurt; }), codes: ["P13"] },
@@ -141,6 +145,9 @@ if (!blender || !pack || !existsSync(join(pack ?? "", "Knight.glb"))) {
   for (const d of ["models", "refs", "content/sprites", "public/sprites", ".work"]) mkdirSync(join(base, d), { recursive: true });
   copyFileSync(join(pack, "Knight.glb"), join(base, "models/Knight.glb"));
   copyFileSync(join(pack, "Barbarian.glb"), join(base, "models/Barbarian.glb"));
+  // Fixture only: a report standing in for the one check-character.mjs writes, so P14 can be tested on the test knight.
+  mkdirSync(join(base, ".work/character/char_knight"), { recursive: true });
+  writeFileSync(join(base, ".work/character/char_knight/character-report.json"), JSON.stringify({ tool: "check-character.mjs", id: "char_knight", pass: true, fixture: "Fixture only: not made by check-character.mjs", blendSha256: null, exports: [{ file: "models/Knight.glb", sha256: createHash("sha256").update(readFileSync(join(base, "models/Knight.glb"))).digest("hex") }], problems: [] }));
   writeFileSync(join(base, "content/sprites/char_knight.json"), JSON.stringify(SPEC, null, 1));
   writeFileSync(join(base, "content/sprites/barbarian.json"), JSON.stringify({ ...SPEC, id: "barbarian", model: "models/Barbarian.glb", hide: [] }, null, 1));
   const shots = join(root, "sheet-shots");

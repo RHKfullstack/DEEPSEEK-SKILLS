@@ -5,7 +5,8 @@
 //
 // Reads design.json, loads every cast model, plays the demo, presses the keys, takes pictures with the real renderer,
 // starts the exported game, plays the web game in a real browser, and holds every character against the picture
-// the owner approved, as the game draws it (G14). Pictures go to <project>/.work/godot-check/.
+// the owner approved, as the game draws it (G14), and the model character-from-picture passed (G16). Pictures go to
+// <project>/.work/godot-check/.
 // Exit: 0 PASS, 1 FAIL, 2 usage error or no Godot on this computer.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -220,6 +221,19 @@ if (value("--web")) {
       fail("G14", `${w} as the game draws it is not the character in its reference: ${ps.slice(0, 3).map((p) => `${p.code} ${p.what}${p.w ? ` at x=${p.x} y=${p.y}` : ""}`).join("; ")}${ps.length > 3 ? `; ${ps.length - 3} more` : ""}. Look at ${rep.picture} and ${rep.details?.picture ?? "details.png"}, change the model in Blender or the look in design.json, and compare again. Show nobody a character that fails here`);
     }
   }
+  // ---- G16: every character is the model character-from-picture passed ----------------------------------
+  // The character is made first with character-from-picture: a turnaround sheet the owner approved, a blockout, then
+  // one part at a time in four views. Its last gate writes a report; the model the game loads must be that very model.
+  {
+    const verify = [process.env.CHARACTER_GATE, join(HERE, "..", "..", "dsh-skill-character-from-picture", "scripts", "check-character.mjs")].find((p) => p && existsSync(p));
+    for (const [w, c] of Object.entries(design.cast ?? {})) {
+      if (!c.character || /^REPLACE/.test(String(c.character))) { fail("G16", `${w}: no character report. Make every character with character-from-picture first (turnaround sheet, blockout, the head first, then each part in four views) and name its .work/character/<id>/character-report.json in cast.${w}.character`); continue; }
+      if (!verify) { fail("G16", "check-character.mjs was not found: install the character-from-picture skill next to this one, or set CHARACTER_GATE"); break; }
+      const r = spawnSync(process.execPath, [verify, "--verify", local(c.character), "--model", local(c.model)], { encoding: "utf8", cwd: ROOT });
+      if (r.status !== 0) fail("G16", `${w}: ${(r.stdout || r.stderr).trim().replace(/^NOT VERIFIED /, "").slice(0, 300)}. Load the model check-character.mjs passed, or run it again after the change`);
+    }
+  }
+
   // ---- G15: the place is the one in the owner's picture of it ---------------------------------------------
   // The game draws its stage alone from stage.view (-- --place), with its own light, sky and fog, and check-place.mjs
   // holds that against the owner's picture. A place that is only a picture pasted in, or never given, is refused.

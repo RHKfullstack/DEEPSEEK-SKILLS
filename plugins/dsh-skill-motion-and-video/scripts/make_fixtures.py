@@ -61,6 +61,7 @@ BASE_MEDIA_SPEC = {
     "max_frozen_s": None,
     "sample_frames_s": [0.0, 1.0, 1.9],
     "min_frame_contrast": 16,
+    "characters": [],
 }
 
 BASE_MOTION_SPEC = {
@@ -176,6 +177,11 @@ def main() -> int:
     pass_spec = dict(BASE_MEDIA_SPEC, file="pass.mp4")
     write_json(out / "media-pass.json", pass_spec)
     write_json(out / "media-fail-faststart.json", dict(BASE_MEDIA_SPEC, file="fail-faststart.mp4"))
+    # A character the video shows that character-from-picture never passed: its report is missing.
+    write_json(
+        out / "media-fail-character.json",
+        dict(BASE_MEDIA_SPEC, file="pass.mp4", characters=[{"report": "no-such-report.json", "model": "pass.mp4"}]),
+    )
     write_json(
         out / "media-fail-black.json",
         dict(BASE_MEDIA_SPEC, file="fail-black.mp4", max_frozen_s=0.5),

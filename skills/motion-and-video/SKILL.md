@@ -248,6 +248,10 @@ Rules that prevent the usual damage:
 
 1. Copy `templates/media-spec.json` beside the output and fill every field from the destination and the
    deliverable decision. A `TODO` or `unknown` value is refused by the gate.
+   `characters` lists every character made from a picture that the video shows, with the report
+   `check-character.mjs` of `character-from-picture` wrote and the model that was filmed. A video never
+   shows a character before its `CHARACTER PASS`: make the character first, then film that very model.
+   `[]` is a claim that no such character is in the video, and the deliverable record says so.
 2. Run:
 
 ```powershell
@@ -261,7 +265,8 @@ python <skill-base>/scripts/motion_video_gate.py media --spec media-spec.json --
 5. A failed check is fixed, not argued with. Two failed fix cycles: report the gate output as the
    blocker and stop - do not relabel it done.
 
-What the gate measures, exactly: container, codec, pixel format, resolution, aspect, fps, duration,
+What the gate measures, exactly: that every character listed is the model `character-from-picture` passed
+(`check-character.mjs --verify`), container, codec, pixel format, resolution, aspect, fps, duration,
 counted frames, audio presence/codec/rate/channels, A/V duration and start deltas, `moov` before `mdat`,
 integrated loudness and true peak, black intervals, declared frozen intervals, byte ceiling, and the
 contrast of the three sampled frames. It does not judge content - that is the deliverable record.
@@ -345,6 +350,10 @@ Stop and report, do not guess, when any of these is true:
 - **`ui-design`** owns tokens and layout; **`creative-designer`** owns the universal 120/200/320 scale;
   **`icon-design`** owns motion inside an icon's parts; **`senior-frontend-engineering`** owns the frame
   budget and INP; **`game-client-2d`/`game-client-3d`** own the game loop.
+- **`character-from-picture`** owns every character made from the owner's picture: the turnaround sheet,
+  the part-by-part build in Blender and its `CHARACTER PASS`. This skill films only a character that
+  passed, and its gate refuses one that did not. A video does not start with the character: a clay or
+  close-enough model is never filmed as the owner's character.
 - **`windows-vm-studio`** owns clean OS capture; **`live-preview-gate`** owns showing a running preview
   to the owner; **`organizer`** owns where the spec, frames and output live (run sink, never the repo
   root); **`project-quality-chain`** owns the final done block; **`senior-work-audit`** owns the
@@ -355,8 +364,8 @@ Stop and report, do not guess, when any of these is true:
 - `scripts/motion_video_gate.py` - the two subcommands above. Exit 0 pass, 1 failed check, 2 cannot run.
   Needs Python 3.10+ (this host: 3.14.4). Every `scripts/` and `templates/` path in this file resolves
   against the skill's base directory, which the loader reports.
-- `scripts/make_fixtures.py` - regenerates three passing and five failing fixtures (media faststart,
-  black/frozen, loudness/sync, motion property, motion duration/reduced-motion) so the gate can be
+- `scripts/make_fixtures.py` - regenerates three passing and six failing fixtures (media faststart,
+  black/frozen, loudness/sync, a character never passed, motion property, motion duration/reduced-motion) so the gate can be
   re-proven on any machine with ffmpeg. `--out` is required: point it at the run sink, never the repo
   root.
 

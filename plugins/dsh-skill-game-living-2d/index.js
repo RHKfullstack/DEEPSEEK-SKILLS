@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 
 // One skill, one plugin. Added 2026-12-15: the owner of living characters in 2D games.
 // 1.2.0 (2026-12-18): 2D characters go through Blender (render_sprites.py, sprite sheets, likeness gate P09-P13).
+// 1.3.0 (2026-12-18): sheets are filmed only from a model character-from-picture passed (P14).
 const BODY = readFileSync(new URL("./SKILL.md", import.meta.url), "utf8");
 const BASE = fileURLToPath(new URL("./", import.meta.url)).replace(/[\\/]+$/, "");
 

@@ -260,8 +260,33 @@ def run_media(args: argparse.Namespace) -> int:
         if not aspect_match:
             raise SpecError("aspect must look like 16:9")
         aspect_w, aspect_h = float(aspect_match.group(1)), float(aspect_match.group(2))
+        characters = spec.get("characters")
+        if not isinstance(characters, list) or not all(
+            isinstance(c, dict) and isinstance(c.get("report"), str) and isinstance(c.get("model"), str) for c in characters
+        ):
+            raise SpecError(
+                'characters is required: every character made from a picture that the video shows, each '
+                '{"report": ".work/character/<id>/character-report.json", "model": "<the .blend or .glb filmed>"}, '
+                "or [] when it shows none"
+            )
     except SpecError as exc:
         die(str(exc))
+
+    # Every character in the video is the model character-from-picture passed, never one that only looks close.
+    if characters:
+        node = find_tool("node", None)
+        gate_js = next((p for p in (
+            os.environ.get("CHARACTER_GATE", ""),
+            str(Path(__file__).resolve().parents[2] / "dsh-skill-character-from-picture" / "scripts" / "check-character.mjs"),
+        ) if p and Path(p).is_file()), None)
+        if not node or not gate_js:
+            die("characters are listed, but node or check-character.mjs (character-from-picture) was not found; set CHARACTER_GATE")
+        for index, character in enumerate(characters):
+            code, output = run([node, gate_js, "--verify", str(resolve(base_dir, character["report"])),
+                                "--model", str(resolve(base_dir, character["model"]))], timeout=120)
+            gate.check(f"character.{index}.passed", code == 0, output.strip().splitlines()[-1] if output.strip() else f"exit {code}")
+    else:
+        gate.check("character.none", True, "the spec says the video shows no character made from a picture")
 
     ffprobe = find_tool("ffprobe", args.ffprobe)
     ffmpeg = find_tool("ffmpeg", args.ffmpeg)

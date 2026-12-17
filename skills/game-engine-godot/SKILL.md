@@ -1,11 +1,11 @@
 ---
 name: game-engine-godot
-description: "Use when a 3D game's characters must move like living bodies, in a browser or a Windows exe, and when the owner's reference picture must become a 3D character (2D games use game-living-2d). Blender builds every character and place to copy the owner's picture, and Godot only puts them on stage. Has a tool finder, a design-sheet template that draws each character and the place as the game shows them, and check-godot.mjs, which refuses a character or place unlike its reference and statues."
+description: Use when the owner asks for a 3D game whose characters must move like living bodies, in a browser or a Windows exe (2D games use game-living-2d). Each character comes from character-from-picture first, and its passed model is rigged, given clips and put on stage here. Blender builds the place, and Godot only puts things on stage. Has a tool finder, a design-sheet template and check-godot.mjs, which refuses a character or place unlike its reference, a model that never passed, and statues.
 ---
 
 ---
 name: game-engine-godot
-description: "Use when a 3D game's characters must move like living bodies, in a browser or a Windows exe, and when the owner's reference picture must become a 3D character (2D games use game-living-2d). Blender builds every character and place to copy the owner's picture, and Godot only puts them on stage. Has a tool finder, a design-sheet template that draws each character and the place as the game shows them, and check-godot.mjs, which refuses a character or place unlike its reference and statues."
+description: "Use when the owner asks for a 3D game whose characters must move like living bodies, in a browser or a Windows exe (2D games use game-living-2d). Each character comes from character-from-picture first, and its passed model is rigged, given clips and put on stage here. Blender builds the place, and Godot only puts things on stage. Has a tool finder, a design-sheet template and check-godot.mjs, which refuses a character or place unlike its reference, a model that never passed, and statues."
 ---
 
 # Game Engine: Godot and Blender
@@ -14,12 +14,17 @@ This skill builds games on a real engine. Use it whenever characters must move l
 a Windows `.exe` and **in a browser**: action, fighting, adventure, platform games, idle and
 auto-battler RPGs.
 
-**The owner's picture is the reference, and the character is a copy of it.** The owner gives the
-reference picture, or says yes to one made with `mcp__imgen__generate_image` from their words. An image
-model makes pictures only; there is no 3D-model service. You build every character and every place
-yourself in **Blender**, by script, until the render of the model matches the reference
-(`check-likeness.mjs`, Step 3b). **Godot is only the stage**: it loads what Blender made, lights it,
-moves it, tests it and exports the game. It never makes a character, a place or scenery of its own.
+**The owner's picture is the reference, and the character is a copy of it.** Every character is made first
+with **`character-from-picture`**: a turnaround sheet the owner approves, a blockout, then one part at a time
+with the head first, each matched in front, left, right and back views, until `check-character.mjs` prints
+`CHARACTER PASS`. This skill takes that passed model, rigs it and gives it clips inside its own `.blend` (then
+runs `check-character.mjs` again), and puts it on stage. An image model makes pictures only; there is no
+3D-model service. The place is built here, in **Blender**, after the owner's picture of it. **Godot is only
+the stage**: it loads what Blender made, lights it, moves it, tests it and exports the game. It never makes a
+character, a place or scenery of its own.
+
+**Open Godot only for a game the owner asked for.** When they ask for a character, a model or a picture
+turned into 3D, and no game, use `character-from-picture` alone: no Godot, no scene, no arena, no demo.
 
 **2D or 3D is the owner's choice.** This skill is the 3D one. When they ask for a 2D game, or name a game
 that is 2D, load `game-living-2d` instead: it makes their pictures live without Godot. Never make a 2D game
@@ -171,10 +176,17 @@ and ask the owner for another view before you guess a large part.
 
 2. **Write it down** under the character in `design.json`: `"reference": "res://refs/<who>.png"` and
    `"reference_given"`: the owner's words when they gave or approved that picture, quoted.
-3. **Build the model in Blender** by script (Step 3b). Run scripts with the `gametools` MCP job
-   `blender_script` when it is loaded, or with the command under "Blender without a window".
+3. **Make the character with `character-from-picture`** (turnaround sheet, blockout, the head first, then
+   each part in four views) until `CHARACTER PASS`. Add the skeleton and the clips in its `.blend` with the
+   starting points below, export with its `export_glb.py`, and run its `check-character.mjs` again. Name the
+   export in `cast.<name>.model` and the report in `cast.<name>.character`
+   (`.work/character/<id>/character-report.json`): `check-godot.mjs` refuses a model it did not pass (G16).
+   Run Blender with the `gametools` MCP job `blender_script` when it is loaded, or with the command under
+   "Blender without a window".
 
-Starting points that live inside Blender. They give a skeleton and clips, never the look:
+Starting points that live inside Blender. They give a skeleton and clips, never the look. Use them in the
+character's own `.blend` after its parts have passed. A look they change must pass `character-from-picture`
+again:
 
 | Start | Gives | Limit |
 |---|---|---|
@@ -231,9 +243,11 @@ List what a file really contains before you plan around it:
 
 It exits 1 when the model has no skeleton or no clips.
 
-## Step 3b: Copy the reference, round by round, until it matches
+## Step 3b: The game must draw it as the reference shows it
 
-A character is done when the game draws it the way the reference shows it, not when it looks close.
+`character-from-picture` matched the model to the sheet in four views. Here the game's own shading, outline
+and light are checked as well: a character is done when the game draws it the way the reference shows it,
+not when it looks close.
 What is compared is what the player sees: the model with the game's shading, outline and light. A model
 that looks right in Blender can still fail here. Work in rounds, and in every round look at the details
 yourself:
@@ -386,6 +400,7 @@ node <base>/scripts/check-godot.mjs --root <project> --exe <out.exe>
 | G13 | A web game that is missing, older, throws errors, shows statues, has the wrong light, is slow, stands still for more than 1.5 s while it is played, or is over 40 MB to download |
 | G14 | A character without the owner's reference or their words for it, a reference that is a picture of a model, or a character that, drawn by the game alone with its own look, fails `check-likeness.mjs` |
 | G15 | A place without the owner's picture of it, their words for it or `stage.view`, a reference a program made, or a stage that, drawn by the game alone from `stage.view`, fails `check-place.mjs` |
+| G16 | A character without `cast.<name>.character`, or whose model is not the one `check-character.mjs` of `character-from-picture` passed (`--verify`): never made that way, changed after its pass, or a report that failed |
 
 Fix the cause and run it again. The last run before you report must have the pictures, so without
 `--no-shots`. `run-godot-fixtures.mjs` proves the gate itself after you change it.
@@ -438,6 +453,7 @@ Stop and report instead of working around the problem when:
 - the place has no picture from the owner, or still fails `check-place.mjs` after 12 rounds: ask, or report what differs
 - the owner asks for a hero you cannot build in Blender to match their picture
 - the owner wants 2D characters: this template is 3D, so go on with `game-living-2d`
+- the owner asked for a character and no game: use `character-from-picture` and open no Godot
 - a paid pack, a paid editor licence or a billed image run is needed
 - the game copies the characters, names or art of an existing game
 

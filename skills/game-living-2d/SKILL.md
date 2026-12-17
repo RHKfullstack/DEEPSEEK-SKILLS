@@ -52,9 +52,14 @@ owner may give a side view or a turn-around too.
 
 ## Step 2 - build it in Blender, until it is the character in the picture
 
-Build the model the way `game-engine-godot` Step 3 says: a skeleton with clips to start from
-(`<godot-base>/scripts/restyle.py`, `sculpt.py`, the KayKit skeletons in GameTools), and its shapes and
-colours read off the owner's picture. Then compare, round after round, and fix what differs:
+Make the character with **`character-from-picture`**, the way an artist does: a turnaround sheet of front,
+left, right and back that the owner approves, a blockout, then one part at a time (the head and face first,
+then the hair, the body, the arms, the legs), each matched in all four views, in the look of the picture
+(flat cel colour and ink, never clay), until its `check-character.mjs` prints `CHARACTER PASS`. Then give
+it a skeleton and clips in its own `.blend` (`<godot-base>/scripts/restyle.py`, `sculpt.py`, the KayKit
+skeletons in GameTools) and run `check-character.mjs` again. Name its report in `character` of the sprite
+spec: `check-puppets` refuses a sheet filmed from any other model (`P14`). Then compare the side the game
+shows, round after round, and fix what differs:
 
 ```powershell
 $blender = (Get-Content "$HOME/GameTools/tools.json" -Raw | ConvertFrom-Json).blender.path
@@ -185,15 +190,16 @@ node <engine-base>/scripts/check-runtime.mjs --root . --dist dist
 | P11 | a frame is empty, or the body touches the edge of its frame |
 | P12 | its feet leave the ground line while it stands or walks, or it walks away inside its frame |
 | P13 | a clip a fight needs is missing, or a clip that moves has one frame |
+| P14 | the model it was filmed from is not the one `check-character.mjs` of `character-from-picture` passed: no `character` report in its spec, a report that failed, or a model changed after its pass |
 
-P02 to P06 judge a cut-out body; P04, P05 and P09 to P13 judge a sheet. `check-puppets` runs Blender
+P02 to P06 judge a cut-out body; P04, P05 and P09 to P14 judge a sheet. `check-puppets` runs Blender
 itself for `P10` (`--blender`, `BLENDER` or `GameTools/tools.json`).
 
 `check-art` also refuses a character without a body (`A15`) and a body made from another picture (`A18`).
 `check-runtime` refuses a flat picture where a body belongs or a body that does not bend (`R17`), and
 characters that stand in the air (`R18`).
 
-Proof that the gate still refuses: `node <base>/scripts/run-fixtures.mjs` prints `CASES 20 | MISMATCH 0`. It films
+Proof that the gate still refuses: `node <base>/scripts/run-fixtures.mjs` prints `CASES 22 | MISMATCH 0`. It films
 the free KayKit knight of GameTools for the test only; that knight is never a reference and never ships.
 
 After the gates, open the pictures in `.work/game-runtime/` and take a few in the middle of a fight. A gate

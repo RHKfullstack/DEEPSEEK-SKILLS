@@ -35,6 +35,9 @@ export function findBlender(given) {
   return [given, process.env.BLENDER, recorded].find((p) => p && existsSync(p));
 }
 
+export const findCharacterGate = () =>
+  [process.env.CHARACTER_GATE, join(HERE, "..", "..", "dsh-skill-character-from-picture", "scripts", "check-character.mjs")].find((p) => p && existsSync(p));
+
 export const findLikenessGate = (given) =>
   [given, process.env.LIKENESS_GATE, join(HERE, "..", "..", "dsh-skill-game-art-pipeline", "scripts", "check-likeness.mjs")].find((p) => p && existsSync(p));
 
@@ -148,6 +151,19 @@ export function checkSheet(root, asset, kind, fail, { blender, likenessGate } = 
     if (drift > DRIFT * tall) fail("P12", `in ${name} it moves ${((drift / tall) * 100).toFixed(0)}% of its height inside its frame - use a clip that ${name === "idle" ? "stands" : "walks"} in place; the game carries the body`);
   }
   checkLikeness(root, asset, data, fail, { blender, likenessGate });
+  checkMadeFromPicture(root, data, fail);
+}
+
+/** P14: the model the sheet was filmed from is the very model character-from-picture passed. */
+function checkMadeFromPicture(root, data, fail) {
+  const specFile = data.spec ? resolve(root, data.spec) : "";
+  if (!specFile || !existsSync(specFile)) return; // P10 already refuses a sheet without its spec
+  const spec = JSON.parse(readFileSync(specFile, "utf8"));
+  if (!spec.character || /^REPLACE/i.test(String(spec.character))) return fail("P14", "its spec names no character report: make the character with character-from-picture first (a turnaround sheet the owner approved, a blockout, the head first, then each part in four views) and name its .work/character/<id>/character-report.json in character");
+  const verify = findCharacterGate();
+  if (!verify) return fail("P14", "check-character.mjs was not found: install character-from-picture next to this skill, or set CHARACTER_GATE");
+  const r = spawnSync(process.execPath, [verify, "--verify", resolve(root, spec.character), "--model", resolve(root, data.model ?? "")], { encoding: "utf8", timeout: 120000 });
+  if (r.status !== 0) fail("P14", `${`${r.stdout}${r.stderr}`.trim().replace(/^NOT VERIFIED /, "")} - film the model check-character.mjs passed, or run it again after the change`);
 }
 
 /** P10: films the model that ships in the pose and view of the owner's picture, and holds the two side by side. */

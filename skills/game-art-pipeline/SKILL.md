@@ -283,6 +283,12 @@ which must be on PATH (`winget install Gyan.FFmpeg`).
 
 ## Step 4c — is the built character the one in the picture?
 
+Every character, 2D or 3D, is built first with **`character-from-picture`**: a turnaround sheet of front,
+left, right and back views that the owner approves, a blockout, then one part at a time with the head and face
+first, each matched in all four views in the look of the picture (never clay), until `CHARACTER PASS`. The
+image tool only makes the owner's reference and the missing views of its turnaround, after asking. It never
+makes the character itself. What follows checks the character once more as the game draws it.
+
 A 3D character is drawn by the game alone, with the game's own shading, outline and light, from the side
 and in the pose its reference shows (`-- --likeness` in `game-engine-godot`), and held against the cut-out
 reference:

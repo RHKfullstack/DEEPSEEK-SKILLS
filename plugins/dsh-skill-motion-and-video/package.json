@@ -1,6 +1,6 @@
 {
   "name": "dsh-skill-motion-and-video",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Use when a page needs a transition, when an icon or a card must animate, when someone asks for a video, a GIF, a screen recording or a demo clip, and when a model does not know which tool to reach for - add motion and produce the file, then prove it with the gate that checks properties, durations, reduced motion, codec, duration, counted frames, A/V sync, loudness and faststart.",
   "type": "module",

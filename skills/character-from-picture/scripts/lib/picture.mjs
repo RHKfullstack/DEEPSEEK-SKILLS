@@ -12,7 +12,7 @@ export const CANVAS = Object.freeze({ width: 768, height: 640, body: 576, feet: 
 export const VIEWS = Object.freeze(["front", "left", "right", "back"]);
 // PNG text keys that only a program writes: Blender (Camera, RenderTime, Scene), this skill's own renders (Views),
 // the likeness and sprite tools. A reference picture never has them.
-export const MADE_KEYS = Object.freeze(["Camera", "RenderTime", "Render Time", "Scene", "Likeness", "Sprites", "Views", "Parts"]);
+export const MADE_KEYS = Object.freeze(["Camera", "RenderTime", "Render Time", "Scene", "Likeness", "Sprites", "Views", "Parts", "Film"]);
 
 export class Usage extends Error {}
 

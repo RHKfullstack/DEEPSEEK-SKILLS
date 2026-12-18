@@ -28,5 +28,6 @@
   "max_frozen_s": null,
   "sample_frames_s": [0.0, 3.0, 5.9],
   "min_frame_contrast": 16,
-  "characters": [{ "report": "TODO: .work/character/<id>/character-report.json, or make this list empty when no character made from a picture is shown", "model": "TODO: the .blend or .glb that was filmed" }]
+  "request": "TODO: the owner's own words asking for this video, copied as they wrote them",
+  "characters": [{ "report": "TODO: .work/character/<id>/character-report.json, or make this list empty when no character made from a picture is shown", "model": "TODO: the .blend or .glb that was filmed", "film": "TODO: the film.json that character-from-picture's film.py wrote when it filmed this model" }]
 }

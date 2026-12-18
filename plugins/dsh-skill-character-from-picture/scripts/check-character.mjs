@@ -5,7 +5,7 @@
 //
 // Usage:
 //   node check-character.mjs --character CHARACTER.json [--root DIR] [--blender EXE] [--json]
-//   node check-character.mjs --verify .work/character/<id>/character-report.json --model FILE [--root DIR]
+//   node check-character.mjs --verify .work/character/<id>/character-report.json --model FILE [--film FILM.json] [--root DIR]
 //
 // Refuses (exit 1):
 //   K1 sheet     the turnaround does not pass now (views changed, the owner's yes missing or on other files)
@@ -14,7 +14,8 @@
 //   K4 now       the model as it is now, filmed again, fails the whole stage (it changed after it passed, or never matched)
 //   K5 exports   an export is missing, or export_glb.py did not write it from this very .blend
 // Writes .work/character/<id>/character-report.json and .work/character/<id>/final/ (the four views and compare.png).
-// --verify exits 0 only when that report passed and FILE is the .blend it judged or one of its exports.
+// --verify exits 0 only when that report passed and FILE is the .blend it judged or one of its exports. With --film,
+// FILM.json must be what film.py wrote when it filmed that very model in the look it was judged in.
 // Exit 0 pass, 1 refused, 2 usage error or Blender missing.
 
 import { spawnSync } from "node:child_process";
@@ -41,7 +42,7 @@ function args(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--json") o.json = true;
-    else if (["--character", "--root", "--blender", "--verify", "--model"].includes(a) && argv[i + 1]) o[a.slice(2)] = argv[++i];
+    else if (["--character", "--root", "--blender", "--verify", "--model", "--film"].includes(a) && argv[i + 1]) o[a.slice(2)] = argv[++i];
     else throw new Usage(`unknown argument ${a}`);
   }
   if (!o.character && !o.verify) throw new Usage("usage: node check-character.mjs --character CHARACTER.json [--root DIR] [--blender EXE] [--json]\n       node check-character.mjs --verify REPORT --model FILE [--root DIR]");
@@ -50,7 +51,21 @@ function args(argv) {
 }
 
 /** Whether a passing report covers this model file. Used by the gates of games and videos. */
-export function verifyCharacter(reportPath, modelPath, root = process.cwd()) {
+export function verifyCharacter(reportPath, modelPath, root = process.cwd(), filmPath = null) {
+  const v = verifyModel(reportPath, modelPath, root);
+  if (!v.ok || !filmPath) return v;
+  const ff = resolve(root, filmPath);
+  if (!existsSync(ff)) return { ok: false, why: `${filmPath} does not exist: film the character with film.py (character-from-picture), in the look it passed in` };
+  let f; try { f = JSON.parse(readFileSync(ff, "utf8")); } catch { return { ok: false, why: `${filmPath} is not JSON` }; }
+  const r = JSON.parse(readFileSync(resolve(root, reportPath), "utf8"));
+  if (f.tool !== "film.py") return { ok: false, why: `${filmPath} was not written by film.py: a video shows the character in the look it passed in, filmed by film.py` };
+  if (f.blendSha256 !== r.blendSha256) return { ok: false, why: `${filmPath} filmed another model than the one that passed: film it again` };
+  if (f.reportSha256 !== shaOf(resolve(root, reportPath))) return { ok: false, why: `${filmPath} was filmed against another report: film it again after the last CHARACTER PASS` };
+  if (!["toon", "flat", "painted"].includes(f.look) || !(f.count > 0)) return { ok: false, why: `${filmPath} has no frames in the look the character passed in` };
+  return { ok: true, why: `${v.why}, filmed by film.py in the ${f.look} look (${f.count} frames)` };
+}
+
+function verifyModel(reportPath, modelPath, root) {
   const rf = resolve(root, reportPath), mf = resolve(root, modelPath);
   if (!existsSync(rf)) return { ok: false, why: `${reportPath} does not exist: the character was never passed by check-character.mjs (character-from-picture)` };
   if (!existsSync(mf)) return { ok: false, why: `${modelPath} does not exist` };
@@ -131,7 +146,7 @@ async function main() {
   let o;
   try { o = args(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(2); }
   if (o.verify) {
-    const v = verifyCharacter(o.verify, o.model, o.root);
+    const v = verifyCharacter(o.verify, o.model, o.root, o.film ?? null);
     console.log(`${v.ok ? "VERIFIED" : "NOT VERIFIED"} ${v.why}`);
     process.exit(v.ok ? 0 : 1);
   }

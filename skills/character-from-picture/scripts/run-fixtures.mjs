@@ -65,7 +65,7 @@ writeJson(join(BASE, "refs/fig/parts/parts-map.json"), { tool: "part-map.mjs", l
 writeJson(join(BASE, "refs/fig/turnaround/turnaround.json"), {});
 blender(join(HERE, "render_views.py"), [join(BASE, "fig.json"), "--out", join(TMP, "sheet-film"), "--root", BASE], BASE);
 const film = readJsonF(join(TMP, "sheet-film", "views.json"));
-const sheet = { id: "fig", views: {}, made: {}, lines: {}, approved: { words: WORDS, sha256: {} } };
+const sheet = { id: "fig", views: {}, made: {}, oneSided: [], lines: {}, approved: { words: WORDS, sha256: {} } };
 for (const v of VIEWS) {
   const png = unmarked(readFileSync(join(TMP, "sheet-film", `${v}.png`)));
   writeFileSync(join(BASE, "refs/fig", `${v}.png`), png);
@@ -132,6 +132,10 @@ turnCase("lines-apart", ({ s }) => { s.lines.chin.left += 30; }, { exact: ["T4"]
 turnCase("new-colour-in-back", ({ img, save }) => { const b = img("back"); for (let i = 0; i < b.width * b.height; i++) { const o = i * 4; if (b.data[o + 3] > 128 && b.data[o + 1] > 150 && b.data[o] < 140 && b.data[o + 2] > 140) b.data.set([208, 74, 74], o); } save("back", b); }, { exact: ["T5"] });
 turnCase("no-yes", ({ s }) => { s.approved.words = ""; }, { exact: ["T6"] });
 turnCase("changed-after-yes", ({ img, save, paint }) => { const f = img("front"); paint(f, 380, 300, 6, 6, [246, 213, 195]); save("front", f, false); }, { exact: ["T6"] });
+turnCase("one-sided-not-listed", ({ s }) => { delete s.oneSided; }, { exact: ["T8"] });
+turnCase("flipped-view-not-declared", ({ s }) => { s.made.right = "the left view, flipped"; }, { exact: ["T8"] });
+turnCase("mirror-with-a-one-sided-part", ({ s }) => { s.oneSided = [{ part: "bun", side: "right" }]; s.mirror = { right: "left" }; }, { exact: ["T8"] });
+turnCase("mirror-of-a-symmetric-figure", ({ s }) => { s.mirror = { right: "left" }; s.made.right = "the left view, mirrored"; }, { pass: true });
 turnCase("render-as-view", ({ d, s }) => { const buf = readFileSync(join(TMP, "sheet-film", "front.png")); writeFileSync(join(d, s.views.front), buf); s.approved.sha256.front = sha256(buf); }, { exact: ["T7"] });
 
 // ---- the part map -----------------------------------------------------------------------------------------
@@ -195,11 +199,25 @@ blender(join(HERE, "export_glb.py"), [join(good, "fig.json"), "--root", good], g
 expect("character all stages and the export", node("check-character.mjs", ["--character", "fig.json", "--blender", BLENDER], good), { pass: true });
 const v1 = node("check-character.mjs", ["--verify", ".work/character/fig/character-report.json", "--model", "models/fig.glb"], good);
 report("verify the export that passed", v1.status === 0, `exit=${v1.status}`);
+// the film of a passed character, in the look it passed in
+const filmRun = (d) => spawnSync(BLENDER, ["--background", "--factory-startup", "--python-exit-code", "1", "--python", join(HERE, "film.py"), "--",
+  "fig.json", "--out", ".work/film/turn", "--orbit", "90", "--frames", "1-3", "--size", "480x270", "--background", "#f4efe6"], { cwd: d, encoding: "utf8", maxBuffer: 1 << 26, timeout: 900000 });
+{
+  const f = filmRun(good), film = join(good, ".work/film/turn/film.json");
+  const made = existsSync(film) ? readJsonF(film) : {};
+  report("film the character that passed", f.status === 0 && made.count === 3 && made.look === "toon" && existsSync(join(good, ".work/film/turn/frame_0003.png")), `exit=${f.status} frames=${made.count ?? 0}`);
+  const v = node("check-character.mjs", ["--verify", ".work/character/fig/character-report.json", "--model", "models/fig.blend", "--film", ".work/film/turn/film.json"], good);
+  report("verify the model and its film", v.status === 0, `exit=${v.status}`);
+  writeJson(join(good, ".work/film/other.json"), { ...made, tool: "render_video.py" });
+  const w = node("check-character.mjs", ["--verify", ".work/character/fig/character-report.json", "--model", "models/fig.blend", "--film", ".work/film/other.json"], good);
+  report("verify a film another tool made", w.status === 1, `exit=${w.status}`);
+}
 const changed = join(TMP, "character-changed"); rmSync(changed, { recursive: true, force: true }); cpSync(good, changed, { recursive: true });
 setModel(changed, "nobun");
 expect("character changed after it passed", node("check-character.mjs", ["--character", "fig.json", "--blender", BLENDER], changed), { must: ["K4", "K5"] });
 const v2 = node("check-character.mjs", ["--verify", ".work/character/fig/character-report.json", "--model", "models/fig.blend"], changed);
 report("verify a changed model", v2.status === 1, `exit=${v2.status}`);
+{ const f = filmRun(changed); report("film a model changed after it passed", f.status === 1 && /FILM REFUSED/.test(`${f.stdout}`), `exit=${f.status}`); }
 const skipped = join(TMP, "character-skipped"); rmSync(skipped, { recursive: true, force: true }); cpSync(afterBlockout, skipped, { recursive: true });
 setModel(skipped, "full"); { const c = readJsonF(join(skipped, "fig.json")); c.exports = []; writeJson(join(skipped, "fig.json"), c); }
 expect("character whose parts were never judged", node("check-character.mjs", ["--character", "fig.json", "--blender", BLENDER], skipped), { exact: ["K3"] });

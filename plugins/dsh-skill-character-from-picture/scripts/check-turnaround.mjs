@@ -13,7 +13,11 @@
 //     "views": { "front": "refs/mochi/front.png", "left": "refs/mochi/left.png",
 //                "right": "refs/mochi/right.png", "back": "refs/mochi/back.png" },   cut-out PNGs, one character each
 //     "made": { "front": "the owner's picture", "left": "generate_image from the front, approved", ... },
-//     "mirror": { "right": "left" },          only when nothing on the character is on one side only
+//     "pose": "A-pose, arms 30 degrees from the body, palms in",   the one pose every view is drawn in
+//     "oneSided": [ { "part": "star hair clip", "side": "right" }, { "part": "satchel", "side": "right" } ],
+//                                              every part on one side of the body only, the character's own side;
+//                                              [] when there is none. Written before any view is drawn.
+//     "mirror": { "right": "left" },          a view copied from another, flipped: only when oneSided is []
 //     "lines": { "eyes": { "front": 214, "left": 215, "right": 215, "back": null }, "chin": { ... }, ... },
 //                                              rows on the canvas where each landmark is, measured on out/<view>.png;
 //                                              null where the view cannot show it (no eyes from the back)
@@ -30,6 +34,8 @@
 //   T5 colour    a view has a colour area the front does not have
 //   T6 yes       the owner's words are missing, or a view changed after the owner said yes
 //   T7 made      a view is a picture a program made (a render of a model is never a reference)
+//   T8 one side  oneSided is missing, a view is a flipped copy the sheet does not declare in mirror, or a
+//                character with a part on one side only has a mirrored view (it puts that part on the wrong side)
 // Writes OUT/<view>.png (each view on the canvas: what part-map, render-views and check-part use),
 // OUT/sheet.png (all views side by side with the guidelines drawn across), OUT/turnaround.json and a line
 // in OUT/rounds.jsonl. Exit 0 pass, 1 refused, 2 usage error. No flag loosens the limits.
@@ -47,7 +53,8 @@ export const LIMITS = Object.freeze({
   keyDistance: 18, // T5: a pixel this far from every front colour is a new colour
   newColourArea: 0.015, // T5: a new colour area this big (share of the view) is refused
 });
-const NAMES = { T1: "picture", T2: "back", T3: "sides", T4: "lines", T5: "colour", T6: "yes", T7: "made" };
+const NAMES = { T1: "picture", T2: "back", T3: "sides", T4: "lines", T5: "colour", T6: "yes", T7: "made", T8: "one side" };
+const FLIPPED = /\b(?:mirror\w*|flip\w*|flop\w*|reflect\w*)\b/i;
 const PLACEHOLDER = /^\s*$|REPLACE|\bTODO\b|\bTBD\b|placeholder/i;
 
 function args(argv) {
@@ -75,6 +82,21 @@ export function checkTurnaround(sheetPath, root = process.cwd(), outDir = null) 
   const problems = [], add = (code, say, extra = {}) => problems.push({ code, what: NAMES[code], say, ...extra });
   const views = {}, canvases = {}, info = {};
   const mirrorOf = sheet.mirror ?? {};
+
+  // one side: an artist notes what is on one side of the body before drawing the sides, and never flips a
+  // view of a character that has such a part
+  const oneSided = sheet.oneSided;
+  if (!Array.isArray(oneSided)) add("T8", "oneSided must list every part that is on one side of the body only, such as a hair clip, a satchel or a single glove, with the character's own side (\"left\" or \"right\"); write [] when there is none");
+  else for (const o of oneSided) {
+    if (!o || typeof o.part !== "string" || !o.part.trim() || !["left", "right"].includes(o.side)) add("T8", `oneSided entry ${JSON.stringify(o)} needs a part and its side, "left" or "right" (the character's own side)`);
+  }
+  for (const v of VIEWS) {
+    const how = sheet.made?.[v];
+    if (typeof how === "string" && FLIPPED.test(how) && !mirrorOf[v]) add("T8", `the ${v} view was made by flipping another picture (made.${v} says "${how.slice(0, 80)}"): draw it as its own view${Array.isArray(oneSided) && oneSided.length ? `; ${oneSided.map((o) => o.part).join(", ")} must come out on the character's own side` : ""}`);
+  }
+  if (Object.keys(mirrorOf).length && Array.isArray(oneSided) && oneSided.length) {
+    add("T8", `the sheet mirrors ${Object.entries(mirrorOf).map(([v, from]) => `the ${v} from the ${from}`).join(" and ")}, but ${oneSided.map((o) => `the ${o.part} is on the ${o.side}`).join(" and ")} only; a flipped view puts it on the wrong side. Draw each view`);
+  }
 
   for (const v of VIEWS) {
     if (mirrorOf[v]) continue;

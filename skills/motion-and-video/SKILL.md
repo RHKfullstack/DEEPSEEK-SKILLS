@@ -249,9 +249,16 @@ Rules that prevent the usual damage:
 1. Copy `templates/media-spec.json` beside the output and fill every field from the destination and the
    deliverable decision. A `TODO` or `unknown` value is refused by the gate.
    `characters` lists every character made from a picture that the video shows, with the report
-   `check-character.mjs` of `character-from-picture` wrote and the model that was filmed. A video never
+   `check-character.mjs` of `character-from-picture` wrote, the model that was filmed, and the `film.json` that
+   its `film.py` wrote. The character is filmed with `film.py` only: the same cel colour, shadow and ink line it
+   was judged in. Lighting the model with studio lights and its raw materials makes a plastic or clay figure,
+   another character. Frames from `film.py` are laid into the video as they are. A video never
    shows a character before its `CHARACTER PASS`: make the character first, then film that very model.
    `[]` is a claim that no such character is in the video, and the deliverable record says so.
+   `request` holds the owner's own words asking for the video, copied as they wrote them. When those words ask
+   for a character in 3D, in Blender, as a model or as a turntable, `characters` lists that model: pictures of the
+   character, a reference sheet or a scene of reference planes are not the result, and the gate refuses
+   `[]` (`character.asked`). Never make the request smaller than the owner's words.
 2. Run:
 
 ```powershell
@@ -364,8 +371,8 @@ Stop and report, do not guess, when any of these is true:
 - `scripts/motion_video_gate.py` - the two subcommands above. Exit 0 pass, 1 failed check, 2 cannot run.
   Needs Python 3.10+ (this host: 3.14.4). Every `scripts/` and `templates/` path in this file resolves
   against the skill's base directory, which the loader reports.
-- `scripts/make_fixtures.py` - regenerates three passing and six failing fixtures (media faststart,
-  black/frozen, loudness/sync, a character never passed, motion property, motion duration/reduced-motion) so the gate can be
+- `scripts/make_fixtures.py` - regenerates three passing and seven failing fixtures (media faststart,
+  black/frozen, loudness/sync, a character never passed, a 3D request with no model, motion property, motion duration/reduced-motion) so the gate can be
   re-proven on any machine with ffmpeg. `--out` is required: point it at the run sink, never the repo
   root.
 

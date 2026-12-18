@@ -33,6 +33,7 @@ character, never judged and never called done.
 | `scripts/check-part.mjs` | the stage gate: blockout, then each part in order, then whole; keeps the ledger of stages |
 | `scripts/export_glb.py` | exports the finished .blend to GLB and notes which .blend it came from |
 | `scripts/check-character.mjs` | the last gate: checks everything again, films the model as it is now; `--verify` for games and videos |
+| `scripts/film.py` | films the passed character for a video or a turntable, in the look it passed in, with its walk or any clip |
 | `scripts/run-fixtures.mjs` | proves the gates refuse what they say. Fixture only, with a test figure made of simple shapes |
 
 Every `scripts/` path resolves against the base directory the loader reports for this skill (`<base>`). Blender is the
@@ -40,20 +41,43 @@ one in `GameTools/tools.json`. Never download another, and never install anythin
 
 ## What this skill does, and what it does not
 
-- It makes **a character**, and that is all. It does not open Godot, write a scene, make a game, an arena or a level,
-  or make a video. Do those only when the owner asked for them in their own words, and only with the passed model
+- It makes **a character**, and that is all, plus its film when a video was asked for (Step 8). It does not open
+  Godot, write a scene, make a game, an arena or a level, or cut a video. Do those only when the owner asked for them in their own words, and only with the passed model
   (`check-character.mjs --verify`). A 2D game takes the model to `game-living-2d`, a 3D game to `game-engine-godot`,
   a video to `motion-and-video`.
 - It never makes up a reference. The only references are the owner's pictures and views the owner approved. No sample,
   no stock picture, no placeholder, no "example" character, in Blender or anywhere else.
 - Only the owner approves. An AI lead, a planner, a reviewer agent or your own judgement is never an approval.
   Approval is the owner's own words in the chat, written down as they said them.
+- A character the owner asked to have **generated** goes through this skill too, as soon as they want it in 3D or in
+  Blender. The generated front picture, once the owner says yes to it, is the reference.
+- When the owner asks for the character in 3D or in Blender, **the result is the model** with `CHARACTER PASS`.
+  A reference pack, a Blender scene that holds only reference pictures, or a video of the pictures is not that
+  result. Never deliver one in its place, and never make the request smaller without asking the owner.
+- Never build the whole character in one script, as a "previs", a "proof of concept" or an "interpretation" of the
+  picture. A model made outside the stages below is never shown, filmed or put in a video. Eyes are never balls
+  set on the face, and the look is never a plastic or clay render (see "The look follows the picture").
+- Pictures come from the `generate_image` tool only. Never read `.credentials.yaml` or any other key file, and never
+  call an image service from a script of your own.
 
 ## Step 1 - the owner's picture
 
 Save what the owner gave, unchanged, under `refs/<id>/` (`<id>` is a short name for the character). Write down their
 words about it: who it is, what matters to them. Look at it closely: the head-to-body ratio, the shape of the eyes,
 the hair masses, every piece of clothing, every colour, the line weight, how much shading there is.
+
+When the owner asked for a new character instead of giving one, make its front with `generate_image`, already in the
+sheet pose below, show it to them and wait for their yes. That picture is then the owner's picture.
+
+**The sheet pose.** A model sheet is drawn in one calm pose that every view can show: standing straight, feet a
+little apart under the hips, arms down and a little away from the body (an A-pose), hands open, head level, nothing
+blowing in the wind. When the owner's picture is in an action pose, first make its front in the sheet pose with
+`generate_image` and `reference_images: [their picture]`, the same character in every detail, and get their yes.
+Write the pose in one line in `sheet.json` as `pose`, such as "A-pose, arms 30 degrees from the body, palms in".
+
+**One side only.** Before any side is drawn, list in `oneSided` every part that is on one side of the body only,
+with the character's own side: a hair clip on her right, a satchel on her right hip, a single glove. `[]` when
+there is none. This list decides what each side view shows.
 
 ## Step 2 - the turnaround sheet
 
@@ -63,34 +87,53 @@ That way every view is the same character at the same size.
 
 - When the owner gives the left, right or back view, use theirs.
 - Make every view they did not give **automatically**, without asking first: the owner wants the missing views
-  made for them. Use `generate_image` with the owner's front picture as the image reference, one view per call:
-  - the same character, art style, colours, proportions, line weight and shading as the front, standing in the
-    same pose and at the same size, the whole body in the frame, a flat view with no perspective, on one plain
-    background colour
+  made for them. Draw them the way an artist draws a sheet, **all on one page in one picture**: one `generate_image`
+  call with `reference_images: [the front]`, asking for a character turnaround sheet with four columns (front, left
+  side, right side, back), the same character in the same sheet pose and at the same size, feet on one line, flat
+  views with no perspective, on one plain background colour. Views drawn one by one in separate calls drift apart:
+  another pose, a cape that appears in one view only, a buckle that moves. In the prompt, spell out:
+  - the same art style, colours, proportions, line weight and shading as the front
   - the left view: turned 90 degrees so its own left side faces the viewer and it looks towards the picture's
     left edge. The right view: its right side, looking towards the right edge. The back view: turned 180 degrees
+  - every part of `oneSided` by name: shown in the view of its own side, hidden behind the body or only peeking
+    out in the other side view, and on the matching side of the back view
+  - the arms keep the pose's angle in every view. Seen from the side, an A-pose arm hangs over the side of the body
+    with the hand at the hip line. It is never behind the back or in front of the belly
+  - the back shows what is behind each part: the back of the hair, of the hood, of the clothes. A part fixed to the
+    front (the face, a buckle, a clasp, buttons, a front pocket) is never drawn on the back
+  - long parts, such as a cape, a scarf, a hem or the hair ends, end on the same line in every view
   - the face in profile follows "The face is drawn on the face" below: eyes and mouth inside the outline
   - nothing the front does not show, and nothing left out. Hair buns, clothes, the star, the boots: all of it
   Never make a view from a render of a model, and never start from a sample picture. Write what made each view in
-  `made`, such as "generate_image from the owner's front picture".
+  `made`, such as "generate_image turnaround sheet from the owner's front picture".
+- A column that comes out wrong is drawn again on its own: `generate_image` with `reference_images: [the front,
+  the sheet]`, naming the one thing to fix. **Never flip one side to make the other**: it puts every part of
+  `oneSided` on the wrong side, and the gate refuses it (T8). Only a character whose `oneSided` is `[]` may use
+  `mirror`.
 - Cut every view out with `<art-base>/scripts/key_sprite.py` (`<art-base>` is the base of `game-art-pipeline`) on
   a transparent background, one character per picture, as `refs/<id>/front.png`, `left.png`, `right.png` and
   `back.png`. Keep the owner's own picture unchanged beside them.
-- A made view that the gate refuses (T2 to T5) is made again, up to three times per view. Then show the owner
+- A made view that the gate refuses (T2 to T5, T8) is made again, up to three times per view. Then show the owner
   the best sheet with the problems and ask.
+- Before the owner sees it, look at the sheet yourself as an artist would, part by part across the four columns:
+  each part where it should be in each view, the one-sided parts on their own side, the arms at one angle, the
+  hem, the hands, the boots and the hair ends on the same lines, nothing on the back that belongs to the front.
 - Write `refs/<id>/sheet.json` (its fields are in the header of `check-turnaround.mjs`). `lines` gives at least four
   landmarks, rows measured on `refs/<id>/turnaround/<view>.png`: run the gate once, read the rows, write them, run it
   again. `null` marks a view that cannot show a landmark (no eyes from the back).
-- Show the owner `refs/<id>/turnaround/sheet.png`, the four views side by side with the guidelines across. Write their
-  yes in `approved.words` exactly as they said it, and the sha256 of each file they saw.
+- Show the owner `refs/<id>/turnaround/sheet.png`, the four views side by side with the guidelines across, and
+  **stop**: no Blender, no scene and no video before their yes. Write their yes in `approved.words` exactly as they
+  said it, and the sha256 of each file they saw. Views you made are not approved until then; never call them
+  approved in a plan or a report.
 
 ```
 node <base>/scripts/check-turnaround.mjs --sheet refs/<id>/sheet.json
 ```
 
 It refuses a view whose back is not the front from behind (T2), sides that are not one character turned (T3),
-landmarks that sit higher in one view (T4), a colour the front does not have (T5), a missing or stale yes (T6) and a
-render passed off as a view (T7). Fix the views, never the limits. A view the owner did not approve is not a reference.
+landmarks that sit higher in one view (T4), a colour the front does not have (T5), a missing or stale yes (T6), a
+render passed off as a view (T7), and a missing `oneSided` list or a flipped view of a character with a part on one
+side (T8). Fix the views, never the limits. A view the owner did not approve is not a reference.
 
 ## Step 3 - the parts, head first
 
@@ -240,6 +283,28 @@ node <base>/scripts/check-character.mjs --verify .work/character/<id>/character-
 
 It exits 0 only when that report passed and the file is the `.blend` it judged or one of its exports.
 
+## Step 8 - filming the character for a video or a turntable
+
+A video shows the character the owner said yes to, in the very look it was judged in. Film it only with `film.py`:
+
+```
+blender -b --factory-startup --python-exit-code 1 --python <base>/scripts/film.py -- characters/<id>.json --out .work/film/<shot> [--clip walk] [--orbit 360] [--frames 1-48] [--size 1920x1080] [--background #f4efe6]
+```
+
+It refuses a character without `CHARACTER PASS` or a model changed after it, and films with render_views.py's own
+cel colour, shadow tone and ink line, at the same line width on the body, with an orthographic camera that follows
+the character. `--clip` plays an action of the model's armature, such as the walk the owner asked for, and
+`--orbit 360` turns the camera all the way around. Never light the model with studio lights and its raw materials,
+never add bloom, soft shadows or ambient occlusion over it, and never film another copy of it: each of those makes
+a plastic or clay figure, another character. Lay the frames into the video as they are (`motion-and-video`), and
+give that skill's spec the `film.json` next to the frames. Before the video is shown, open frame 1, a middle frame
+and the last one and set them beside `refs/<id>/turnaround/sheet.png`: the same face, eyes drawn on the face, the
+same colours and the same line.
+
+```
+node <base>/scripts/check-character.mjs --verify .work/character/<id>/character-report.json --model models/<id>.blend --film .work/film/<shot>/film.json
+```
+
 ## Codes
 
 | Code | Gate | Refuses |
@@ -251,6 +316,7 @@ It exits 0 only when that report passed and the file is the `.blend` it judged o
 | T5 colour | turnaround | a view has a colour area the front does not have |
 | T6 yes | turnaround | the owner's words missing, or a view changed after their yes |
 | T7 made | turnaround | a view is a picture a program made, such as a render |
+| T8 one side | turnaround | no `oneSided` list, a flipped view not declared in `mirror`, or a mirror of a character with a part on one side |
 | U1 overlap | part map | one area claimed by two parts |
 | U2 left over | part map | more than 2% of a view in no part |
 | U3 empty | part map | a part with no pixels in a view not marked hidden |
@@ -277,6 +343,8 @@ Stop and ask the owner when:
 - a stage refuses twelve rounds (C9)
 - Blender is not in `GameTools/tools.json` (never download it)
 - the owner's picture and their words disagree (the words say a red scarf, the picture has none)
+- the owner asked for the character in 3D or in Blender and the model cannot reach `CHARACTER PASS`: say so plainly.
+  Never hand over the sheet, a reference scene or a video of pictures as if it were the 3D result
 
 Never loosen a limit, mark an approval yourself, judge against a picture the owner did not approve, or show a model
 that has not passed as if it were the character.

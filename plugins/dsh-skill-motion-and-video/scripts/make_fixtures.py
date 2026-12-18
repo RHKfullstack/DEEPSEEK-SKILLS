@@ -61,6 +61,7 @@ BASE_MEDIA_SPEC = {
     "max_frozen_s": None,
     "sample_frames_s": [0.0, 1.0, 1.9],
     "min_frame_contrast": 16,
+    "request": "Fixture only: a two-second test clip of a moving bar",
     "characters": [],
 }
 
@@ -180,7 +181,12 @@ def main() -> int:
     # A character the video shows that character-from-picture never passed: its report is missing.
     write_json(
         out / "media-fail-character.json",
-        dict(BASE_MEDIA_SPEC, file="pass.mp4", characters=[{"report": "no-such-report.json", "model": "pass.mp4"}]),
+        dict(BASE_MEDIA_SPEC, file="pass.mp4", characters=[{"report": "no-such-report.json", "model": "pass.mp4", "film": "no-such-film.json"}]),
+    )
+    # The owner asked for their character in 3D in Blender, and the video lists no model: pictures only.
+    write_json(
+        out / "media-fail-asked.json",
+        dict(BASE_MEDIA_SPEC, file="pass.mp4", request="Fixture only: make the character in 3D in Blender and show the result in a video"),
     )
     write_json(
         out / "media-fail-black.json",

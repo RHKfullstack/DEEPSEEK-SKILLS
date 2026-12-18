@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 // One skill, one plugin. Added 2026-12-18: every character made from the owner's picture, the way an artist works.
+// 1.1.0 (2026-12-18): T8 one side (no flipped views of a one-sided character), the sheet pose, all views drawn on one page from reference_images, stop at the sheet for the owner's yes, a 3D request ends in the model, film.py films the passed character for videos in the look it passed in.
 const BODY = readFileSync(new URL("./SKILL.md", import.meta.url), "utf8");
 const BASE = fileURLToPath(new URL("./", import.meta.url)).replace(/[\\/]+$/, "");
 

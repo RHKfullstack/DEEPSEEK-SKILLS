@@ -30,6 +30,8 @@ CONTAINERS = ("mp4", "webm", "gif")
 TIMES = re.compile(r"^-?\d*\.?\d+(?:ms|s)$", re.I)
 TIME_VALUE = re.compile(r"(-?\d*\.?\d+)(ms|s)\b", re.I)
 PLACEHOLDER = re.compile(r"(TODO|TBD|FIXME|CHANGEME|FILL[_-]?ME|unknown)", re.I)
+# The owner's words ask for a model: 3D, Blender, a model, a turntable. Such a video films the model that passed.
+ASKS_MODEL = re.compile(r"(?<![a-z0-9])3\s*-?\s*d(?![a-z0-9])|blender|\bmodel|\bmodelo|turntable", re.I)
 TIMING_FN = re.compile(r"(?:cubic-bezier|steps|linear)\([^)]*\)", re.I)
 
 
@@ -260,14 +262,20 @@ def run_media(args: argparse.Namespace) -> int:
         if not aspect_match:
             raise SpecError("aspect must look like 16:9")
         aspect_w, aspect_h = float(aspect_match.group(1)), float(aspect_match.group(2))
+        request = spec.get("request")
+        if not isinstance(request, str) or not request.strip():
+            raise SpecError(
+                "request is required: the owner's own words asking for this video, copied as they wrote them, "
+                "in their language"
+            )
         characters = spec.get("characters")
         if not isinstance(characters, list) or not all(
             isinstance(c, dict) and isinstance(c.get("report"), str) and isinstance(c.get("model"), str) for c in characters
         ):
             raise SpecError(
                 'characters is required: every character made from a picture that the video shows, each '
-                '{"report": ".work/character/<id>/character-report.json", "model": "<the .blend or .glb filmed>"}, '
-                "or [] when it shows none"
+                '{"report": ".work/character/<id>/character-report.json", "model": "<the .blend or .glb filmed>", '
+                '"film": "<the film.json film.py wrote>"}, or [] when it shows none'
             )
     except SpecError as exc:
         die(str(exc))
@@ -282,9 +290,25 @@ def run_media(args: argparse.Namespace) -> int:
         if not node or not gate_js:
             die("characters are listed, but node or check-character.mjs (character-from-picture) was not found; set CHARACTER_GATE")
         for index, character in enumerate(characters):
+            film = character.get("film")
+            if not isinstance(film, str) or not film.strip():
+                gate.fail(
+                    f"character.{index}.film",
+                    "no film: the video shows the character in the look it passed in, filmed with character-from-picture's "
+                    "film.py; list the film.json it wrote. A render with other materials or lights is another character",
+                )
+                continue
             code, output = run([node, gate_js, "--verify", str(resolve(base_dir, character["report"])),
-                                "--model", str(resolve(base_dir, character["model"]))], timeout=120)
+                                "--model", str(resolve(base_dir, character["model"])),
+                                "--film", str(resolve(base_dir, film))], timeout=120)
             gate.check(f"character.{index}.passed", code == 0, output.strip().splitlines()[-1] if output.strip() else f"exit {code}")
+    elif ASKS_MODEL.search(request):
+        gate.fail(
+            "character.asked",
+            f"the owner asked: {request[:160]!r}. That is a 3D or Blender character: the video films the model that "
+            "reached CHARACTER PASS with character-from-picture, listed in characters. Pictures of the character, a "
+            "reference sheet or a scene of reference planes are not that result",
+        )
     else:
         gate.check("character.none", True, "the spec says the video shows no character made from a picture")
 

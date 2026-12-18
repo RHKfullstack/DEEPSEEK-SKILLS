@@ -66,7 +66,7 @@ here.
    | Design in another medium | `creative-designer` |
    | A game the player will see, any genre, in a browser or as an `.exe` | `game-design` + the skill that makes its characters live, then `game-art-pipeline` for its pictures and sound, and `game-engine-web` for a browser game. The owner decides 2D or 3D: `game-living-2d` for a 2D or cartoon game, `game-engine-godot` for a 3D one. Ask when their words do not say. Every character in it is made first with `character-from-picture`. A picture that only slides about is not a character, in 2D either |
    | 2D or cartoon characters that live: bones in a picture, walking, attacking, hurt and fall, characters that look stiff or only slide | `game-living-2d` |
-   | A character, enemy, pet or mascot from the owner's picture, in any style, 2D or 3D: a picture that must become a model, a model that does not look like its reference, Blender character work | `character-from-picture`. It opens no game engine and makes no game, scene or video unless the owner asked for one |
+   | A character, enemy, pet or mascot from the owner's picture, or one generated at their request, in any style, 2D or 3D: a picture that must become a model, a character wanted in 3D or in Blender, a model that does not look like its reference, Blender character work | `character-from-picture`. It opens no game engine and makes no game, scene or video unless the owner asked for one. A 3D or Blender request ends in the model with `CHARACTER PASS`, never in a reference pack or a video of pictures |
    | A 3D game the owner asked for: Godot scenes, a 3D world, rigged 3D characters moving in it, and before downloading Godot or Blender | `game-engine-godot`, with characters that passed `character-from-picture` |
    | Find, install, run or manage an open-source game tool (Godot, Blender, Krita, LibreSprite, Audacity, Nakama, PostgreSQL, Redis, git) or a project service | `game-engine-godot`; use the `gametools` MCP server: `tools_status`, `tools_ensure`, `tool_run`, `project_snapshot`, `project_restore_copy`, `service_start`, `service_stop` |
    | An idle, AFK or auto-battler RPG: hero team, stages, gear, pets, offline income | `game-genre-idle-rpg`, on the turn the build starts, after `game-design` names the genre |
@@ -82,7 +82,7 @@ here.
    | A big job spanning files or subsystems, with a teammate available | `lead-delegation` |
    | Non-ASCII text, a BOM, a parse failure that looks like a wiring bug | `encoding-hygiene` |
    | Icons, an icon set, emoji standing in for icons, an icon that should animate | `icon-design` |
-   | A transition, a video, a GIF, a screen recording, which tool to use for motion | `motion-and-video`; a character in it comes from `character-from-picture` and waits for its `CHARACTER PASS` |
+   | A transition, a video, a GIF, a screen recording, which tool to use for motion | `motion-and-video`; a character in it comes from `character-from-picture`, waits for its `CHARACTER PASS` and is filmed with its `film.py`, in the look it passed in, never as a plastic or clay render; the spec quotes the owner's request |
    | Choosing a library or tool, citing a version or flag, comparing two tools | `source-verification` |
    | A client-supplied repository | `client-code-intake` |
 
@@ -101,7 +101,12 @@ here.
    `game-genre-idle-rpg` is, writing a Godot project until `game-engine-godot` is, and writing a character's
    `refs/<id>/sheet.json`, `refs/<id>/parts.json` or `characters/<id>.json` until `character-from-picture` is.
    Each `PART` and `CHARACTER` line its gates print is read back: a `FAIL` means that part is not done, and the
-   next part does not start. Downloading or
+   next part does not start. A video's `media-spec.json` must quote the owner's request in their own words, and
+   when those words ask for a character in 3D or in Blender, its `characters` list cannot be empty.
+   Writing a Blender script that builds a character (a head, eyes or hair out of meshes) is refused until
+   `character-from-picture` is loaded.
+   Any call that reaches the harness key store (`.credentials.yaml`) is refused: pictures come from
+   `generate_image`, which takes `reference_images` for views made from a picture. Downloading or
    installing the open-source tools Godot, Blender, the starter characters, Krita, LibreSprite,
    Audacity, Nakama, PostgreSQL or Redis directly from the shell is always refused: it is sent to the
    `gametools` MCP server (`mcp__gametools__tools_status` and `mcp__gametools__tools_ensure`) or its

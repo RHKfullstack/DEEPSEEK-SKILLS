@@ -327,7 +327,7 @@ def main():
     for o in meshes:
         for slot in o.material_slots:
             if look != "painted" and slot.material is not None and slot.material.name not in done:
-                toon(slot.material, 1.0 if look == "flat" else shadow, cut)
+                toon(slot.material, 1.0 if look == "flat" or slot.material.get("sheet_paint") else shadow, cut)
                 done.add(slot.material.name)
     thickness = line_px / s
     lines = outline(meshes, ink_material(spec.get("ink", "#1d2433")), thickness) if thickness > 0 else []
@@ -395,11 +395,20 @@ def main():
         record[view] = {"file": f"{view}.png", "sha256": sha(look_path), "parts": f"{view}.parts.png", "partsSha256": sha(parts_path), "yaw": yaw,
                         "right": [round(c, 6) for c in r], "midAcross": mid_r}
 
+    # how each part was made: its vertices as rendered, and whether hull.py built it from the sheet
+    dg = bpy.context.evaluated_depsgraph_get()
+    build = {p["id"]: {"verts": 0, "fromSheet": False} for p in pmap["list"]}
+    for o in meshes:
+        ev = o.evaluated_get(dg)
+        build[part[o.name]]["verts"] += len(ev.data.vertices)
+        if "sheet_view" in o.data.attributes:
+            build[part[o.name]]["fromSheet"] = True
+
     report = {
         "tool": "render_views.py", "id": spec["id"], "model": spec["model"], "blendSha256": blend_sha,
         "turnaroundSha256": sha(at(spec["turnaround"])), "partsSha256": sha(at(spec["parts"])),
         "look": look, "canvas": CANVAS, "pixelsPerUnit": s, "height": zmax - zmin, "zmin": zmin, "outlinePx": line_px, "pose": pose,
-        "parts": {p["id"]: p["colour"] for p in pmap["list"]}, "meshes": {k: v for k, v in sorted(part.items())}, "views": record,
+        "parts": {p["id"]: p["colour"] for p in pmap["list"]}, "meshes": {k: v for k, v in sorted(part.items())}, "build": build, "views": record,
     }
     with open(os.path.join(out_dir, "views.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)

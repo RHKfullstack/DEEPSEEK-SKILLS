@@ -3,6 +3,7 @@ prove the gates. It is never a reference and never a character of a game.
 
   blender --background --factory-startup --python figure.py -- --out FILE.blend [--variant NAME]
 
+The finished variants are cut fine (C10 counts vertices); the blockout is a few rough shapes.
 Variants: full (the default), blockout (rough grey shapes, no face), bighead, nobun, redhair, horn, stuckeyes.
 The face of every variant but stuckeyes is drawn on the head: thin shapes shrinkwrapped onto its surface, the way the
 skill tells a face to be made. stuckeyes glues balls onto the face instead, which the side views must refuse.
@@ -115,6 +116,18 @@ for side in (-1, 1):
     sphere("Hair", HAIR, (side * 0.34, 0.08, 1.86), 0.17)
 if variant == "horn":
     cylinder("Hair", HAIR, (0, -0.05, 2.02), 0.08, 0.3, r2=0.0)
+
+# a finished model is cut fine, the way an artist's mesh is, so the gate's count of vertices (C10) sees a modelled
+# part; the shapes stay exactly as they are. The blockout stays a few rough shapes.
+if not rough:
+    import bmesh
+    for o in bpy.data.objects:
+        if o.type == "MESH":
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=4, use_grid_fill=True)
+            bm.to_mesh(o.data)
+            bm.free()
 
 bpy.ops.wm.save_as_mainfile(filepath=out)
 print(f"FIGURE {variant} {out}")

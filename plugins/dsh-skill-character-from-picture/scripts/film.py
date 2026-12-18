@@ -184,7 +184,7 @@ def main():
     for ob in meshes:
         for slot in ob.material_slots:
             if look != "painted" and slot.material is not None and slot.material.name not in done:
-                views.toon(slot.material, 1.0 if look == "flat" else shadow, cut)
+                views.toon(slot.material, 1.0 if look == "flat" or slot.material.get("sheet_paint") else shadow, cut)
                 done.add(slot.material.name)
     line_px = max(0.0, float(spec.get("outline", 2)))
     thickness = line_px * tall / BODY  # the same width on the body as on the judged canvas

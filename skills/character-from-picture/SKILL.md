@@ -31,6 +31,7 @@ character, never judged and never called done.
 | `scripts/part-map.mjs` | splits every view of the sheet into the parts, along the drawing's own lines and colours |
 | `scripts/render_views.py` | Blender films the model from the four sides on the sheet's canvas, in the picture's look, plus a part picture |
 | `scripts/check-part.mjs` | the stage gate: blockout, then each part in order, then whole; keeps the ledger of stages |
+| `scripts/hull.py` | builds parts straight from the sheet's outlines in all four views and paints them from the owner's drawing |
 | `scripts/export_glb.py` | exports the finished .blend to GLB and notes which .blend it came from |
 | `scripts/check-character.mjs` | the last gate: checks everything again, films the model as it is now; `--verify` for games and videos |
 | `scripts/film.py` | films the passed character for a video or a turntable, in the look it passed in, with its walk or any clip |
@@ -223,8 +224,9 @@ In a drawing the eyes, brows, mouth and blush lie **on** the surface of the face
 
 ## Step 5 - the blockout
 
-Rough out the whole figure in simple shapes (spheres, cylinders, boxes), each in its part collection: the head size
-against the body, where the shoulders, the waist, the hem and the feet sit. No detail yet. Film it and judge it:
+Rough out the whole figure in simple shapes (spheres, cylinders, boxes), each in its part collection, standing on the
+ground at the origin and facing -Y: the head size against the body, where the shoulders, the waist, the hem and the
+feet sit. No detail yet. Simple shapes are for the blockout only. Film it and judge it:
 
 ```
 blender -b --factory-startup --python-exit-code 1 --python <base>/scripts/render_views.py -- characters/<id>.json --out .work/character/<id>/round-01
@@ -236,9 +238,24 @@ of the height. A head too big or small for the body is caught here, before any d
 
 ## Step 6 - one part at a time
 
+A part is never made of boxes, balls and tubes, and never an ellipse painted on a box for an eye. A box cannot
+become the round bob of the sheet however many rounds are spent on it. An artist models over the drawing, with the
+front and side views as reference planes. `hull.py` does that, and it is how every part starts:
+
+```
+blender -b --factory-startup --python-exit-code 1 --python <base>/scripts/hull.py -- characters/<id>.json --parts <part>
+```
+
+It builds the part from its outlines in all four views at once. Where a view shows another part in front of it,
+`hull.py` carves until the drawing is right from every side. The part's surface is one skin with its neighbours, so
+nothing pokes through, and it is painted from the owner's own drawing by the view that faces each side. Eyes, mouth,
+blush and lines are the owner's strokes, shown as drawn, never shaded twice. It replaces the blockout's shapes of that
+part. Then refine by hand what outlines cannot show: the hollow under the bangs, the parting, sharp corners such as a
+hem's tips, which the rounding softens.
+
 For each part in the order of `parts.json`:
 
-1. Build **only this part**, over the reference pictures, in all four views. Work from big to small: first its main
+1. Start **only this part** with `hull.py`, then refine it over the reference pictures, in all four views. Work from big to small: first its main
    form and silhouette (primary), then the forms on it (secondary: eyelids, hair locks, folds), then the small marks
    (tertiary: eye highlights, strands, seams). Turn the model to the front, both sides and the back after every
    change, because a part that is right from the front can be wrong from the side.
@@ -256,6 +273,9 @@ Every stage judges again all the parts already done, so a part that spoils an ea
 passes when it overlaps its sheet area 90% in every view, sits within 2% of the height, has the colours (median 6,
 worst tenth 15), the lines (80%) and the detail of the sheet, and does not stick out of or fall short of the sheet's
 outline anywhere by more than 2 pixels.
+
+After the blockout, a part that is still a few boxes, balls or tubes is refused (C10, under 1000 vertices and not
+built by `hull.py`). Every round you film and judge counts toward the twelve, under any folder name.
 
 **Twelve failed rounds of one stage is a stop.** `check-part` refuses a thirteenth round (C9). Show the owner
 `compare.png` and `details.png`, say what you cannot match, and ask. Only the owner's own words, written in
@@ -332,6 +352,7 @@ node <base>/scripts/check-character.mjs --verify .work/character/<id>/character-
 | C7 lines | stage | the drawn lines match under 80% |
 | C8 size | stage | an edge of a part more than 2% of the height off (4% in the blockout) |
 | C9 rounds | stage | twelve failed rounds without the owner's words for more |
+| C10 boxes | stage | after the blockout, a part still made of a few boxes, balls or tubes, not built from the sheet |
 | K1 to K5 | character | the sheet, the parts, the stages, the model now, the exports (Step 7) |
 
 ## Stop conditions

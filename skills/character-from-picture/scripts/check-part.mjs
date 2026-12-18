@@ -29,6 +29,8 @@
 //   C9 rounds    this stage already failed 12 times: stop and show the owner compare.png and details.png. Only
 //                the owner's own words, written in CHARACTER.json "moreRounds": { "<stage>": [{ "words": "..." }] },
 //                give 12 rounds more each
+//   C10 boxes    after the blockout, a part is still a few boxes, balls or tubes (under 1000 vertices as rendered)
+//                and hull.py did not build it from the sheet: start the part with hull.py, then sculpt
 // Writes DIR/check-<stage>/report.json, compare.png (each view: sheet | model | where they differ), details.png
 // (every problem, sheet beside model, enlarged) and adds a line to the ledger .work/character/<id>/stages.jsonl.
 // Exit 0 pass, 1 refused, 2 usage error. No flag loosens the limits.
@@ -52,8 +54,9 @@ export const LIMITS = Object.freeze({
   rounds: 12, // C9, failed rounds of one stage before the owner is asked
   outlineGap: 3, outlineBlob: 10, // C2, C3: a part may not stick out of, or fall short of, the sheet's outline by more than 3 px
   partColour: 60, // a part-picture pixel this close (RGB) to a part colour is that part
+  handVerts: 1000, // C10: fewer vertices than this, and not built from the sheet, is a part still made of primitives
 });
-const NAMES = { C0: "order", C1: "shape", C2: "missing", C3: "extra", C4: "colour", C5: "dirt", C6: "detail", C7: "lines", C8: "size", C9: "rounds" };
+const NAMES = { C0: "order", C1: "shape", C2: "missing", C3: "extra", C4: "colour", C5: "dirt", C6: "detail", C7: "lines", C8: "size", C9: "rounds", C10: "boxes" };
 const PLACEHOLDER = /^\s*$|REPLACE|\bTODO\b|\bTBD\b|placeholder/i;
 
 function args(argv) {
@@ -125,6 +128,13 @@ export function judge({ spec, pmap, views, maps }, roundDir, stage) {
   const problems = [], rows = [];
   const vj = readJson(join(roundDir, "views.json"), "the round");
   if (vj.tool !== "render_views.py") throw new Usage(`${roundDir}/views.json was not written by render_views.py`);
+  if (stage !== "blockout") {
+    for (const n of done) {
+      const id = pmap.list[n].id, b = vj.build?.[id];
+      if (!b) { problems.push({ code: "C10", what: NAMES.C10, say: `${id}: the round does not say how the part was made; film it again with render_views.py` }); continue; }
+      if (!b.fromSheet && b.verts < LIMITS.handVerts) problems.push({ code: "C10", what: NAMES.C10, say: `${id}: the part is still a few boxes, balls or tubes (${b.verts} vertices) and hull.py did not build it from the sheet; build it with hull.py from the sheet's outlines, then sculpt what they cannot show` });
+    }
+  }
   for (const v of VIEWS) {
     const ref = views[v], refMap = maps[v], rec = vj.views?.[v];
     if (!ref || !refMap) continue;

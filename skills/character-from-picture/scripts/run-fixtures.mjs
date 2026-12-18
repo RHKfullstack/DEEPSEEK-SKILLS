@@ -156,7 +156,7 @@ const good = project("stages-good");
 setModel(good, "blockout"); filmRound(good, "round-01");
 expect("stage blockout of rough shapes", stage(good, "round-01", "blockout"), { pass: true });
 const afterBlockout = project("after-blockout"); cpSync(join(good, ".work"), join(afterBlockout, ".work"), { recursive: true });
-expect("stage head while still rough", stage(good, "round-01", "head"), { must: ["C4", "C6"] });
+expect("stage head while still rough", stage(good, "round-01", "head"), { must: ["C4", "C6", "C10"] });
 setModel(good, "full"); filmRound(good, "round-02");
 for (const st of ["head", "hair", "body", "arms", "legs", "whole"]) expect(`stage ${st}`, stage(good, "round-02", st), { pass: true });
 const afterHead = project("after-head"); cpSync(join(good, ".work"), join(afterHead, ".work"), { recursive: true });
@@ -177,6 +177,17 @@ for (const [v, want] of [["nobun", ["C2"]], ["redhair", ["C4"]], ["horn", ["C3"]
 const glued = join(TMP, "stages-stuckeyes"); rmSync(glued, { recursive: true, force: true }); cpSync(afterBlockout, glued, { recursive: true });
 setModel(glued, "stuckeyes"); filmRound(glued, "round-02");
 expect("stage head with eyes glued on as balls", stage(glued, "round-02", "head"), { must: ["C3"] });
+
+// hull.py builds every part from the sheet's outlines, in place of the blockout's rough shapes, painted from the sheet
+const hulled = join(TMP, "stages-hull"); rmSync(hulled, { recursive: true, force: true }); cpSync(afterBlockout, hulled, { recursive: true });
+setModel(hulled, "blockout");
+blender(join(HERE, "hull.py"), ["fig.json", "--root", hulled], hulled);
+filmRound(hulled, "round-02");
+{
+  const r = stage(hulled, "round-02", "head"), got = codesOf(r.out);
+  const shapes = [...r.out.matchAll(/head overlaps its sheet area ([\d.]+)%/g)].map((m) => +m[1]);
+  report("hull.py builds the head from the sheet", got.every((c) => c === "C1") && shapes.every((x) => x >= 88), `exit=${r.status} codes=${got.join(",") || "-"}${shapes.length ? ` shape ${shapes.join("%, ")}%` : ""}`);
+}
 
 const stale = join(TMP, "stages-stale"); rmSync(stale, { recursive: true, force: true }); cpSync(afterBlockout, stale, { recursive: true });
 setModel(stale, "full"); filmRound(stale, "round-02"); setModel(stale, "bighead");

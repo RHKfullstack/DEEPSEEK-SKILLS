@@ -1,6 +1,6 @@
 ---
 name: character-from-picture
-description: "Use when the owner's picture must become a character in Blender. It works like an artist. First a turnaround sheet of front, left, right and back views that the owner approves. Then a blockout, then one part at a time with the head and face first and the hair next, each matched in all four views before the next starts. Everything is filmed in the picture's own look (cel colour and ink for a drawing, never clay) and judged by gates. Nothing is shown before CHARACTER PASS."
+description: "Use only when the owner's picture must become a model in Blender or a body in a 2D or 3D game, never to edit or make a picture. First a turnaround sheet of front, left, right and back views that the owner approves. Then a blockout, then one part at a time with the head and face first and the hair next, each matched in all four views before the next starts. It is filmed in the picture's own look, never clay, and judged by gates. Nothing is shown before CHARACTER PASS."
 ---
 
 # Character From Picture

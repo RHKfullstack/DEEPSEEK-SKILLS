@@ -97,6 +97,12 @@ and the generated record says so in its own text.
 **EVIDENCE:** a `perf/captures/<id>.json` whose `golden.points` each resolve, and a deliberate UI
 change (move one HUD element) that pushes a point over its tolerance.
 
+## 3b - The playtest loop
+
+The gate measures. It cannot tell that the first minute is confusing or that one trick always wins. Before a game is handed
+over, follow `references/playtest-loop.md`: play it with the real controls, fix the one thing that hurts most, play the same
+part again, and keep the change only if it helped.
+
 ## 4 - Memory, build size, load time: the numbers that are not universal
 
 - **peak memory** is the peak over the capture window, with its scope named (working set, RSS, GPU

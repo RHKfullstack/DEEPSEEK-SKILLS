@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 // One skill, one plugin. Added 2026-12-10: the art and content owner for games.
 // 1.4.0 (2026-12-18): places are built in Blender after the owner's picture (render_place.py, check-place.mjs, A20).
 // 1.5.0 (2026-12-18): every character is built first with character-from-picture; Step 4c checks it once more in the game.
+// 1.6.0 (2026-12-20): sound and the place check moved to references/.
 const BODY = readFileSync(new URL("./SKILL.md", import.meta.url), "utf8");
 const BASE = fileURLToPath(new URL("./", import.meta.url)).replace(/[\\/]+$/, "");
 

@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 
 // One skill, one plugin. Split from the pack on 2026-12-09; upgraded to 1.1.0 on 2026-12-10
 // with a design-pack gate (scripts/check-design.ps1), templates and verified fixtures.
+// 1.2.0 (2026-12-20): the refusal table and the sources moved to references/.
 const BODY = readFileSync(new URL("./SKILL.md", import.meta.url), "utf8");
 const BASE = fileURLToPath(new URL("./", import.meta.url)).replace(/[\\/]+$/, "");
 

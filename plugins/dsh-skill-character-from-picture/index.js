@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 // 1.1.0 (2026-12-18): T8 one side (no flipped views of a one-sided character), the sheet pose, all views drawn on one page from reference_images, stop at the sheet for the owner's yes, a 3D request ends in the model, film.py films the passed character for videos in the look it passed in.
 // 1.2.0 (2026-12-19): hull.py builds each part from the sheet's outlines and paints it from the owner's drawing; C10 refuses parts still made of boxes, balls or tubes.
 // 1.2.1 (2026-12-20): only for games and models; editing or making a picture never loads it.
+// 1.3.0 (2026-12-20): rig_check.py refuses a skeleton that tears or spikes the skin, loops that jump and a broken export; detail moved to references/.
 const BODY = readFileSync(new URL("./SKILL.md", import.meta.url), "utf8");
 const BASE = fileURLToPath(new URL("./", import.meta.url)).replace(/[\\/]+$/, "");
 

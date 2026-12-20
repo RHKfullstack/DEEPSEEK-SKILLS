@@ -1,6 +1,6 @@
 {
   "name": "dsh-skill-game-design",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Use when designing or reviewing game mechanics, when building a game from an engine template, when balancing loot or progression, when adding multiplayer to a single-player design, or when the ask is \"build a game\" and the design must pass a gate instead of the engine's default template.",
   "type": "module",
@@ -14,13 +14,14 @@
     "index.js",
     "cordis.patch.yml",
     "SKILL.md",
+    "references",
     "scripts",
     "templates"
   ],
   "dsh": {
     "id": "dsh-skill-game-design",
     "name": "dsh-skill-game-design",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "permissions": "skill registration",
     "bundle": {
       "patch": "./cordis.patch.yml"

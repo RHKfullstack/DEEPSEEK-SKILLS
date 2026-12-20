@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 // 1.6.0 (2026-12-18): G14 compares the character as the game draws it (-- --likeness), not a Blender render.
 // 1.7.0 (2026-12-18): G15 compares the place as the game draws it (-- --place) with the owner's picture of it.
 // 1.8.0 (2026-12-18): characters come from character-from-picture (G16); Godot opens only for a game the owner asked for.
+// 1.9.0 (2026-12-20): the rig check, the playtest loop and game feel; tool, browser and body detail moved to references/.
 const BODY = readFileSync(new URL("./SKILL.md", import.meta.url), "utf8");
 const BASE = fileURLToPath(new URL("./", import.meta.url)).replace(/[\\/]+$/, "");
 

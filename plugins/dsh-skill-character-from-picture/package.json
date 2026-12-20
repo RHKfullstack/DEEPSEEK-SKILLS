@@ -1,6 +1,6 @@
 {
   "name": "dsh-skill-character-from-picture",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "private": true,
   "description": "A character from the owner's picture, built in Blender the way an artist works. Turnaround sheet first, then blockout, then one part at a time with the head first, each matched in front, left, right and back views in the picture's own look, never clay. Ships the gates check-turnaround, part-map, check-part and check-character, plus render_views.py and export_glb.py.",
   "type": "module",
@@ -14,12 +14,14 @@
     "index.js",
     "cordis.patch.yml",
     "SKILL.md",
+    "NOTICE.md",
+    "references",
     "scripts"
   ],
   "dsh": {
     "id": "dsh-skill-character-from-picture",
     "name": "dsh-skill-character-from-picture",
-    "version": "1.2.1",
+    "version": "1.3.0",
     "permissions": "skill registration",
     "bundle": {
       "patch": "./cordis.patch.yml"

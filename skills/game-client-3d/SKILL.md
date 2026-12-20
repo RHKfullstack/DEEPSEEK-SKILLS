@@ -4,6 +4,8 @@ description: Use when implementing 3D rendering, importing models, lighting or s
 ---
 
 
+
+
 # Game Client 3D
 
 3D performance is **draw calls, triangles, texture memory, and where the frame actually went** - each
@@ -180,6 +182,10 @@ Fields: `physics.fixedHz`, `physics.layers[].name`, `physics.layers[].collidesWi
 - **Collider type per dynamic class** - box, capsule or convex hull, and where a triangle mesh was used
   and why it is static - is `RENDER-BUDGET.md` 2.5. A script cannot see colliders, and a mesh collider
   on a moving body is a CPU spike per contact plus tunnelling.
+
+## Game feel
+
+When a hit, a landing or a pickup feels weak, load `game-client-2d` and use its game feel recipes. They are for 3D too.
 
 ## Anti-default table
 

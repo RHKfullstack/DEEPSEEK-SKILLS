@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 // One skill, one plugin. Split on 2026-12-09; upgraded to the artifact-gate form on 2026-12-10.
+// 1.6.0 (2026-12-20): the reference server, the anti-default table and the sources moved to references/.
 const BODY = readFileSync(new URL("./SKILL.md", import.meta.url), "utf8");
 const BASE = fileURLToPath(new URL("./", import.meta.url)).replace(/[\\/]+$/, "");
 

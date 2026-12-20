@@ -1,6 +1,6 @@
 {
   "name": "dsh-skill-game-quality-gate",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Ship a game quality gate that fails a build on frame-time percentiles, memory, build size, load time, golden screenshots, determinism, a regression against the last green capture or an advisory CI job, and prove it blocks by feeding it a heavy scene.",
   "type": "module",
@@ -22,7 +22,7 @@
   "dsh": {
     "id": "dsh-skill-game-quality-gate",
     "name": "dsh-skill-game-quality-gate",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "permissions": "skill registration",
     "bundle": {
       "patch": "./cordis.patch.yml"

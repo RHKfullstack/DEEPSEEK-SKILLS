@@ -198,6 +198,9 @@ integer-scale display, the worst measured stage, the layer that answers "can the
 and the equal-`y` tie-break. `UNRESOLVED` is legal only with the name of the person who owns the
 decision and the date it is due — and the work stops on that row.
 
+**When an action works but feels weak, flat or weightless**, use `references/game-feel.md`: shake, hit-stop, squash and flash in
+three sizes, with code for Godot and the browser.
+
 ## Anti-default table — each row names the field that forbids it
 
 | Engine default | The field that makes it impossible |

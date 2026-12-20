@@ -79,68 +79,8 @@ where it came from cannot prove anything inside it.
 
 ## Reference template: `templates/online-server/`
 
-When the owner wants a copyable online server rather than only the gate, start from the zero-dependency
-Node 24 + SQLite reference backend in `templates/online-server/`. It implements the phases below as
-runnable code: server-issued intents, conditional wallet/inventory debits, append-only ledger and audit
-tables with gapless triggers, versioned cloud save 1 -> 2 with future-version refusal, server-clock
-offline income capped at eight hours, rotating single-active sessions, a server-derived leaderboard and
-fixed-window server rate limits. The same `core/rules.mjs` holds prices, recipes, rewards and caps so a
-client can display them, while only the server commits them.
-
-```powershell
-cd templates/online-server
-node --test tests/rules.test.mjs tests/reference.test.mjs
-node --test tests/economy-correction.test.mjs
-node --test tests/quests.test.mjs
-node tests/run-cheat-tests.mjs --db var/evidence.sqlite
-node scripts/export-state.mjs --db var/evidence.sqlite --out backend/state-package.json --exported-by operator --build local-test
-powershell -NoProfile -File <skill-base>/scripts/check-state-model.ps1 -Package backend/state-package.json
-```
-
-The shipped template has been exercised locally: 29 cheat/fault checks pass (changed price, repeated
-packet, client clock set forward, two logins at once, partial-craft rollback, rate limits, save version
-refusal, append-only triggers, trusted-IP signup burst cap, raw JSON null/array 400s, forged quest
-progress/outcome rejected, incomplete quest claim writes no ledger) plus file-backed economy-correction
-and quest-lifecycle tests. Quests are server-authoritative main/daily/weekly/achievement boards with
-UTC/Monday period keys, forward-only clock watermarks persisted even by GET, delete-protected quest
-state, exactly-once ledger claims and server-decided
-chest/level/battle triggers; tests cover period reset, backwards clock, rollback and restart persistence.
-The file-backed export passes all 39 state-model checks, and a local
-`VACUUM INTO` backup reports `integrity=ok`. SQLite has no role `GRANT`, so the template enforces
-immutability with `BEFORE UPDATE`/`BEFORE DELETE` triggers; a PostgreSQL port must add the `REVOKE
-UPDATE, DELETE, TRUNCATE` and insert-only grants named above.
-
-Read `templates/online-server/README.md`, `docs/NAKAMA.md` and `docs/OPERATIONS.md` before claiming it is
-production-ready. Its Docker/Caddy Compose files are **not executed** where Docker is absent. A real
-Nakama 3.42 JavaScript runtime module now lives in `deploy/nakama/modules/main.js` and was started on
-PostgreSQL 18.7 with real custom/email auth, versioned save, 12-quest board, server-decided chest/level/
-battle intents, exactly-once claimed ledger rewards, replay refusal and restart persistence. A second
-verified pass adds multi-day UTC/Monday resets and backwards-clock watermarks, welcome mail, shop/craft,
-offline income, legacy stipend, leaderboard, chat, operation/chat rate limits, runtime-key admin
-corrections/reversals, fraud scan/review, a Nakama-native exported snapshot and real parallel-commit
-stress. Remaining Nakama limits: snapshot is not yet adapted to the Node state-package gate; email
-recovery/account linking/device login/client-IP signup limits, signed correction approval, separate
-inventory-event chain, crash-between-statements testing and multi-node/load-soak are unverified. The
-Node 24 + SQLite reference remains the complete tested state-package target.
-
-The scripted economy-correction runner ships in `scripts/economy-correction.mjs`; its direct `--approver`
-is only an asserted label. `ops/approval-tool.mjs` and `ops/approved-correction.mjs` add Ed25519 signed
-ticket verification for production use. Payment webhook verification and recovery email adapters live
-under `ops/` but report `payment_provider_unconfigured` / `smtp_unconfigured` until the owner supplies
-real credentials; no live payment or email delivery is claimed. Fraud review CLI records the existing
-append-only policy without auto-ban. Local loopback HTTPS and restore drill are tested; public hosting,
-DNS/TLS, live provider posting and multi-shard handoff are not claimed.
-
-Realtime is an **opt-in separate gateway** under `realtime/`, not the HTTPS idle API. It implements a
-zero-dependency authoritative 60 Hz simulation, 20 Hz snapshots, WebSocket transport, prediction with
-blended reconciliation, interpolation, bounded server rewind, reliable resend/dedupe events, server-owned
-damage/rewards and anti-cheat validation. A genuine 30-second loopback relay drill with 75 ms one-way
-delay and 2% seeded frame drops measured RTT mean 157.57 ms, 64 blended corrections, max desync 0.153
-units (< 1.0 threshold), zero permanent divergence and PASS. `check-netcode.mjs --root templates/online-server`
-reports **PASS (470 checks, 0 violations)**; `scripts/export-net.mjs --check` reports authority=18 rows,
-failures=14 rows. The relay impairs application protocol frames over TCP, not kernel netem/UDP/WAN;
-production still needs TLS, bind real account sessions instead of the gateway resume token, and connect
-realtime rewards to the HTTPS ledger. See `realtime/README.md` and `net/README.md`.
+When the owner wants a server to start from, copy `templates/online-server/` and **read `references/reference-server.md`
+first**: how to run its tests, what was really tested, and what was not (public hosting, live payments, several nodes).
 
 ## Phase 1 - Identity: account, character, session
 
@@ -403,24 +343,7 @@ does not re-model hashing, the ledger, the simulation or the threat model.
 
 ## Anti-default table
 
-| Default | The shipped answer | Caught by |
-|---|---|---|
-| Client sends "I got the item" | server decides; `client_sends` lists intents only | `ops.clientFields` |
-| `SELECT` then `UPDATE` | `conditional_update` with `qty >= n`, or `row_lock` | `ops.guard` |
-| No idempotency | key source + unique constraint + replay + payload mismatch | `ops.idempotency` |
-| A retried grant lands twice | one key = one mutation per account+currency | `currency.idempotency` |
-| A balance column nobody derives | declared balance must equal the chain | `currency.balances` |
-| "Audited" as an adjective | every mutation joins an audit row; gapless sequence | `audit.join`, `audit.appendOnly` |
-| A save with no version | `save_version` on the record, contiguous chain | `save.records`, `save.chain` |
-| A save from the future, guessed at | `future_version_policy: reject` | `save.futureRejected` |
-| Sessions that never expire | TTL + rotation + revocation list, no save-file storage | `identity.sessions` |
-| Redis as the source of truth for value | Redis hot state, relational durable value | review (`live-ops.md`) |
-| One character per account | account holds wallet/entitlements/ban, characters hold inventory | `identity.accounts` |
-| A rate limit on the client | `enforced_at: server`, with a dimension and a window | `limits.shape` |
-| Auto-ban on an anomaly | `log` or `review`; a named reviewer decides | `anomaly.noAutoBan`, `fraud.reviews` |
-| Wallet fraud modelled in the game server | refused by name; `casino-wallet-ledger` owns it | `fraud.ownership` |
-| Deploy whenever | drain, drain timeout, previous build deployable | `live.ops` |
-| Manual SQL to fix the economy | `scripted_audited` with an approver | `live.ops` |
+`references/anti-defaults.md` names, for each common shortcut, the field that refuses it.
 
 ## Definition of done
 
@@ -468,23 +391,4 @@ limiter is deployed, a backup restores, or an operator's audit export is complet
 
 ## Sources
 
-- [OWASP Cheat Sheet Series - Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
-  and [Authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) -
-  the session lifetime and object-ownership rules; the auth mechanics themselves are
-  `senior-app-security`.
-- [PostgreSQL - Concurrency Control](https://www.postgresql.org/docs/current/transaction-iso.html) and
-  [`SELECT` / `FOR UPDATE`](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE)
-  - the isolation and row-lock semantics the `guard` field names.
-- [PostgreSQL - `ON CONFLICT`](https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT)
-  - the `unique_insert` guard and the idempotency constraint.
-- [Redis - eviction policies](https://redis.io/docs/latest/develop/reference/eviction/) - why the
-  Redis copy is never authoritative for player value. **`maxmemory-policy` in the deployed instance
-  was not read - unverified for any specific deployment.**
-- `game-netcode` - authority per system, prediction, lag compensation, in-session action limits.
-- `casino-wallet-ledger` - the double-entry ledger, its `Phase 7` wallet-side fraud signals, and the
-  sibling table that delegates player-facing fraud here.
-
-"Verified live 2026-10-27" is removed from this file: the previous edition linked series homepages,
-not the pages its rules rely on, and a date is not a check. The links above were read on 2026-12-10;
-where a claim depends on a deployed configuration (Redis eviction, rate-limiter wiring) it is marked
-`unverified` rather than implied.
+`references/sources.md`.

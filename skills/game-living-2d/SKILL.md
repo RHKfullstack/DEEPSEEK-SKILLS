@@ -57,7 +57,7 @@ left, right and back that the owner approves, a blockout, then one part at a tim
 then the hair, the body, the arms, the legs), each matched in all four views, in the look of the picture
 (flat cel colour and ink, never clay), until its `check-character.mjs` prints `CHARACTER PASS`. Then give
 it a skeleton and clips in its own `.blend` (`<godot-base>/scripts/restyle.py`, `sculpt.py`, the KayKit
-skeletons in GameTools) and run `check-character.mjs` again. Name its report in `character` of the sprite
+skeletons in GameTools), run its `rig_check.py` until `RIG PASS`, and run `check-character.mjs` again. Name its report in `character` of the sprite
 spec: `check-puppets` refuses a sheet filmed from any other model (`P14`). Then compare the side the game
 shows, round after round, and fix what differs:
 
@@ -201,6 +201,9 @@ characters that stand in the air (`R18`).
 
 Proof that the gate still refuses: `node <base>/scripts/run-fixtures.mjs` prints `CASES 22 | MISMATCH 0`. It films
 the free KayKit knight of GameTools for the test only; that knight is never a reference and never ships.
+
+Then play it: load `game-quality-gate` and follow its playtest loop (3b). For a hit that feels weak, load
+`game-client-2d` and use its game feel recipes.
 
 After the gates, open the pictures in `.work/game-runtime/` and take a few in the middle of a fight. A gate
 cannot see whether a pose is ugly.

@@ -29,7 +29,9 @@ character, never judged and never called done.
 | `scripts/hull.py` | builds parts straight from the sheet's outlines in all four views and paints them from the owner's drawing |
 | `scripts/export_glb.py` | exports the finished .blend to GLB and notes which .blend it came from |
 | `scripts/check-character.mjs` | the last gate: checks everything again, films the model as it is now; `--verify` for games and videos |
+| `scripts/rig_check.py` | once it has a skeleton: bends it in six poses, checks weights, loops and the export |
 | `scripts/film.py` | films the passed character for a video or a turntable, in the look it passed in, with its walk or any clip |
+| `scripts/run-rig-fixtures.mjs` | proves the rig check refuses what it says. Fixture only |
 | `scripts/run-fixtures.mjs` | proves the gates refuse what they say. Fixture only, with a test figure made of simple shapes |
 
 Every `scripts/` path resolves against the base directory the loader reports for this skill (`<base>`). Blender is the
@@ -160,28 +162,8 @@ Fix the outlines until each part covers what the drawing shows as that part, in 
 Build the character in one `.blend`, `models/<id>.blend`, with one collection per part, named as in `parts.json`.
 Every mesh lives in exactly one part collection. The character faces -Y, its left side is +X, its feet stand at Z 0.
 
-Put the four views of `refs/<id>/turnaround/` behind the model as reference pictures, the same size as the model is
-filmed at, so that tracing over them is building to the sheet. Run this in Blender with your height `H` in Blender
-units:
-
-```python
-import bpy, math
-H = 1.8                         # the height of the character in Blender units
-s = 576 / H                     # canvas pixels per unit: the body is 576 px tall on the 768 x 640 canvas
-for view, rot_z, at in (("front", 0, (0, 2, 0)), ("left", 90, (-2, 0, 0)), ("right", -90, (2, 0, 0)), ("back", 180, (0, -2, 0))):
-    img = bpy.data.images.load(bpy.path.abspath(f"//../refs/<id>/turnaround/{view}.png"))
-    e = bpy.data.objects.new(f"ref_{view}", None)
-    e.empty_display_type = "IMAGE"; e.data = img
-    e.empty_display_size = 768 / s
-    e.location = (at[0], at[1], (320 - 32) / s)          # the canvas middle row sits 288 px above the feet
-    e.rotation_euler = (math.radians(90), 0, math.radians(rot_z))
-    e.empty_image_depth = "BACK"; e.use_empty_image_alpha = True; e.color[3] = 0.5
-    e.show_empty_image_perspective = False; e.show_empty_image_only_axis_aligned = True
-    bpy.context.scene.collection.objects.link(e)
-```
-
-Blender's own "Right" view (numpad 3) looks from +X, so it shows the character's **left** side. Its "Left" view
-(ctrl numpad 3) shows the right side.
+Put the four views of `refs/<id>/turnaround/` behind the model as reference pictures, at the size it is filmed at:
+run the script in `<base>/references/blender-desk.md`. Blender's "Right" view shows the character's **left** side.
 
 ### The look follows the picture
 
@@ -298,57 +280,29 @@ node <base>/scripts/check-character.mjs --verify .work/character/<id>/character-
 
 It exits 0 only when that report passed and the file is the `.blend` it judged or one of its exports.
 
+## Step 7b - when it has a skeleton
+
+A model that looks right standing still can break as soon as it moves. After it has a skeleton and clips, and before any
+game or video takes it:
+
+```
+blender -b --factory-startup --python-exit-code 1 --python <base>/scripts/rig_check.py -- --model models/<id>.blend --glb models/<id>.glb --loops <idle> <walk> <run> --out .work/rig/<id>
+```
+
+Name in `--loops` only the clips that repeat. It exits 0 only with `RIG PASS`. R1 is the skeleton, R2 the weights, R3 skin
+that tears, spikes or stays behind, R4 a loop that jumps, R5 a GLB that differs from the `.blend`. Fix the weights, the clip
+or the export, never the limits. Then open every picture in `.work/rig/<id>/poses/`: a pinched elbow, a flat knee or a sunken
+shoulder is seen there and not measured. It knows bodies with two arms and two legs. For any other body, pose each
+joint to its end yourself and look. Adding the skeleton changed the model, so run `check-character.mjs` again.
+
 ## Step 8 - filming the character for a video or a turntable
 
-A video shows the character the owner said yes to, in the very look it was judged in. Film it only with `film.py`:
-
-```
-blender -b --factory-startup --python-exit-code 1 --python <base>/scripts/film.py -- characters/<id>.json --out .work/film/<shot> [--clip walk] [--orbit 360] [--frames 1-48] [--size 1920x1080] [--background #f4efe6]
-```
-
-It refuses a character without `CHARACTER PASS` or a model changed after it, and films with render_views.py's own
-cel colour, shadow tone and ink line, at the same line width on the body, with an orthographic camera that follows
-the character. `--clip` plays an action of the model's armature, such as the walk the owner asked for, and
-`--orbit 360` turns the camera all the way around. Never light the model with studio lights and its raw materials,
-never add bloom, soft shadows or ambient occlusion over it, and never film another copy of it: each of those makes
-a plastic or clay figure, another character. Lay the frames into the video as they are (`motion-and-video`), and
-give that skill's spec the `film.json` next to the frames. Before the video is shown, open frame 1, a middle frame
-and the last one and set them beside `refs/<id>/turnaround/sheet.png`: the same face, eyes drawn on the face, the
-same colours and the same line.
-
-```
-node <base>/scripts/check-character.mjs --verify .work/character/<id>/character-report.json --model models/<id>.blend --film .work/film/<shot>/film.json
-```
+Only when the owner asked for a video or a turntable: read `<base>/references/film.md` first. Film it with
+`scripts/film.py` and nothing else, in the look it passed in. Never relight it, and never film another copy of it.
 
 ## Codes
 
-| Code | Gate | Refuses |
-|---|---|---|
-| T1 picture | turnaround | a view missing, not a PNG, not cut out, empty or too wide |
-| T2 back | turnaround | the back is not the front seen from behind (mirrored outlines under 90%) |
-| T3 sides | turnaround | the left and the right are not one character turned (under 90%) |
-| T4 lines | turnaround | fewer than 4 landmarks, one missing, or one more than 2% of the height apart between views |
-| T5 colour | turnaround | a view has a colour area the front does not have |
-| T6 yes | turnaround | the owner's words missing, or a view changed after their yes |
-| T7 made | turnaround | a view is a picture a program made, such as a render |
-| T8 one side | turnaround | no `oneSided` list, a flipped view not declared in `mirror`, or a mirror of a character with a part on one side |
-| U1 overlap | part map | one area claimed by two parts |
-| U2 left over | part map | more than 2% of a view in no part |
-| U3 empty | part map | a part with no pixels in a view not marked hidden |
-| U4 seed | part map | a seed outside the character or on a line; an empty or repeated list |
-| U5 stale | part map | the turnaround did not pass, or changed after it ran |
-| C0 order | stage | the stage before has not passed, or the round is of another model or sheet |
-| C1 shape | stage | a part under 90% overlap (whole 95%, blockout 85%) |
-| C2 missing | stage | the sheet has it here and the model does not, or the model falls short of the outline |
-| C3 extra | stage | the model has it where the sheet does not, or sticks out of the outline |
-| C4 colour | stage | colours off overall, or one area the wrong colour |
-| C5 dirt | stage | specks or noise where the sheet is clean |
-| C6 detail | stage | the sheet has eyes, a pattern or lines and the model is blank there |
-| C7 lines | stage | the drawn lines match under 80% |
-| C8 size | stage | an edge of a part more than 2% of the height off (4% in the blockout) |
-| C9 rounds | stage | twelve failed rounds without the owner's words for more |
-| C10 boxes | stage | after the blockout, a part still made of a few boxes, balls or tubes, not built from the sheet |
-| K1 to K5 | character | the sheet, the parts, the stages, the model now, the exports (Step 7) |
+Every refusal prints its code and what is wrong. `<base>/references/codes.md` lists them all.
 
 ## Stop conditions
 
@@ -367,9 +321,8 @@ that has not passed as if it were the character.
 
 ## What it cannot do
 
-It judges the four views of the sheet. A three-quarter view is checked by the owner looking at the result, so offer
-them the model turning slowly once it passes. It judges the pose of the sheet. Clips and poses come from the game or
-video skill that takes the model, which films it again in its own gate.
+It judges the sheet's four views in the sheet's pose. Once it passes, offer the owner the model turning slowly
+(`<base>/references/limits.md`).
 
 ## Report
 

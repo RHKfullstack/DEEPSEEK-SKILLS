@@ -4,6 +4,7 @@ description: Use when implementing 2D movement, animation, tilemaps, camera or i
 ---
 
 
+
 # Game Client 2D
 
 A 2D client feels good or bad in the first three seconds, and that feel is made of decisions that can
@@ -202,6 +203,9 @@ JSON, so the checklist cannot be fiction: the longest commitment in frames, the 
 integer-scale display, the worst measured stage, the layer that answers "can the player stand here",
 and the equal-`y` tie-break. `UNRESOLVED` is legal only with the name of the person who owns the
 decision and the date it is due — and the work stops on that row.
+
+**When an action works but feels weak, flat or weightless**, use `references/game-feel.md`: shake, hit-stop, squash and flash in
+three sizes, with code for Godot and the browser.
 
 ## Anti-default table — each row names the field that forbids it
 

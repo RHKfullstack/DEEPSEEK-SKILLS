@@ -145,6 +145,15 @@ that is the purpose of the update. `junk-explorer.mjs` carries the same bounded 
 the successor sweep to the rest of the machine. It judges junk by what a path is and how old its
 newest content is, never by which tool made it. The default window is the same 24 hours.
 
+**When it runs — the mandatory first working step.** The owner's standing grant covers `--apply`
+on the first working turn of every new session or resumed session, before reading project source,
+editing, running a build or test, or opening the task's own sink. The run writes into the
+session-start sink `<workspace>\.work\<YYYY-MM-DD>-session-start-<HHmm>\out\junk-explorer` and its
+one-line cleanup status is shown before the project work starts. Pure greetings and plain questions
+that touch no project path do not trigger it; it runs once per session. A report-only run happens
+only when the owner explicitly asks for a dry run. Exit `1` reports locked/refused entries and the
+task continues without retrying them another way; exit `2` is a usage or I/O error.
+
 | # | Automatic class | Guards re-checked at apply time | Record |
 |---|---|---|---|
 | 1 | expired `.work/<run>/` in a discovered project | delegated to `sink-retention.mjs`, so section 2c guards 1 to 7 all run; the project's dated `<date>-drive-junk-sweep` sink holds the record | project manifest, plan, journal and `.work/retention-log.jsonl`; explorer journal `purge-work-runs` summary |

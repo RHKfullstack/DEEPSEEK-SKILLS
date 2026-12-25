@@ -187,6 +187,10 @@ matched` and exits non-zero on any mismatch.
 `scripts/junk-explorer.mjs` (with `junk-scan.mjs`) scans whole roots, so its removals happen outside
 the project that runs it and are not validated by `organizer-gate.mjs`. Its own record is the proof:
 
+- The mandatory session-start sweep opens `<workspace>\.work\<YYYY-MM-DD>-session-start-<HHmm>\` and
+  writes the explorer's three files into its `out\junk-explorer\`; the sink's `MANIFEST.md` lists
+  them as `keep` rows with the command as evidence. The one-line cleanup status is shown to the
+  owner before any project work and repeated in the final reply.
 - `--out <dir>` receives `junk-report-<date>.md`, `junk-result-<date>.json` and
   `junk-journal-<date>.jsonl`.
 - Each expired `.work` run is removed by `sink-retention.mjs` in its own project, so that project's

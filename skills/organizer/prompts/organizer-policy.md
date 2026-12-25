@@ -77,8 +77,9 @@ stays on disk and is named with the check that would resolve it — write the pl
 Then apply under the item's safety class: S0 read-only, always allowed; S1 reversible and journalled,
 inside the shown plan; S2 regenerable, under one batch approval quoting item count and total bytes; S3
 irreversible, confirmed per item, **by name**, after the plan was shown. Evidence raises a class and
-nothing lowers it, and "clean up when you are done" authorizes the plan, never an S3 item. The
-successor sweep in Rule O5 is the one standing grant, and it covers an expired run and nothing else. No trash CLI
+nothing lowers it, and "clean up when you are done" authorizes the plan, never an S3 item. The owner has given two standing grants: the drive-wide
+mandatory session-start sweep in Rule O6 and the successor sweep in Rule O5. Each covers only
+its named classes and nothing else. No trash CLI
 on the host raises **S2** candidates to S3, per item; **S1 stays S1**, because its recovery is the sink
 plus the journal. The banned command forms are in `safety.md`; a refusal is the answer, never a reason
 to re-run the removal another way.
@@ -122,7 +123,7 @@ bytes, and when bytes are the goal, offer the choices and let the owner pick.
 
 ## Rule O5 — The successor sweep: an expired run is purged by the next run
 
-The owner grants one automatic removal, and only for one class of item. A run — a directory directly
+For run directories the owner grants one automatic removal, and only for that one class of item. A run — a directory directly
 under `<workspace>/.work/` named `YYYY-MM-DD-<slug>` — expires 24 hours after its newest file when no
 keep reason holds, and the next run removes it with
 `node <skill-base>/scripts/sink-retention.mjs --root <workspace> --sink <workspace>/.work/<run> --apply`,
@@ -138,26 +139,80 @@ reported and never retried by another command. A `keep` row protects an item onl
 open: to keep something past the window, `promote` it into the project tree or pin the run with
 `.keep`. The report lists every purged run with its bytes and every kept run with its reason.
 
-## Rule O6 — The drive-wide junk explorer: stale junk outside the workspace is cleaned too
+## Rule O6 — Mandatory session-start junk sweep: clean the drives BEFORE working on the project
 
-AI sessions sometimes write outside their workspace. Junk is judged by what it is and how old it is,
-not by which tool made it. When the owner asks to clean junk on C: or D: or anything outside the
-workspace, run the installed explorer and report what it did:
+The owner's standing instruction: junk is judged by what it is and how old it is, not by which tool
+made it, and even when the work is not ours, stale junk that is no longer used is cleaned. This is
+the FIRST WORKING STEP of every new session, not a cleanup you wait for the owner to request.
 
-    node <skill-base>/scripts/junk-explorer.mjs --roots "C:\;D:\" --out <run-sink>/out/junk-explorer --apply
+### When it fires
 
-Without `--apply` it only reports. Under the owner's standing grant it removes only (1) expired dated
-`.work/<run>/` directories in any project it discovers under the roots, under Rule O5's keep reasons,
-through `sink-retention.mjs` itself; (2) old top-level entries of the user's TEMP folder, any file or
-folder of any tool whose newest content is older than the window; (3) old top-level entries of the
-harness `~/.dsh/tmp` scratch folder; and (4) old generated scratch folders beside a `.work` sink
-(`test-results`, `playwright-report`, `test-output`, `coverage`, `tmp`, `scratch`, `temp` when git
-does not track them; dated children of a legacy `work/` folder). Links and reparse points are never
-followed; a locked entry fails and is reported, never retried another way. Review-only and never
-removed by the explorer: downloaded tool installer archives, the harness `~/.dsh/attachments` store,
-and untracked scratch files in git projects; report them with size and age and let the owner name
-what to remove. The explorer writes `junk-report-<date>.md`, `junk-result-<date>.json` and
-`junk-journal-<date>.jsonl` into `--out`, one planned and one result journal line per direct removal.
+- On the first working turn of EVERY new session or resumed session, BEFORE the first action on the
+  project: before reading project source, editing or writing files, running a build, test, install
+  or dev server, or creating the task's own run sink.
+- Pure greetings, thanks and plain conversation questions that touch no project path are not working
+  turns; answer them directly. As soon as the session will touch a project or create a file, the
+  sweep runs first.
+- Run it once per session. If this session already ran the sweep, do not rerun it on later turns;
+  later on-demand cleans are the optional case below.
+- The owner's standing grant covers `--apply` here. Do not ask for confirmation in each session.
+  Report-only only when the owner explicitly says "dry run" or "report only".
+
+### The mandatory first action
+
+Open the session-start run sink `<workspace>\.work\<YYYY-MM-DD>-session-start-<HHmm>\` with the
+usual `raw/ tmp/ out/ logs/ quarantine/` folders and `MANIFEST.md`, then run the installed explorer
+BEFORE any other project tool call:
+
+    node <skill-base>/scripts/junk-explorer.mjs --roots "C:\;D:\" --hours 24 --out "<workspace>\.work\<YYYY-MM-DD>-session-start-<HHmm>\out\junk-explorer" --apply
+
+(`<skill-base>` is this plugin's installed folder, e.g.
+`C:\Users\admin\.dsh\profiles\desktop\node_modules\dsh-skill-organizer\`; `<workspace>` is the
+`Current working directory` from the runtime context.) Add the three files under
+`out\junk-explorer\` to the sink's `MANIFEST.md` as `keep` rows with the command as evidence. On a
+later turn of the same session the sink and report are already there; do not create a second one.
+
+Then, before starting the project work, print a one-line cleanup status to the user:
+`Cleanup before work: N .work runs, M temp/scratch entries, X bytes reclaimed, K entries left (locked/refused); review-only stores untouched. Report: <path>.`
+If nothing was stale, say so (`Cleanup before work: nothing stale; report: <path>`). Include the same
+one-line status in the final reply. This makes the sweep visible instead of silent.
+
+### What `--apply` cleans (same bounded classes as before)
+
+Under the 24-hour window, through the explorer:
+1. expired dated `.work/<run>/` directories in every project discovered under the roots, under
+   Rule O5's keep reasons, through `sink-retention.mjs` itself;
+2. old top-level entries of the user's TEMP folder — any file or folder of any tool whose newest
+   content is older than the window;
+3. old top-level entries of the harness `~/.dsh/tmp` scratch folder;
+4. old generated scratch folders beside a `.work` sink (`test-results`, `playwright-report`,
+   `test-output`, `coverage`, `tmp`, `scratch`, `temp` when git does not track them; dated children
+   of a legacy `work/` folder).
+
+Links and reparse points are never followed; tracked files are never removed. A locked entry fails,
+is reported, and is not retried another way. NEVER removed by the explorer: downloaded tool
+installer archives under `~/GameTools/_downloads`, the harness `~/.dsh/attachments` store, and
+untracked scratch files in git projects. Report review-only sizes and let the owner name what to
+remove. The explorer writes `junk-report-<date>.md`, `junk-result-<date>.json` and
+`junk-journal-<date>.jsonl` into `--out`, one planned and one result journal line per direct
+removal.
+
+### How to treat its exit codes
+
+- `0`: the sweep ran and everything selected was removed. Continue the project work.
+- `1`: at least one entry was locked, refused or failed its purge. This is NOT a reason to stop the
+  task or to retry by hand: read the last lines of the report, count entries left, report them in
+  the cleanup line, and continue the project work. Never delete a refused path with another command.
+- `2`: usage or I/O error. Fix the invocation once (usually a missing `--out` or a folder that
+  cannot be created) and rerun; if it still fails, report the error, do not bypass the cleanup with a
+  manual deletion, and continue the task without claiming the machine is clean.
+
+### On-demand sweeps later
+
+When the owner explicitly asks to clean junk on C: or D: or anywhere outside the workspace during
+the session, run the same command again into a new dated sink (or the current run sink's
+`out\junk-explorer`). Without `--apply` it only reports. The rest of the organizer (plan, manifest,
+journal, quarantine, backups) still governs any deletion outside the explorer's four bounded classes.
 
 ## Precedence
 

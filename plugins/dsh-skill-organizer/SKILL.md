@@ -3,9 +3,12 @@
 Pinned, always-on workspace hygiene for agent work: one artifact sink, one class per artifact, one
 gated deletion path, and a named disposition for every backup. This skill decides WHERE a file an
 agent creates may live, WHAT its status is afterwards, and HOW a removal is gated. It never deletes
-on its own authority: the plan is automatic, the irreversible step is not. The one owner-granted
-exception is the successor sweep (`### Sink retention — the successor sweep` below): a finished run
-expires, and the next run removes it.
+on its own authority: the plan is automatic, the irreversible step is not. Two owner-granted sweeps
+are automatic. The FIRST WORKING STEP of every new session is the drive-wide junk explorer
+(`### Drive-wide junk explorer — leftovers outside the workspace` below): before reading or touching
+the project, it cleans stale junk across `C:\` and `D:\` whatever tool made it. The per-project
+successor sweep (`### Sink retention — the successor sweep` below) then removes a finished run 24
+hours after its newest file.
 
 The rule underneath every other rule: the workspace the user opens tomorrow is part of the
 deliverable. A run that produced the right answer and left the tree worse is not finished.
@@ -44,6 +47,7 @@ Fires on any row below. The action is immediate, in the same turn as the trigger
 
 | Trigger (observed, not guessed) | What the organizer does |
 |---|---|
+| First working turn of every new session, before ANY project action (reading project files, editing or writing, build, test, install, dev server, or opening the task's own run sink) | **MANDATORY session-start sweep.** Open `<workspace>\.work\<YYYY-MM-DD>-session-start-<HHmm>\`, run the drive-wide junk explorer with `--apply --out <that sink>\out\junk-explorer` FIRST, then print the one-line cleanup status before starting the project work. Do not wait for the owner to ask. Pure greetings and plain questions that touch no project path are exempt; run it once per session. |
 | About to create any file that is not a deliverable the user named: probe script, test, scrape dump, screenshot, log, JSON export, generated fixture | Open the run sink first (see `## The artifact sink`), then write there. Nothing is created at the repo root. |
 | About to open a run sink, before the first write of the task | Run the successor sweep (see `### Sink retention — the successor sweep`): it purges the expired runs of this project, reports what it kept and why, and never delays the task. |
 | The owner asks to clean junk on C: or D:, or anything outside the workspace | Run the drive-wide junk explorer (`### Drive-wide junk explorer — leftovers outside the workspace`) with `--out <sink>/out/junk-explorer --apply`; report-only without `--apply`. It cleans stale junk regardless of which tool made it. |
@@ -192,14 +196,39 @@ outside the test tree is still a finding with a proposed route (`## Placement is
 
 AI sessions sometimes write outside their workspace: a TEMP profile a gate forgot to delete, a
 `.work` folder under a mistyped path, a stray project folder. The successor sweep above is per
-project; the junk explorer covers the drives:
+project; the junk explorer covers the drives.
 
-    node <skill-base>/scripts/junk-explorer.mjs --roots "C:\;D:\" --out <run-sink>/out/junk-explorer --apply
+**MANDATORY FIRST WORKING STEP of every new session.** On the first turn that will touch a project
+(reading project files, editing or writing, build, test, install, dev server, or opening the task's
+own run sink), BEFORE any of those actions:
 
-Without `--apply` it only reports (and writes nothing). With `--apply --out <dir>` it writes
-`junk-report-<date>.md`, `junk-result-<date>.json` and `junk-journal-<date>.jsonl` into that folder.
-`--roots` picks the folders or drives to walk (default `C:\;D:\`), `--hours` the window (default 24),
-`--max-depth` how deep to look for `.work` (default 6). `--json` gives the full lists.
+1. Open the session-start sink `<workspace>\.work\<YYYY-MM-DD>-session-start-<HHmm>\` with its usual
+   `raw/ tmp/ out/ logs/ quarantine/` and `MANIFEST.md`.
+2. Run the installed explorer with `--apply` into that sink, as the first project tool call:
+
+       node <skill-base>/scripts/junk-explorer.mjs --roots "C:\;D:\" --hours 24 --out "<workspace>\.work\<YYYY-MM-DD>-session-start-<HHmm>\out\junk-explorer" --apply
+
+3. Add the three files under `out\junk-explorer\` to the sink's `MANIFEST.md` as `keep` rows with the
+   command as evidence, then print one line before doing any project work:
+   `Cleanup before work: N .work runs, M temp/scratch entries, X bytes reclaimed, K entries left (locked/refused); review-only stores untouched. Report: <path>.`
+   If nothing was stale: `Cleanup before work: nothing stale; report: <path>`. Repeat the same line in
+   the final reply.
+
+- Do NOT wait for the owner to ask for a cleanup; this is the standing grant. Do not start by reading
+  the repo, editing files, running tests or creating the task's own sink before the sweep finishes.
+- Pure greetings, thanks and plain questions that touch no project path are exempt. Once the sweep
+  ran in this session, do not rerun it on later turns or in a second sink; on-demand sweeps are
+  still allowed when the owner asks.
+- Exit `0`: continue. Exit `1`: some entries were locked or refused; they are reported and NOT a
+  reason to stop — report their count and continue, never delete a refused path another way. Exit
+  `2`: usage or I/O error; fix the invocation once and retry, or report it honestly.
+- Only when the owner explicitly asks for a dry run, omit `--apply`; it then only reports and writes
+  nothing. Without `--apply --out <dir>` is optional for a report.
+
+The explorer writes `junk-report-<date>.md`, `junk-result-<date>.json` and
+`junk-journal-<date>.jsonl` into `--out`. `--roots` picks the folders or drives to walk (default
+`C:\;D:\`), `--hours` the window (default 24), `--max-depth` how deep to look for `.work` (default
+6). `--json` gives the full lists; the default report prints the summary and top rows.
 
 **Automatic under the owner's standing grant** — junk is judged by what it is and how old it is,
 not by which tool made it. The only requirement is that its newest content is older than the window
@@ -569,9 +598,11 @@ before stage 3 has happened, and stage 6 is not a summary written from memory �
   An instruction earlier in the session — "clean up when you are done", "feel free to delete the
   junk", a standing preference — authorizes the *plan*, never the item. It does not replace the
   confirmation ([neat-freak](https://github.com/KKKKhazix/khazix-skills)).
-- The successor sweep is the one standing grant the owner has given for a class of item, and it
-  covers an expired run and nothing else (`### Sink retention — the successor sweep`). It is no
-  licence to remove anything else without the confirmation that names it.
+- The owner has given two standing grants, each covering only its named classes and nothing else:
+  the mandatory session-start drive sweep (`### Drive-wide junk explorer — leftovers outside the
+  workspace`) for stale junk across the drives, and the successor sweep (`### Sink retention — the
+  successor sweep`) for expired runs. Neither is a licence to remove anything else without the
+  confirmation that names it.
 - After Phase B, no further destructive step is chained from the same confirmation. A new
   irreversible item needs a new confirmation.
 
@@ -739,6 +770,9 @@ These stop the run. They are not warnings to weigh, and they add to `## Red flag
 - An empty directory that fails any of the seven settlement conditions is queued for settlement anyway.
 - The successor sweep exits `1` or `2`: a purge failed, or a guard refused a target. Report the
   script's line for that run and continue the task; never retry the removal with another command.
+- The drive-wide junk explorer exits `1` in the mandatory session-start sweep: locked/refused entries
+  were left. Report their count in the cleanup line and continue the task; never delete a refused
+  path another way. Exit `2` is a usage/I/O error: fix the invocation once, then report it honestly.
 - The sweep's report names a run the owner wants kept. Pin it with an empty `.keep` file in that run
   directory before any further sweep runs.
 

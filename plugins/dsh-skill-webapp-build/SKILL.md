@@ -262,3 +262,7 @@ Say so in the report instead of implying it.
 3. The screenshots in `.work/app-check/` were opened and show the app the owner asked for.
 4. If the look is in scope, the `ui-design` gate passes as well.
 5. The report lists the screens, the flows, how the data is stored, anything deliberately left out and why, and what the gate cannot prove.
+
+## Sink retention
+
+Every `check-app.mjs` run passes `--out .work/<YYYY-MM-DD>-<slug>/out/app-check`. The undated `.work/app-check/` folder is not used, because the successor sweep removes only dated runs.

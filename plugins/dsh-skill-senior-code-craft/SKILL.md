@@ -233,6 +233,10 @@ Stop and report — do not guess, invent, or quietly widen scope:
 - The four `reader` answers are ones a stranger could give after five minutes.
 - The commit log reads as one named change, not "fix" or "update" — a reviewer's check; the gate cannot see commit granularity.
 
+## Sink retention
+
+`craft.json` lives at `.work/<YYYY-MM-DD>-<slug>/out/craft.json`. When a later review must read its waiver reasons, the file is copied into the project tree, or its run is pinned with an empty `.keep` file in the run directory.
+
 ## Sources — verified live 2026-10-29, re-checked 2026-12-10
 
 - [Google style guides](https://google.github.io/styleguide/) — per-language conventions with rationale.

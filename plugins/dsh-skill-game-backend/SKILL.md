@@ -389,6 +389,10 @@ contiguous chain), not that two concurrent transactions never interleave. It can
 limiter is deployed, a backup restores, or an operator's audit export is complete. Those are
 `senior-data-migration-safety`, `senior-reliability-review` and audit territory.
 
+## Sink retention
+
+A drill result that must outlive its run is copied into the project's `docs/`, or its run is pinned with an empty `.keep` file in the run directory. The successor sweep purges a finished run 24 hours after its newest file.
+
 ## Sources
 
 `references/sources.md`.

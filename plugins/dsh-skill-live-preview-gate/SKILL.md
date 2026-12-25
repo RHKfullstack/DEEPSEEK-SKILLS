@@ -239,3 +239,7 @@ Each returned HTTP 200 to a HEAD request on 2026-12-10; re-check before relying 
   pattern.
 - [MDN — local testing server](https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Tools_and_setup/set_up_a_local_testing_server)
   — the static-server command and its bind flag.
+
+## Sink retention
+
+`PREVIEW.json` and `artifact.diff` live under `.work/<YYYY-MM-DD>-<slug>/preview/`. The record must outlive the preview, so once `--stage ship` passes it is copied into the project tree, or the run is pinned with an empty `.keep` file in the run directory. A run whose approval is still pending is pinned the same way.

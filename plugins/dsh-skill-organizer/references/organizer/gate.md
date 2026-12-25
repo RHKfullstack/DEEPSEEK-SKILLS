@@ -111,6 +111,29 @@ Every finding carries a stable code. The code names the rule, not the symptom, s
 | `B-BUDGET` | warning: a retention budget is stated at the top |
 | `B-BUDGET-EXCEEDED` | a scope over its stated budget has a plan in the same turn |
 
+## The successor sweep's record
+
+`sink-retention.mjs` is a removal like any other, so it writes into the same artifact set and the
+same checks read it back. For each run it purges it appends:
+
+- a `MANIFEST.md` row — class `disposable`, safety class `S3`, disposition `purge`, and an evidence
+  cell that quotes the measured newest file time and the window;
+- a plan row in the sink's plan file — `action` `purge`, `undo` `none`, `bytes` the measured integer,
+  `confirmed-by` `owner standing grant: sink retention (24 h)` and `confirmed-at` the day the owner
+  granted it. A plan written by an agent with the seven plain columns gains the two confirmation
+  columns, and its rows stay as they were;
+- a journal line — `action` `purge`, `class` `S3`, `undo` `none`, with the same two confirmation
+  fields, written before the removal runs.
+
+So `P-CONFIRM`, `J-CONFIRM`, `J-UNPLANNED`, `P-MANIFEST-MISSING` and `P-MANIFEST-CLASS` all pass for a
+swept sink, which `sink-retention-selftest.mjs` proves by running this gate on the swept fixture. The
+confirmation fields of these rows are filled by the owner's standing grant and never by a per-item
+confirmation; the gate cannot tell the two apart, and only this one class of row carries the grant.
+
+Beside the artifact set the sweep writes `<project-root>/.work/retention-log.jsonl` (one line per
+purged run, kept after every run is gone) and `<sink>/out/sink-retention-<YYYY-MM-DD>.md` (its
+report). Neither is read by this gate: the log sits outside any sink, and the report is prose.
+
 ## What the gate deliberately does not check
 
 An honest checker names its blind spots; otherwise a pass is over-trusted.
@@ -147,3 +170,15 @@ Builds one complete correct set, one warning-only set, one no-artifact-set case 
 (manifest, plan, journal, backups, sink name), then asserts exit codes and expected finding codes. It
 prints `RESULT: PASS - n/n cases matched` and exits non-zero on any mismatch. The fixtures are written
 under the path given, so they land inside the organizer sink rather than at a project root.
+
+## Proving the successor sweep
+
+    node <skill-base>/scripts/sink-retention-selftest.mjs --out <run-sink>/tmp/sink-retention-fixtures
+
+Builds a project with one expired run and one run per keep reason (handoff, unfinished plan, pending
+marker, `.keep` pin, `promote` row, protected quarantine file, recent, latest, a citation from a
+project file, a tracked file, a junction), a sink with an agent-written seven-column plan, and the
+usage and `--sink` refusal cases. It asserts that report mode writes nothing, that `--apply` removes only the expired run,
+that the junction's target survives, that the manifest, plan, journal and project log hold the purge,
+and that `organizer-gate.mjs` exits `0` on the swept sink. It also holds four keep-reason cases for a git repository inside a run (a `.git` directory, a `.git` file pointing at a linked worktree's gitdir, a `.GIT` spelling in another letter case, and a bare `mirror.git` directory), and refuses a `--sink` given as a junction into a run with exit `2` before writing any record or removing anything. It also proves that `--apply` with a named-but-missing dated `--sink` creates that sink and exits `0`, that an existing undated directory passed as `--sink` exits `2` and removes nothing, and that a dangling junction named as `--sink` exits `2` without a stack trace and removes nothing. It prints `RESULT: PASS - 29/29 checks
+matched` and exits non-zero on any mismatch.

@@ -295,6 +295,10 @@ Stop and report; do not design around it, do not label a guess as unverified and
 - `organizer` — where `renders/`, the contact sheet and the report live. Generated artifacts go to the
   run sink, not the repository tree.
 
+## Sink retention
+
+Renders live in `<set-dir>/renders/` in the project tree; pass `--shots <dir>` to the checker when they are elsewhere. `SET-REPORT.md` and the contact sheet are copied into the project tree, or the run is pinned with an empty `.keep` file in the run directory.
+
 ## 13. Sources
 
 - [Lucide — icon design guide](https://lucide.dev/guide/design/icon-design-guide) — fetched

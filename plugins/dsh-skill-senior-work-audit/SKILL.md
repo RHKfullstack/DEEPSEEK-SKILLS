@@ -212,6 +212,10 @@ Mechanical. A bullet with no check does not belong here.
 7. **Camouflage and SHA drift.** A regenerated client or lockfile buries the three meaningful hunks; squash, rebase and cherry-pick change the SHA. Audit the generator input and the tree that ships.
 8. **The narrowed scope, and severity by feeling.** "I read the two files I opened" is the most common failure of all — `Audited: no` with an owner is honest, silence is not. `High` because it felt important is the other half; the matrix is the answer.
 
+## Sink retention
+
+`AUDIT-REPORT.md` and `AUDIT-CHECKLIST.md` are copied into the project tree when the owner keeps them, or the run is pinned with an empty `.keep` file in the run directory. A clean checkout made for the audit goes under `.work/<run>/tmp/` and is removed with the run.
+
 ## Sources
 
 - [NIST SP 800-218 SSDF v1.1](https://csrc.nist.gov/pubs/sp/800/218/final) — review and verification as distinct practices; a self-reported "done" is an input, never a result.

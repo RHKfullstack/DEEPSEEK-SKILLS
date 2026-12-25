@@ -46,7 +46,15 @@ beneath them are protected at every level: the engine's protected-set predicate 
 re-checks that predicate at apply time. A plan row naming anything under `.work/` is a defect in the
 plan, not a decision to weigh — drop it, list it as protected, regenerate. That includes a sink
 subdirectory whose own contents happen to look like scratch: the sink holds the run's record, so it is
-never swept by the sweep.
+never swept by the sweep. One thing does remove a run: the successor sweep (skill body,
+`### Sink retention — the successor sweep`), which purges a dated run 24 hours after its newest file
+when no keep reason holds, and only through `scripts/sink-retention.mjs`.
+
+A run is a directory named `YYYY-MM-DD-<slug>` directly under `.work/`. Nothing else there is ever
+removed by the sweep: the fixed folders some gates keep directly under `.work/` (`character/`,
+`app-check/`, `game-runtime/`, `likeness/`, `place/`, `place-check/`), a loose file such as
+`.work/playtest.md`, and a folder whose name is not a run name are gate state, and the sweep lists
+them under "not runs" and leaves them.
 
 Rules:
 
@@ -122,7 +130,8 @@ explicit `keep` in the MANIFEST, copied — not silently moved.
 | A one-off probe or experiment | `.work/<run>/tmp/` | the test tree — a probe is not a test |
 | A raw capture or scrape dump | `.work/<run>/raw/` | the repo root; the same folder as its analysis |
 | Analysis of a capture | `.work/<run>/out/`; promote to `docs/<area>/` only when the user wants it kept | mixed in with `raw/` |
-| A screenshot or test artifact from a finished run | the sink; promote only what the user names | a top-level `test-results/` that grows forever |
+| A screenshot or test artifact from a finished run | the sink; promote only what the user names; the run is purged by the successor sweep 24 hours after its newest file | a top-level `test-results/` that grows forever |
+| A record a later run or the owner must read after this run (a design record, a signed-off audit, an evidence file) | the project tree, copied with a `promote` row in `MANIFEST.md`; or its run is pinned with an empty `.keep` file | the sink alone, where the successor sweep removes it |
 | A research note the user asked to keep | `docs/<area>/<topic>.md` | the repo root; the sink |
 | A backup archive | the backups directory, with a row in `BACKUPS.md` | the repo root next to source files |
 | A generated report | the sink `out/`, or the project's existing reports directory | a new top-level directory per report |

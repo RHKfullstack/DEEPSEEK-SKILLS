@@ -248,6 +248,10 @@ These were **not** executed on the host that wrote this revision. Confirm the fl
 - `gh repo view --json visibility` and the branch-protection API: not run here.
 - The failure modes this skill prevents are stated as checks in the rule map, the live controls, the phases and the stop conditions; none is repeated here as a list.
 
+## Sink retention
+
+The kept report goes to `docs/security/` in the project tree. The files under `.work/<run>/out/` are regenerable drafts from `docs/security/hardening-register.json`, and the successor sweep removes them with the finished run.
+
 ## Sources
 
 - [CIS Benchmarks](https://www.cisecurity.org/cis-benchmarks) - the check / remediation / audit structure this skill follows.

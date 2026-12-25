@@ -12,8 +12,8 @@ export function apply(ctx) {
   ctx.effect(() =>
     ctx.skills.register({
       name: "organizer",
-      description: "Use whenever work creates files, and before any cleanup, handover or disk-pressure complaint. Always-on - load it on every turn. Ships a workspace gate over one artifact sink, a classified manifest, a deletion plan and its undo journal, with a named disposition per backup.",
-      whenToUse: "Use whenever work creates files - test files, scrape dumps, research output, screenshots, reports, backups - and before or after any cleanup, tidy-up, deep-clean, handover, disk-pressure or 'hugaw ang workspace' complaint; always-on: load it on every turn.",
+      description: "Use whenever work creates files, and before any cleanup, handover or disk-pressure complaint. Always-on - load it on every turn. Ships a workspace gate over one artifact sink, a classified manifest, a deletion plan and its undo journal, a named disposition per backup, and a successor sweep that purges a finished run 24 hours after its newest file.",
+      whenToUse: "Use whenever work creates files - test files, scrape dumps, research output, screenshots, reports, backups - and before or after any cleanup, tidy-up, deep-clean, handover, disk-pressure or 'hugaw ang workspace' complaint; always-on: load it on every turn, and run its successor sweep when a run sink is opened.",
       source: "dsh-skill-organizer",
       resourceBase: { kind: "directory", path: BASE + "/references/organizer" },
       content: BODY,

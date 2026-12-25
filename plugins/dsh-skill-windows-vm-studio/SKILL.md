@@ -257,6 +257,10 @@ sink.
 | Trusting a remembered download URL | `E013`: the saved probe must contain `200` and the matching `Content-Length` |
 | Reporting done with the gate red | this file's first line |
 
+## Sink retention
+
+The ISO is downloaded once to a path outside the sinks (for example `<project>\tools\win11-eval.iso`) and reused by later runs. A run that still owns a live VM, its password file or its shared folder is pinned with an empty `.keep` file in the run directory, and the take and its record are copied out of the sink before the VM is torn down.
+
 ## Sources
 
 - Local binary, this fleet: `%ProgramFiles%\Oracle\VirtualBox\VBoxManage.exe` `7.2.20r175154` — every

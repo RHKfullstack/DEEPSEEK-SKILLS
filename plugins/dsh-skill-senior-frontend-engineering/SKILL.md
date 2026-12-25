@@ -265,6 +265,10 @@ of presenting the gate as a correctness proof.
 | `scripts/measure-bundle.mjs` | gzip measurement; emits the `chunks` array budget.json consumes |
 | `fixtures/README.md` | the pass and fail cases with exact commands and exit codes |
 
+## Sink retention
+
+Captures and the Lighthouse JSON are written under `.work/<YYYY-MM-DD>-<slug>/raw/`. When the gate exits 0, its evidence file is copied into the project tree, or the run is pinned with an empty `.keep` file in the run directory. Evidence that still holds `TODO` marks the run unfinished, so the run stays pinned until the evidence is complete.
+
 ## Sources
 
 - [WCAG 2.2](https://www.w3.org/TR/WCAG22/) - AA success criteria behind the accessibility checks.

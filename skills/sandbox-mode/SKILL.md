@@ -173,3 +173,7 @@ Stop and report - the ladder ended, so say so:
 7. **The gate exits 2.** The record is malformed and nothing was judged - fix the JSON.
 8. **The work would touch a system the owner did not point you at.** That is a scope question for
    the owner, not a sandbox target.
+
+## Sink retention
+
+Every capture and record name in this skill is relative to the run sink: `ENGAGEMENT.json`, `keys.log`, `capture.jpg` and the scrape store are written under `.work/<YYYY-MM-DD>-<slug>/raw/`. An engagement record that must outlive the run is copied into the project tree, or the run is pinned with an empty `.keep` file in the run directory.

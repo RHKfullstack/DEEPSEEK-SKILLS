@@ -212,6 +212,10 @@ Stop and report instead of writing a number or a row you cannot source:
 - `senior-threat-model` - trust boundaries when the design introduces a new one.
 - `organizer` - where artifacts live. `net/` belongs in the game project tree, not in a scratch run.
 
+## Sink retention
+
+`drill.log` lives under `net/` in the project, never only under `.work/`: the successor sweep purges a finished run 24 hours after its newest file.
+
 ## Sources
 
 Inherited from revision 1.0.0 (verified live 2026-10-27); not re-fetched for 1.1.0.

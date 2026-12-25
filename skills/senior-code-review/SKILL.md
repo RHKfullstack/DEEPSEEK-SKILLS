@@ -257,6 +257,10 @@ Seven invariants the gate enforces, and each one closes a way a review fakes its
 | Reviewing a pre-rebase SHA | R14; stop S1/S4 |
 | A blocking comment nobody can resolve | R6 falsifier; stop S8 |
 
+## Sink retention
+
+The review record and `raw/<sha>.patch` are copied into the project tree, or their run is pinned with an empty `.keep` file in the run directory, when the record is cited after the run. The organizer's successor sweep purges a finished run 24 hours after its newest file.
+
 ## Sources
 
 - [Google Engineering Practices - Code Review](https://google.github.io/eng-practices/review/) - the reviewer standard, severity, and what to look for.

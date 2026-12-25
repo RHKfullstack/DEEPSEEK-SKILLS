@@ -257,6 +257,10 @@ fact. Those are log, deployment and audit evidence; say which ones you have.
 8. A gate that passes because its fixture was never run - the proof is the recorded
    exit code, not the file.
 
+## Sink retention
+
+`rng/stream-<date>.txt` is kept evidence: it lives in the project tree beside `rng/statistics.json`, never only in the run sink, because the statistics file cites its path and digest.
+
 ## Sources
 
 Not re-fetched in this upgrade (2026-12-10); verify before citing in a submission.

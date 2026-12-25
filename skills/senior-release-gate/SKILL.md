@@ -225,6 +225,10 @@ Free-text `evidence=` is not path-checked, deliberately — evidence often cites
 paths a release runner cannot resolve, and a false failure teaches people to bypass the gate. The
 authoritative path keys are checked; the evidence locator is checked for *form*.
 
+## Sink retention
+
+Every evidence path the checker reads (the changelog, the config diff, the restore log) is a committed project file, never a path under `.work/<run>/`. The successor sweep purges a finished run 24 hours after its newest file, and a cited sink path fails the record afterwards.
+
 ## Sources
 
 - [Google SRE Workbook](https://sre.google/workbook/table-of-contents/) — release engineering,

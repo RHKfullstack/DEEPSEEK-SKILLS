@@ -226,3 +226,7 @@ exit code, or an approval into existence.
 - The evidence block in the reply is that file, copied — not retyped, not summarised.
 - The verdict is `DONE` or `DONE WITH CAVEATS`; every `UNAVAILABLE` row appears in `Not verified`.
 - A `NOT DONE` reply carries no block: it carries the failing command and what the next attempt needs.
+
+## Sink retention
+
+`DELIVERY-CHECK.md` is copied into the project tree when the owner keeps it, or its run is pinned with an empty `.keep` file in the run directory. The sink copy alone is removed by the successor sweep 24 hours after the run's newest file.

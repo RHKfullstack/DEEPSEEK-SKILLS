@@ -200,6 +200,10 @@ a threat is real, that a control works, that a mermaid diagram renders, or that 
 command passes. A path can point at the wrong file. Those are the peer reviewer's job and the
 named verification's job; the gate exists so a paragraph cannot stand in for either.
 
+## Sink retention
+
+Every path the model cites is a committed repository path, never `.work/<run>/…`. The checker re-reads each cited path, and the organizer's successor sweep purges a finished run 24 hours after its newest file, so a cited sink path fails the model afterwards.
+
 ## Sources
 
 | Source | Used for |

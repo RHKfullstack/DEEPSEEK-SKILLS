@@ -337,3 +337,7 @@ node <skill>/scripts/check-job-inventory.mjs JOB-INVENTORY.json --repo . --signo
 - [Laravel Queues](https://laravel.com/docs/11.x/queues) — `tries`, `backoff`, `timeout`, `retry_after`, `failed_jobs`, uniqueness, batches, `queue:restart`.
 - [Laravel Horizon](https://laravel.com/docs/11.x/horizon) — supervisors, balancing, metrics, `horizon:terminate`.
 - [Laravel task scheduling](https://laravel.com/docs/11.x/scheduling) — `withoutOverlapping`, `onOneServer`, `schedule:list`.
+
+## Sink retention
+
+The job inventory is written under `.work/<YYYY-MM-DD>-<slug>/`. While it is a draft, and until `--signoff` passes, its run is pinned with an empty `.keep` file in the run directory; a signed-off `JOB-INVENTORY.json` is copied into the project tree.

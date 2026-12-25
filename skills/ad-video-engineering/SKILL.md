@@ -284,6 +284,10 @@ with `.srt` and a poster that is not frame 0.
 - final independent audit -> `senior-work-audit` + `project-quality-chain`
 - artifact placement and hashing -> `organizer`
 
+## Sink retention
+
+The run root is the organizer sink `.work/<YYYY-MM-DD>-<slug>/`, never a bare `work/<run>/`. `comp/`, `segments/`, rejected takes and assembly intermediates are disposable with that run. The film, its `.srt`, the poster, `anchors.csv` with its hash and `OWNER_SIGNOFF.md` live in the project tree, and while a film waits for the owner's signature its run is pinned with an empty `.keep` file in the run directory.
+
 ## Sources
 
 - Screen Studio animation model: https://screen.studio/guide/animations

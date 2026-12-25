@@ -171,3 +171,7 @@ no second CI snippet.
 
 There is no external standard being cited here: this is a project convention and the owner sets it.
 What is not a convention is the mechanism - one declared language, one gate, one recorded exit code.
+
+## Sink retention
+
+The deferred-rename list in `.work/<run>/out/code-language-report.md` is copied into a tracked file in the project before the run ends, or its run is pinned with an empty `.keep` file in the run directory. The organizer's successor sweep purges a finished run 24 hours after its newest file, and a `keep` row does not stop it.

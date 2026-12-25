@@ -466,3 +466,7 @@ measurement:
 
 Anything else that came from a remembered convention rather than this file's arithmetic is
 `unverified` and must be recorded as such in the record's `decisions`, not presented as a fact.
+
+## Sink retention
+
+The design record and its screenshots are read by later runs. The record lives in the project tree with its shots beside it, or its run is pinned with an empty `.keep` file in the run directory; a record left in the sink alone is removed by the successor sweep 24 hours after the run's newest file.

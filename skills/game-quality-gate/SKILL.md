@@ -334,6 +334,10 @@ The ref is that path relative to the consumer's own artifact root:
   the gate just enforced - commonly cited as `../perf/quality-gate-capture.md` from a `client/` dir.
   Do not hand-write it; do not restate the numbers in the consumer.
 
+## Sink retention
+
+`.work/playtest.md` is fixed gate state, not a dated run, so the successor sweep never removes it. The playtest pictures and the save copy go under `.work/<YYYY-MM-DD>-<slug>/raw/` and are removed with that finished run 24 hours after its newest file.
+
 ## Sources
 
 Not re-fetched in this revision: treat these URLs as `unverified` here. They were verified live

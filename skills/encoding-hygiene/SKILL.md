@@ -3,7 +3,6 @@ name: encoding-hygiene
 description: Use whenever writing files from a shell or script, when text shows a-circumflex-euro or a-dash, when a skill or config silently fails to parse, or when a validator reports a BOM. Ships a byte-level gate (scripts/scan.mjs) that fails the build on a BOM, invalid UTF-8 or a mojibake signature.
 ---
 
-
 # Encoding Hygiene
 
 <!-- deliberate-mojibake-examples -->
@@ -295,6 +294,10 @@ this machine.
   five-minute scan away: write one file with the surface under test, then `scan.mjs` it.
 - The incident figures (**36 days**, 11 bodies, 2026-11-25) are the owner's record, not a
   measurement this audit can reproduce.
+
+## Sink retention
+
+The scan report, the repair snapshot and the audit record are written under `.work/<YYYY-MM-DD>-<slug>/`; `out\encoding-scan.json` is relative to that run, never to the shell's current directory. The successor sweep purges that run 24 hours after its newest file.
 
 ## Sources
 

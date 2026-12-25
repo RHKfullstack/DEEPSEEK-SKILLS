@@ -251,6 +251,10 @@ evidence block itself is `project-quality-chain`; this skill supplies the artifa
 | server authority, tick rate, prediction, reconciliation | `game-netcode` |
 | the done/ship evidence block | `project-quality-chain` |
 
+## Sink retention
+
+The replay log and every capture or threshold file an artifact cites are project files under the client directory. A sink capture is copied there before an artifact cites it, because the successor sweep purges a finished run 24 hours after its newest file.
+
 ## Sources
 
 Not re-fetched in this revision — treat the URLs as `unverified` here. They were verified live

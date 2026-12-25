@@ -128,6 +128,10 @@ A finished job does not get an updated handoff; it gets a replaced one. Open the
 - No secret value in the file; a masked identifier only.
 - When the work closed, the file was **cleared and replaced**, or removed and the owner told — and the reply said which.
 
+## Sink retention
+
+A run holds a live handoff only while `HANDOFF.md` sits at its root; the organizer's successor sweep keeps that run. A dated `HANDOFF-YYYY-MM-DD-<name>.md` archive keeps only itself, so a run that must survive on an archive alone is pinned with an empty `.keep` file in the run directory.
+
 ## Sources — verified 2026-12-10
 
 - [Anthropic — Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) — context rot as the attention budget depletes; compaction; structured note-taking (a persisted notes file read back after a reset) as the mechanism this skill formalizes.

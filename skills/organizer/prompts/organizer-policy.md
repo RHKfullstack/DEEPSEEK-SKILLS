@@ -77,7 +77,8 @@ stays on disk and is named with the check that would resolve it — write the pl
 Then apply under the item's safety class: S0 read-only, always allowed; S1 reversible and journalled,
 inside the shown plan; S2 regenerable, under one batch approval quoting item count and total bytes; S3
 irreversible, confirmed per item, **by name**, after the plan was shown. Evidence raises a class and
-nothing lowers it, and "clean up when you are done" authorizes the plan, never an S3 item. No trash CLI
+nothing lowers it, and "clean up when you are done" authorizes the plan, never an S3 item. The
+successor sweep in Rule O5 is the one standing grant, and it covers an expired run and nothing else. No trash CLI
 on the host raises **S2** candidates to S3, per item; **S1 stays S1**, because its recovery is the sink
 plus the journal. The banned command forms are in `safety.md`; a refusal is the answer, never a reason
 to re-run the removal another way.
@@ -87,7 +88,7 @@ to re-run the removal another way.
 Never plan, move or remove what the protected set names: tracked files and git internals; secrets and
 keys; database and dump files; contracts, dependencies, application data (`storage/app/**`,
 `public/uploads/**`) and retention trees; the last copy of a backup family; the run sink `.work/` and
-every descendant of it; anything the user named as wanted; any path outside the project. A plan
+every descendant of it, except a run that expired under Rule O5; anything the user named as wanted; any path outside the project. A plan
 containing one is invalid: drop the row, list it as protected, regenerate. `safety.md` holds the full
 membership table with the check command per group.
 
@@ -118,6 +119,24 @@ copy has no restore evidence — an unverified newer backup leaves the older one
 a restore drill restored a file and a hash matched; that drill is a person's recorded action, nothing
 here runs one. A reversible move frees no disk space: say that rather than implying a cleanup freed
 bytes, and when bytes are the goal, offer the choices and let the owner pick.
+
+## Rule O5 — The successor sweep: an expired run is purged by the next run
+
+The owner grants one automatic removal, and only for one class of item. A run — a directory directly
+under `<workspace>/.work/` named `YYYY-MM-DD-<slug>` — expires 24 hours after its newest file when no
+keep reason holds, and the next run removes it with
+`node <skill-base>/scripts/sink-retention.mjs --root <workspace> --sink <workspace>/.work/<run> --apply`,
+run right after the sink is opened and before the task's own writes. A keep reason is: the run is
+current, latest (it holds the newest file of the sink) or recent (younger than 24 hours); `HANDOFF.md`
+sits at its root; `MASTER_PLAN.md` has an unchecked task or `PLAN_STATE.md` has no plan; a record at
+its root carries a pending marker; an empty `.keep` file sits at its root or a `promote` row still has
+its target; a text file in the project outside `.work/`, or another run's handoff or plan, cites it; git tracks a file inside
+it; it is or contains a junction or symbolic link; a git repository sits inside it (a `.git` directory or file, any case, or a bare `*.git` directory); its path is too long to write into a plan row; its `quarantine/` holds a secret, key or database
+file. A project file cites a run when a text file outside `.work/`, or another run's handoff or plan,
+names `.work/<run>`. The sweep never touches anything else under `.work/` and never another project; a failure is
+reported and never retried by another command. A `keep` row protects an item only while its run is
+open: to keep something past the window, `promote` it into the project tree or pin the run with
+`.keep`. The report lists every purged run with its bytes and every kept run with its reason.
 
 ## Precedence
 

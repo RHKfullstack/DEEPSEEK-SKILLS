@@ -146,3 +146,7 @@ absent. Add a `CTX: - basis[rule.id]: <why it applies>` line plus `[rule.id]` te
 `AC` and `V`; IDs alone are insufficient. Record the rule ID, the changed path, the actual command or
 manual check, the observed result, and the limits. Planned, implemented, passed and unavailable are
 different labels - never label an unavailable check passed.
+
+## Sink retention
+
+A completed plan does not keep its run: `PLAN_EVIDENCE.md` is copied to `docs/plans/`, or the run is pinned with an empty `.keep` file in the run directory, when the evidence must outlive it. A plan with an unchecked `- [ ] Part n` row, or a `PLAN_STATE.md` without its `MASTER_PLAN.md`, marks the run unfinished, and the organizer's successor sweep keeps that run.

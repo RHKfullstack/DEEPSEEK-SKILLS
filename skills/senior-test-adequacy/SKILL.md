@@ -290,3 +290,7 @@ evidence — **PW.8, "Test Executable Code to Identify Vulnerabilities and Verif
 PW.8.1–PW.8.2**, not PW.7 (which is code review): [NIST SP 800-218 SSDF v1.1](https://csrc.nist.gov/pubs/sp/800/218/final).
 Real dependencies instead of doubles at the boundary: [Testcontainers](https://testcontainers.com/).
 Consumer contracts: [Pact](https://docs.pact.io/). Order randomisation: [pytest-randomly](https://github.com/pytest-dev/pytest-randomly).
+
+## Sink retention
+
+Once the gate exits 0, `ADEQUACY.md` and `mutation-report.json` are copied to `docs/verification/`, or the run is pinned with an empty `.keep` file in the run directory. `tmp/change.patch`, `tmp/prefix` and the mutation worktree are removed before the run ends (`git worktree remove --force`, then `git worktree prune`). A `*.adequacy-backup` file beside a source module is never removed by any sweep.

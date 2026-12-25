@@ -3,7 +3,9 @@
 Pinned, always-on workspace hygiene for agent work: one artifact sink, one class per artifact, one
 gated deletion path, and a named disposition for every backup. This skill decides WHERE a file an
 agent creates may live, WHAT its status is afterwards, and HOW a removal is gated. It never deletes
-on its own authority: the plan is automatic, the irreversible step is not.
+on its own authority: the plan is automatic, the irreversible step is not. The one owner-granted
+exception is the successor sweep (`### Sink retention — the successor sweep` below): a finished run
+expires, and the next run removes it.
 
 The rule underneath every other rule: the workspace the user opens tomorrow is part of the
 deliverable. A run that produced the right answer and left the tree worse is not finished.
@@ -43,6 +45,7 @@ Fires on any row below. The action is immediate, in the same turn as the trigger
 | Trigger (observed, not guessed) | What the organizer does |
 |---|---|
 | About to create any file that is not a deliverable the user named: probe script, test, scrape dump, screenshot, log, JSON export, generated fixture | Open the run sink first (see `## The artifact sink`), then write there. Nothing is created at the repo root. |
+| About to open a run sink, before the first write of the task | Run the successor sweep (see `### Sink retention — the successor sweep`): it purges the expired runs of this project, reports what it kept and why, and never delays the task. |
 | About to write a test, a probe, a script, or a capture | Decide the class **from the content you are about to write**, not from the name: probe to the sink `tmp/`, a real test to the test tree, a capture to `raw/`. Record the choice and its evidence in `MANIFEST.md`. |
 | A file was created under a name that implies no test — `check.*`, `try.*`, `scratch.*`, `temp.*`, or the user's own wording for a throwaway — but its content is test-like | It is a test for placement purposes. Route it by content (see `## Placement is decided by content`): the test tree if a runner collects it, the sink `tmp/` if it is a probe. It must not sit where the build reads source from. |
 | A directory is empty, or became empty after this run's moves | Settle it in the same sweep when every condition in `## Settling empty folders` holds. The owner authorizes this: an empty folder that nothing uses is removed, not deferred. |
@@ -129,6 +132,61 @@ Sink rules:
    organization ([organizing-project-folders](https://github.com/FlyFission/nuclear-grade-context-engineering)).
    The rules, tree and worked examples live in `paths.md`.
 
+### Sink retention — the successor sweep
+
+The owner grants one automatic removal, and only for one class of item: **a finished run expires
+24 hours after its newest file, and the next run removes it.** The owner set the window on
+2026-12-25 (a first answer of 14 days was too long for his projects) and chose no size budget. The
+sweep is done by one script and nothing else:
+
+    node <skill-base>/scripts/sink-retention.mjs --root <project-root> --sink <project-root>/.work/<YYYY-MM-DD>-<slug> --apply
+
+Run it right after the sink is opened and before the task's own writes. Without `--apply` the same
+command only reports. Add `--json` when a compact summary is wanted, and `--hours <n>` only when the
+owner names another window for one sweep. A failure of the sweep is reported in one line and the task
+continues; a failed removal is never retried with another command.
+
+What it removes: only a directory directly under `<project-root>/.work/` whose name is
+`YYYY-MM-DD-<slug>`. It never touches another project, a loose file under `.work/`, or a fixed folder a
+gate keeps there (`.work/character/`, `.work/app-check/`, `.work/game-runtime/`, `.work/likeness/`):
+those are gate state, not runs.
+
+A run stays, and the report names the reason, when any one of these holds:
+
+| Keeps the run | Reason |
+|---|---|
+| it is the sink of the session running the sweep | `current` |
+| it holds the newest file of the sink; the latest run is never touched | `latest` |
+| its newest file is younger than the window; a run directory's own time does not count | `recent` |
+| `HANDOFF.md` sits at its root: the handoff is live | `handoff` |
+| `MASTER_PLAN.md` has an unchecked task, or `PLAN_STATE.md` has no `MASTER_PLAN.md` | `plan` |
+| a record at its root (`*.md`, `*.json`, `*.yaml`) carries a pending marker: an unchecked box, a `status:` line, or a status key that is pending, draft, open, blocked, awaiting, paused or baseline | `pending` |
+| an empty `.keep` file sits at its root, or its `MANIFEST.md` has a `promote` row whose target still exists | `pinned` |
+| a text file in the project outside `.work/`, or another run's `HANDOFF.md`, `MASTER_PLAN.md` or `PLAN_STATE.md`, cites `.work/<run>` | `referenced` |
+| git tracks a file inside it | `tracked` |
+| it is, or contains, a junction or symbolic link: never traversed, never removed | `reparse` |
+| a git repository sits inside it — a `.git` directory or file (a linked worktree), in any letter case — or a bare `*.git` directory: unpushed work may be there, and the owner decides | `nested-repo` |
+| its absolute path is longer than 255 characters, so a purge row could not be written into the plan safely | `long-path` |
+| its `quarantine/` holds a secret, key or database file | `quarantine-protected` |
+
+What a `keep` row means now. A `keep` row protects an item while its run is open; the measured
+projects marked nine runs in ten `keep`, so a `keep` row cannot keep a run alive. To keep an item past
+the window, give it a `promote` row and copy it into the project tree, or pin the whole run with an
+empty `.keep` file in the run directory. The report lists every kept run with its reason, so a pin or a
+pending marker the owner no longer wants is his to clear.
+
+The record. The sweep writes the same artifact set as any other removal, so `organizer-gate.mjs`
+validates it: a `MANIFEST.md` row, a plan row whose `confirmed-by` is the standing grant and whose
+`confirmed-at` is the day it was given, and a journal line written before each removal. It also
+appends one line per purged run to `<project-root>/.work/retention-log.jsonl`, which outlives every
+run, and writes its report to `<sink>/out/sink-retention-<YYYY-MM-DD>.md`. The report also lists
+untracked files outside the sink whose names look like agent scratch (screenshots, dumps, probes);
+those are listed and never removed, and they still need the plan and the per-item confirmation.
+
+Test files. A probe in a run's `tmp/` and a capture in its `raw/` are removed with the run. A real
+test in the project's test tree is a tracked deliverable and is never touched. A test-content file
+outside the test tree is still a finding with a proposed route (`## Placement is decided by content`).
+
 ### The artifact set and the gate
 
 Four artifacts above are structured data, so the set is checked, not described. Templates ship in
@@ -164,8 +222,14 @@ fake are in `gate.md`.
 `doctor`, `--confirm`, `--purge` and `minLevel` are vocabulary from the housekeeping CLI this skill was
 split from; this plugin ships none of those commands. The confirmation is the plan row's
 `confirmed-by`/`confirmed-at`, the raise is a gate finding, and `<skill-base>/scripts/organizer-gate.mjs`
-is the only command it ships. `untracked-work` is a reason for the evidence column, never a fourth
+is the only gate command it ships beside the successor-sweep scripts listed below. `untracked-work` is a reason for the evidence column, never a fourth
 class.
+
+The successor sweep ships beside the gate: `scripts/sink-retention.mjs` (the sweep), with
+`retention-scan.mjs`, `retention-record.mjs` and `retention-tables.mjs` as its read and record halves,
+and `scripts/sink-retention-selftest.mjs`, which proves it on fixtures under
+`<run-sink>/tmp/sink-retention-fixtures` and prints `RESULT: PASS - 29/29 checks matched`. What the
+sweep writes into the artifact set is described in `gate.md`.
 
 ## Placement is decided by content
 
@@ -268,7 +332,7 @@ written. The class decides whether the item may appear in a deletion plan at all
 | Class | Test that decides it | Gate |
 |---|---|---|
 | `disposable` | A command recorded in the MANIFEST regenerates it, or the run is finished and nothing outside the sink references it | May be planned for removal, then gated by its safety class |
-| `keep` | The user named it; git tracks it; the MANIFEST marks it a deliverable; another file, config, or tool references it | Never planned for removal. The plan lists it under "kept" |
+| `keep` | The user named it; git tracks it; the MANIFEST marks it a deliverable; another file, config, or tool references it | Never planned for manual removal while its run is open. The plan lists it under "kept"; an expired run is still removed as a whole by the successor sweep unless the item is promoted or the run is pinned with `.keep` |
 | `unsure` | Provenance or referencing unknown; a name-based guess is the whole evidence | Not planned. Resolve by reading the referencing file, `git log --follow -- <path>`, or one question — then re-classify |
 
 Rules:
@@ -343,7 +407,8 @@ the journal, not git, is the record.
 
 Classification says whether an item may be removed. The safety class says how the removal is gated.
 The two are orthogonal: a `disposable` item still carries a safety class, and a `keep` item carries
-none because it is never planned.
+none because it is never planned for manual removal. An expired run is the one class of item the
+successor sweep removes without a per-item plan row (see `### Sink retention — the successor sweep`).
 
 | Class | Meaning | Gate | Example |
 |---|---|---|---|
@@ -381,7 +446,11 @@ row, list it under "protected, not planned" with the matching reason, and regene
 - Project contracts and entry points: `README*`, `LICENSE*`, `CHANGELOG*`, `CONTRIBUTING*`, `docs/**`, `package.json`, `composer.json`, `requirements.txt`, `go.mod`, `Cargo.toml`, lockfiles, `Dockerfile`, `.github/workflows/**`, `.gitlab-ci.yml`, migration directories.
 - Dependency and toolchain trees the package manager owns: `vendor/`, `node_modules/`, `.venv/`, `venv/`, `__pycache__/`, `.next/`, `dist/` and `build/` where a manifest declares them.
 - Retention trees and release state: `retain/**`, `preserve/**`, `archive/**`, release branches, tags.
-- The run sink `.work/` — MANIFEST.md, the journal, the transcript and `raw/` captures. A plan row for those is a defect. `tmp/` and `out/` of a finished run are S2-removable, exactly as the S2 example states.
+- The run sink `.work/` — MANIFEST.md, the journal, the transcript and `raw/` captures of every run
+  that has not expired. A plan row for those is a defect. `tmp/` and `out/` of a finished run are
+  S2-removable, exactly as the S2 example states. An **expired** run is the one exception: the
+  successor sweep removes the whole run under the owner's standing grant, and only through
+  `scripts/sink-retention.mjs` (`### Sink retention — the successor sweep`).
 - The current run's `MANIFEST.md`, and the agent's own scratchpad and transcript.
 - Single copies: the last remaining copy in a backup family, and any item whose removal would leave a scope with no restore point.
 - Anything the user named in this conversation as wanted.
@@ -389,7 +458,8 @@ row, list it under "protected, not planned" with the matching reason, and regene
 
 ### The live-runtime carve-out
 
-The list above has exactly one deliberate exception, and it is narrow. Application data is protected
+Beyond the expired run already noted on the run-sink row, the list above has one deliberate
+exception, and it is narrow: the live-runtime carve-out below. Application data is protected
 at every level; the app's **regenerable runtime state** is not, because a runaway log directory would
 otherwise have no supported way to be cleared at all.
 
@@ -440,6 +510,9 @@ before stage 3 has happened, and stage 6 is not a summary written from memory �
   An instruction earlier in the session — "clean up when you are done", "feel free to delete the
   junk", a standing preference — authorizes the *plan*, never the item. It does not replace the
   confirmation ([neat-freak](https://github.com/KKKKhazix/khazix-skills)).
+- The successor sweep is the one standing grant the owner has given for a class of item, and it
+  covers an expired run and nothing else (`### Sink retention — the successor sweep`). It is no
+  licence to remove anything else without the confirmation that names it.
 - After Phase B, no further destructive step is chained from the same confirmation. A new
   irreversible item needs a new confirmation.
 
@@ -524,7 +597,7 @@ enough to act in the common case.
 | `paths.md` | layout and naming, depth limits, the artifact-sink tree, the content signals that decide test versus probe, empty-folder conditions, right and wrong placement examples |
 | `safety.md` | safety classes, protected set and the live-runtime carve-out, the no-trash-CLI raise, empty-folder settlement gate, gate matrix, journal and undo contract, the `rm -rf $VAR` incident class, why `git clean -x/-X/-d` is banned |
 | `backups.md` | retention classes, disposition vocabulary, keep-latest retention with its safety floor, ISO-date naming, the 3-2-1 rule, the restore drill |
-| `gate.md` | the artifact gate's 63 check codes, what each proves, its exit codes, and the limits it refuses to fake |
+| `gate.md` | the artifact gate's 63 check codes, what each proves, its exit codes, the limits it refuses to fake, and the record the successor sweep writes into the same artifact set |
 
 These five files ship in this skill's resource base directory, `references/organizer/` inside the
 plugin package, which the loader reports as the skill's base directory. Resolve each filename above
@@ -556,6 +629,14 @@ against that base.
   work in progress. It is banned here.
 - "Just this once, without a plan — it is obvious." An unplanned delete is the incident class. The
   plan is one file write.
+- "The sink is protected, so old runs stay for ever." A run is protected while it is open or a keep
+  reason holds; an expired run is purged by the successor sweep, whose report says which runs
+  stayed and why.
+- "The record is safe in `.work/`." It is safe for the window and no longer. A record that must
+  outlive its run is copied into the project tree with a `promote` row, or its run is pinned with
+  `.keep`.
+- "I will delete the old run myself, it is faster." A hand-typed removal is the incident class. The
+  sweep script is the only way an expired run is removed.
 - "The repository was already messy before I started." Then the inventory proves it, and the plan
   is scoped to what the user confirms. Prior mess is not a licence.
 
@@ -577,6 +658,9 @@ Stop and re-plan when any of these is true.
 - An agent-created file sits at the repo root and the user did not name it.
 - A `keep` whose only evidence is the agent's own recollection.
 - A closeout report that lists removed items without a stage 5 verification command behind each one.
+- An expired run removed by any command other than `scripts/sink-retention.mjs`.
+- A record the owner needs left only inside a run about to expire, with no `promote` row and no
+  `.keep` pin.
 - An S1 move with no journal entry, or an undo instruction that cannot be executed verbatim.
 
 ## Stop conditions — the artifact gate
@@ -594,6 +678,10 @@ These stop the run. They are not warnings to weigh, and they add to `## Red flag
 - A backup row is `supersede` or `remove` while its scope has no newer verified copy: the family is
   reported as blocking and nothing in it is planned.
 - An empty directory that fails any of the seven settlement conditions is queued for settlement anyway.
+- The successor sweep exits `1` or `2`: a purge failed, or a guard refused a target. Report the
+  script's line for that run and continue the task; never retry the removal with another command.
+- The sweep's report names a run the owner wants kept. Pin it with an empty `.keep` file in that run
+  directory before any further sweep runs.
 
 ## Sources
 

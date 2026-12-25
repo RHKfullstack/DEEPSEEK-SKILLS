@@ -195,3 +195,7 @@ Stop and report; do not fill the gap with a guess.
 - No exclusion exists without an owner and a date.
 - `docs/quality/GATE-EVIDENCE.md` carries the guaranteed / not-guaranteed table, and the not-guaranteed half is not empty.
 - Anything you could not verify is listed as `unavailable: <reason>` in the manifest or the guarantee statement - not as a pass.
+
+## Sink retention
+
+Gate logs are written under `.work/<YYYY-MM-DD>-<slug>/logs/`, never to the undated `.work/quality-gate/logs/`, so the organizer's successor sweep removes them with the finished run 24 hours after its newest file.

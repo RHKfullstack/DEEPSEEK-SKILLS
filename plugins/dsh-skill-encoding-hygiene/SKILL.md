@@ -291,6 +291,10 @@ this machine.
 - The incident figures (**36 days**, 11 bodies, 2026-11-25) are the owner's record, not a
   measurement this audit can reproduce.
 
+## Sink retention
+
+The scan report, the repair snapshot and the audit record are written under `.work/<YYYY-MM-DD>-<slug>/`; `out\encoding-scan.json` is relative to that run, never to the shell's current directory. The successor sweep purges that run 24 hours after its newest file.
+
 ## Sources
 
 - [WHATWG Encoding Standard](https://encoding.spec.whatwg.org/) — the windows-1252 byte-to-codepoint

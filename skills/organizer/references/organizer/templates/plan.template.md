@@ -11,7 +11,10 @@ Nothing in "Removal candidates" runs before the user has seen this file. S0 work
 `path` is a full absolute path, a literal, and appears verbatim in the command that runs. `bytes` is a
 measured integer, or `-` for an empty directory. `undo` is runnable verbatim for S1, the regenerating
 command for S2, and exactly `none` for S3. `confirmed-by` / `confirmed-at` stay `-` unless the safety
-class is S3, where they record the per-item confirmation given after this plan was shown.
+class is S3, where they record the per-item confirmation given after this plan was shown. A
+successor-sweep purge row (written by `sink-retention.mjs`) is the one exception: its confirmation
+fields hold the owner's standing grant `owner standing grant: sink retention (24 h)` and the day it
+was given, `2026-12-25`.
 
 | path | bytes | class | safety class | action | undo | evidence | confirmed-by | confirmed-at |
 |---|---|---|---|---|---|---|---|---|
@@ -25,7 +28,7 @@ class is S3, where they record the per-item confirmation given after this plan w
 Required section, even when empty. One line per protected item and the reason it was not planned.
 
 - `<root>\.env` — credentials and identity; protected at every class.
-- `<root>\.work\<run>\raw\` — the run's captures; the sink record is never a plan row.
+- `<root>\.work\<run>\raw\` — the captures of a live run; a live run's record is never a plan row. Only the successor sweep's own rows name an expired run directory.
 
 ## Unsure, deferred
 

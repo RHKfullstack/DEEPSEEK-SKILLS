@@ -218,6 +218,10 @@ Run it after editing the scanner. A gate that has never failed has not been test
 
 These commands are environment-dependent and were not executed on every host. Confirm them with `--help` before quoting them: `slsa-verifier verify-artifact`, `cosign verify`, `scorecard`. The `poetry install --no-update` form is not treated as the frozen-install equivalent; use the lockfile-backed install from `stack-index` for the target's Poetry version. Do not repeat any of these as fact without the `--help` output.
 
+## Sink retention
+
+After the verifier exits 0, `supply-chain-findings.md` and `reachability.md` are copied to `docs/security/` in the project, or the run is pinned with an empty `.keep` file in the run directory. The sink copy alone does not survive the successor sweep.
+
 ## Sources
 
 - [SLSA v1.1 levels and tracks](https://slsa.dev/spec/v1.1/levels) — Build and Source tracks; the level definitions used in Phase 4.

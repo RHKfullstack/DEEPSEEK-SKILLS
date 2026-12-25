@@ -350,3 +350,7 @@ node <skill>/scripts/check-reliability-record.mjs <record.json> --repo . --signo
 - [OpenTelemetry specification](https://opentelemetry.io/docs/specs/otel/) -- semantic conventions for correlated fields.
 - [PagerDuty Postmortems](https://postmortems.pagerduty.com/) and [PagerDuty Incident Response](https://response.pagerduty.com/) -- the public corpus and the response process.
 - [NIST SP 800-61r3](https://csrc.nist.gov/pubs/sp/800/61/r3/final) -- incident response recommendations to reconcile with the SRE process.
+
+## Sink retention
+
+The record lives at `.work/<YYYY-MM-DD>-<slug>/`. A signed-off record is copied into the project tree, or its run is pinned with an empty `.keep` file in the run directory, and the captures it cites are project paths.

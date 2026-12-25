@@ -272,3 +272,7 @@ version-dependent. This skill states them as starting points. Measure the target
 platform's current spec sheet, or record the value as `unverified` in the record's notes - do not
 present a remembered number as a measurement, and do not let the gate's default stand in for a client
 spec you never received.
+
+## Sink retention
+
+The design record, its exports and `DESIGN-BRIEF.md` are read by the next artifact in the family, so they are copied into the project tree before the run ends. A copy left in the sink keeps its run only while an empty `.keep` file sits in the run directory.

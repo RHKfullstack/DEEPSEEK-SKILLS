@@ -13,3 +13,7 @@ The server keeps no second tool catalogue. It calls the sibling `dsh-skill-game-
 Passwords and keys are stored outside git under `C:\Users\admin\GameTools\services\<project-hash>\` and are never returned in tool results or logs. PostgreSQL 18.7 and Redis 8.0.5 are used inside WSL Ubuntu under the `gametools` user and its own data directories, never the owner's ports 5432 or 6379. Nakama 3.42.0 uses the project's own PostgreSQL instance.
 
 Honest limits: Audacity 4.0.2 is open source and can be opened, but batch/export automation is not claimed. Krita and LibreSprite expose non-interactive export only. LibreSprite and Audacity install paths are unit-tested for missing-state reporting and checksum refusal, but their archives were not downloaded or extracted during Part A; Krita 5.3.5 and Nakama 3.42.0 were installed for real. The freshly installed plugin was loaded by DSH in the build session and `mcp__gametools__tools_status` answered; if a session does not list that tool, restart DSH so the final installed code is loaded.
+
+## Restore-point snapshots
+
+Restore-point snapshots (`refs/gametools/snapshots/*`) are never pruned automatically; remove an old one with `git update-ref -d <ref>`. Add `.work/` to the project's `.gitignore` before the first writing job, or the snapshot copies the whole sink into `.git/objects`.

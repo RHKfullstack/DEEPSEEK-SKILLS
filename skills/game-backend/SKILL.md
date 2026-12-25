@@ -3,8 +3,6 @@ name: game-backend
 description: Use when building a game server, adding accounts or a shop, or reviewing a backend that will hold player value. Ships an exported state package whose idempotency keys, mutation chains, audit joins and save versions a checker must accept.
 ---
 
-
-
 # Game Backend
 
 A game backend is a web backend with two hostile constraints: **every client is an attacker**, and
@@ -394,6 +392,10 @@ reproduce a race: it proves the *shape* that makes a dupe detectable (one key = 
 contiguous chain), not that two concurrent transactions never interleave. It cannot prove a rate
 limiter is deployed, a backup restores, or an operator's audit export is complete. Those are
 `senior-data-migration-safety`, `senior-reliability-review` and audit territory.
+
+## Sink retention
+
+A drill result that must outlive its run is copied into the project's `docs/`, or its run is pinned with an empty `.keep` file in the run directory. The successor sweep purges a finished run 24 hours after its newest file.
 
 ## Sources
 

@@ -186,6 +186,10 @@ Four mechanical obstructions, and a nice paragraph hits every one:
 - **`context-handoff`** owns the transfer document between sessions.
 - **`plannable`** owns `MASTER_PLAN.md` and the parts; the Lead maps parts to `W` workstreams.
 
+## Sink retention
+
+`DELEGATION-CONTRACT-W<n>.md`, `WRITE-SCOPE-MAP.md`, `AUDIT-W<n>.md` and `CHECKLIST.md` are cited after the run closes, so they are copied into the project tree, or their run is pinned with an empty `.keep` file in the run directory, before the reply reports them. The successor sweep purges a finished run 24 hours after its newest file.
+
 ## Sources — verified 2026-12-10
 
 - [Anthropic — Effective context engineering for AI agents](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)

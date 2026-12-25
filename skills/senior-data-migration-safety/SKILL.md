@@ -249,6 +249,10 @@ them:
    nothing about the same build under write traffic. Record the concurrent traffic in
    `target_table.clone_environment`; the gate cannot infer it.
 
+## Sink retention
+
+The manifest, the report, the restart transcript and the dump are copied into a project path that outlives the run, or the run is pinned with an empty `.keep` file in the run directory. The production-sized clone, the scratch restore database and its dump are dropped after the drill and the rollback release; they are not left on the server.
+
 ## Sources
 
 Verified in this plugin's build on 2026-12-10:

@@ -299,6 +299,10 @@ rather than described from memory. Whether `playedBy` is a real person who reall
 the reviewer's rows in `templates/design-review.md`; a pack that passes the gate and has no signed
 review is a validated document, not a validated game.
 
+## Sink retention
+
+`slice.capturePath`, the balance table and every `balance.rows[].source` are project-tree files outside `.work/`, and the evidence paths in `design/design-review.md` never point into `.work/`. The successor sweep purges a finished run 24 hours after its newest file, and a cited sink path fails afterwards.
+
 ## Sources — verified live 2026-12-10
 
 `references/sources.md`. No number in this skill is invented: the gate refuses a missing value rather than supplying one.

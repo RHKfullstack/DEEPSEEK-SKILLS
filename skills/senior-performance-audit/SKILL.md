@@ -182,6 +182,10 @@ All of these are mechanical, and each names the check that proves it:
 - The report was rendered from the record, and contains no measured number the record does not.
 - Any check that was not executed is `UNAVAILABLE` or `NOT_APPLICABLE` with its reason — never `PASSED`.
 
+## Sink retention
+
+`$RUN` is `.work/<YYYY-MM-DD>-<slug>/`, and profiler output such as `perf data` and `py-spy` output is written under its `raw/`. A record at `stage: baseline` is a paused state: the run is pinned with an empty `.keep` file in the run directory until `--stage=claim` passes.
+
 ## Sources
 
 - [Brendan Gregg — The USE Method](https://www.brendangregg.com/usemethod.html) and [The TSA Method](https://www.brendangregg.com/tsamethod.html) — utilisation, saturation, errors per resource; time on a resource against time waiting for it.

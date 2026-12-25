@@ -233,6 +233,10 @@ Stop and report, do not guess, when any of these is true:
   re-proven on any machine with ffmpeg. `--out` is required: point it at the run sink, never the repo
   root.
 
+## Sink retention
+
+`frames/`, `palette.png` and `sheet.png` are written under `.work/<YYYY-MM-DD>-<slug>/tmp/`. The rendered output is copied into the project tree, or its run is pinned with an empty `.keep` file in the run directory. `.work/character/<id>/character-report.json` is fixed gate state, not a dated run, and the successor sweep never touches it.
+
 ## Sources
 
 `references/sources.md`.

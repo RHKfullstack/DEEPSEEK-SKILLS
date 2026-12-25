@@ -288,3 +288,7 @@ go into a game.
 Whether the art is beautiful, whether two heroes really share a style, and whether the picture shows
 what the description says. The bytes prove a cut-out, illustrated image exists; a person looks at
 the screenshots (`live-preview-gate`) and decides whether it is good.
+
+## Sink retention
+
+Never record a path under `.work/<run>/` in `content/game-content.json`: the raw file, the cut-out, the clip and the model it cites are project-tree files. `.work/likeness/`, `.work/place/`, `.work/place-check/`, `.work/sound-board.html` and `.work/sound-board.json` are fixed gate state, not dated runs, and the successor sweep never touches them.

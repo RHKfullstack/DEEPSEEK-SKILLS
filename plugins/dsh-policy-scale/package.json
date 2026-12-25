@@ -1,8 +1,8 @@
 {
   "name": "dsh-policy-scale",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Always-on SMALL/LARGE/HEAVY scale policy plus the team:policy sentence rewrite that keeps it coherent.",
+  "description": "Always-on SMALL/LARGE/HEAVY scale policy with the ten-worker roster floor for LARGE and HEAVY teams, plus the team:policy sentence rewrite that keeps it coherent.",
   "type": "module",
   "main": "./index.js",
   "exports": {
@@ -19,7 +19,7 @@
   "dsh": {
     "id": "dsh-policy-scale",
     "name": "dsh-policy-scale",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "permissions": "skill registration",
     "bundle": {
       "patch": "./cordis.patch.yml"

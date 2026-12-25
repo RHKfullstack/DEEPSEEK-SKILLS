@@ -138,6 +138,27 @@ reported and never retried by another command. A `keep` row protects an item onl
 open: to keep something past the window, `promote` it into the project tree or pin the run with
 `.keep`. The report lists every purged run with its bytes and every kept run with its reason.
 
+## Rule O6 — The drive-wide junk explorer: stale junk outside the workspace is cleaned too
+
+AI sessions sometimes write outside their workspace. Junk is judged by what it is and how old it is,
+not by which tool made it. When the owner asks to clean junk on C: or D: or anything outside the
+workspace, run the installed explorer and report what it did:
+
+    node <skill-base>/scripts/junk-explorer.mjs --roots "C:\;D:\" --out <run-sink>/out/junk-explorer --apply
+
+Without `--apply` it only reports. Under the owner's standing grant it removes only (1) expired dated
+`.work/<run>/` directories in any project it discovers under the roots, under Rule O5's keep reasons,
+through `sink-retention.mjs` itself; (2) old top-level entries of the user's TEMP folder, any file or
+folder of any tool whose newest content is older than the window; (3) old top-level entries of the
+harness `~/.dsh/tmp` scratch folder; and (4) old generated scratch folders beside a `.work` sink
+(`test-results`, `playwright-report`, `test-output`, `coverage`, `tmp`, `scratch`, `temp` when git
+does not track them; dated children of a legacy `work/` folder). Links and reparse points are never
+followed; a locked entry fails and is reported, never retried another way. Review-only and never
+removed by the explorer: downloaded tool installer archives, the harness `~/.dsh/attachments` store,
+and untracked scratch files in git projects; report them with size and age and let the owner name
+what to remove. The explorer writes `junk-report-<date>.md`, `junk-result-<date>.json` and
+`junk-journal-<date>.jsonl` into `--out`, one planned and one result journal line per direct removal.
+
 ## Precedence
 
 `sandbox-mode` outranks this section for security-research, pentesting, reverse-engineering, scraping

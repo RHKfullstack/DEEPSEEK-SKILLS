@@ -138,6 +138,40 @@ What this means for the rest of this module:
 - **A refusal is final.** A guard refusal or a failed `rmSync` is reported for that one run; the sweep
   continues with the next and exits `1`. The removal is never retried by another command.
 
+## 2d. The drive-wide junk explorer: stale junk outside the workspace
+
+The owner's rule: even when the work is not ours, if it is junk and no longer used it is cleaned —
+that is the purpose of the update. `junk-explorer.mjs` carries the same bounded safety contract as
+the successor sweep to the rest of the machine. It judges junk by what a path is and how old its
+newest content is, never by which tool made it. The default window is the same 24 hours.
+
+| # | Automatic class | Guards re-checked at apply time | Record |
+|---|---|---|---|
+| 1 | expired `.work/<run>/` in a discovered project | delegated to `sink-retention.mjs`, so section 2c guards 1 to 7 all run; the project's dated `<date>-drive-junk-sweep` sink holds the record | project manifest, plan, journal and `.work/retention-log.jsonl`; explorer journal `purge-work-runs` summary |
+| 2 | top-level entry of the user's TEMP folder, file or folder, any name | direct child of the resolved TEMP path; not a link and no reparse inside a folder; newest file older than the window; the `--out` folder is not inside it | one `planned` and one `result` line in `junk-journal-<date>.jsonl` |
+| 3 | top-level entry of `~/.dsh/tmp` | direct child of the resolved `.dsh/tmp` path; same age and link guards | same journal, category `dsh-tmp` |
+| 4 | generated scratch beside a `.work` sink: `test-results`, `playwright-report`, `test-output`, `coverage`, `tmp`, `scratch`, `temp` | direct child of a discovered project root; name in that list; git does not track it when the project is a git repo; same age and link guards | same journal, category `project-scratch` |
+| 5 | dated `YYYY-MM-DD-<slug>/` child of a legacy `work/` folder beside a project | parent is exactly `<project>/work`; name matches the dated run pattern; same age and link guards; the `work/` parent stays | same journal, category `legacy-work-run` |
+
+Never entered or never automatic:
+
+- **Links and reparse points** (junctions, symlinks) at the entry or anywhere inside a folder; the
+  target is never measured or removed and the entry is skipped or refused.
+- **Review-only — listed with size and age, never removed by the explorer**: `~/GameTools/_downloads`
+  installer archives, the harness `~/.dsh/attachments` store, and untracked scratch files in git
+  projects whose names look like agent scratch.
+- **Anything tracked by git**, anything outside the four roots above, and any path the explorer
+  cannot re-verify against its guard at apply time.
+- **System directories** (`Windows`, `Program Files*`, `ProgramData`, `$Recycle.Bin`,
+  `System Volume Information`, `AppData`) are never entered by the `.work` discovery walk.
+- **Harness profile folders under `~/.dsh`** are never treated as project-scratch owners; their
+  `.work` runs still expire under section 2c, and only top-level `~/.dsh/tmp` entries are automatic
+  (class 3). The attachment store is review-only forever.
+
+A locked or in-use TEMP entry fails its removal, is recorded as `failed`, and the explorer exits `1`
+after finishing the rest; it is never retried by another command. The report says what was purged,
+what failed, and what is review-only.
+
 ## 3. The gate matrix
 
 | Class | Plan written | Plan shown to user | Approval required | Journal entry | Verification command required |

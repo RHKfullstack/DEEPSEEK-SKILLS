@@ -1,6 +1,6 @@
 ---
 name: organizer
-description: Use whenever work creates files, and before any cleanup, handover or disk-pressure complaint. Always-on - load it on every turn. Ships a workspace gate over one artifact sink, a classified manifest, a deletion plan and its undo journal, a named disposition per backup, and a successor sweep that purges a finished run 24 hours after its newest file.
+description: Use whenever work creates files, and before any cleanup, handover or disk-pressure complaint. Always-on - load it on every turn. Ships a workspace gate over one artifact sink, a classified manifest, a deletion plan and its undo journal, a named disposition per backup, a successor sweep that purges a finished run 24 hours after its newest file, and a drive-wide junk explorer for stale agent leftovers outside the workspace.
 ---
 
 [ORGANIZER — DeepSeek Harness Edition]
@@ -51,6 +51,7 @@ Fires on any row below. The action is immediate, in the same turn as the trigger
 |---|---|
 | About to create any file that is not a deliverable the user named: probe script, test, scrape dump, screenshot, log, JSON export, generated fixture | Open the run sink first (see `## The artifact sink`), then write there. Nothing is created at the repo root. |
 | About to open a run sink, before the first write of the task | Run the successor sweep (see `### Sink retention — the successor sweep`): it purges the expired runs of this project, reports what it kept and why, and never delays the task. |
+| The owner asks to clean junk on C: or D:, or anything outside the workspace | Run the drive-wide junk explorer (`### Drive-wide junk explorer — leftovers outside the workspace`) with `--out <sink>/out/junk-explorer --apply`; report-only without `--apply`. It cleans stale junk regardless of which tool made it. |
 | About to write a test, a probe, a script, or a capture | Decide the class **from the content you are about to write**, not from the name: probe to the sink `tmp/`, a real test to the test tree, a capture to `raw/`. Record the choice and its evidence in `MANIFEST.md`. |
 | A file was created under a name that implies no test — `check.*`, `try.*`, `scratch.*`, `temp.*`, or the user's own wording for a throwaway — but its content is test-like | It is a test for placement purposes. Route it by content (see `## Placement is decided by content`): the test tree if a runner collects it, the sink `tmp/` if it is a probe. It must not sit where the build reads source from. |
 | A directory is empty, or became empty after this run's moves | Settle it in the same sweep when every condition in `## Settling empty folders` holds. The owner authorizes this: an empty folder that nothing uses is removed, not deferred. |
@@ -192,6 +193,59 @@ Test files. A probe in a run's `tmp/` and a capture in its `raw/` are removed wi
 test in the project's test tree is a tracked deliverable and is never touched. A test-content file
 outside the test tree is still a finding with a proposed route (`## Placement is decided by content`).
 
+### Drive-wide junk explorer — leftovers outside the workspace
+
+AI sessions sometimes write outside their workspace: a TEMP profile a gate forgot to delete, a
+`.work` folder under a mistyped path, a stray project folder. The successor sweep above is per
+project; the junk explorer covers the drives:
+
+    node <skill-base>/scripts/junk-explorer.mjs --roots "C:\;D:\" --out <run-sink>/out/junk-explorer --apply
+
+Without `--apply` it only reports (and writes nothing). With `--apply --out <dir>` it writes
+`junk-report-<date>.md`, `junk-result-<date>.json` and `junk-journal-<date>.jsonl` into that folder.
+`--roots` picks the folders or drives to walk (default `C:\;D:\`), `--hours` the window (default 24),
+`--max-depth` how deep to look for `.work` (default 6). `--json` gives the full lists.
+
+**Automatic under the owner's standing grant** — junk is judged by what it is and how old it is,
+not by which tool made it. The only requirement is that its newest content is older than the window
+and the path is not a link:
+
+1. **Expired `.work/<run>/` directories** in any project discovered under the roots, under the same
+   keep reasons as the successor sweep. Each project is swept by `sink-retention.mjs` itself; a
+   project that still has expired runs gains one small dated sink `<date>-drive-junk-sweep` for the
+   record, and its `<project>/.work/retention-log.jsonl` gets the line. A project with no expired run
+   is not written to.
+2. **Old top-level entries of the user's TEMP folder**, any name, file or folder, whoever created it:
+   leaked browser profiles, Playwright and other tool temp dirs, installer files, spill and subprocess
+   dumps, crashed-tool extraction folders. Top-level only; links and reparse points are skipped; an
+   entry locked by a running process fails its removal and is reported and left.
+3. **Old top-level entries of the harness `~/.dsh/tmp` scratch folder**, such as the backend ops test
+   scratch written outside a project. The harness attachment store `~/.dsh/attachments` is not here:
+   it is session evidence and stays review-only.
+4. **Old generated scratch folders beside a `.work` sink** in a discovered project:
+   `test-results/`, `playwright-report/`, `test-output/`, `coverage/`, `tmp/`, `scratch/`, `temp/`
+   when git does not track them, and the dated `YYYY-MM-DD-<slug>/` children of a legacy `work/`
+   folder from the old ad-video layout. The legacy `work/` parent itself is left in place. Harness
+   profile folders under `~/.dsh` are not treated as projects here; only the `~/.dsh/tmp` entries in
+   point 3 are automatic.
+
+For every direct removal one `planned` journal line is written before it and one `result` line
+after. A refusal or failed removal is reported and the explorer exits `1`; it is never retried
+another way.
+
+**Review-only — listed, never removed by the explorer**: downloaded tool installer archives under
+`~/GameTools/_downloads`, the harness attachment store `~/.dsh/attachments`, and untracked scratch
+files inside git projects whose names look like agent scratch. These may still be useful or may be
+session evidence; report them with size and age and let the owner name what to remove. Nothing
+outside the four automatic classes is deleted by this script, and links and system directories are
+never entered.
+
+Its proof is `scripts/junk-explorer-selftest.mjs`: run it with `--out <run-sink>/tmp/junk-explorer-fixtures`;
+it prints `RESULT: PASS - 28/28 checks matched`. It covers a nested project, report mode writing
+nothing, recent TEMP and recent scratch untouched, old TEMP entries of any tool (files and folders)
+removed, a junction target surviving, review-only stores surviving, per-entry journal lines and a
+second apply finding nothing. The detail is in `safety.md` section 2d and `gate.md`.
+
 ### The artifact set and the gate
 
 Four artifacts above are structured data, so the set is checked, not described. Templates ship in
@@ -235,6 +289,11 @@ The successor sweep ships beside the gate: `scripts/sink-retention.mjs` (the swe
 and `scripts/sink-retention-selftest.mjs`, which proves it on fixtures under
 `<run-sink>/tmp/sink-retention-fixtures` and prints `RESULT: PASS - 29/29 checks matched`. What the
 sweep writes into the artifact set is described in `gate.md`.
+
+The drive-wide junk explorer ships with them: `scripts/junk-explorer.mjs` (the command),
+`junk-scan.mjs` (its read-only discovery and classification) and
+`scripts/junk-explorer-selftest.mjs`, which proves it under `<run-sink>/tmp/junk-explorer-fixtures`
+and prints `RESULT: PASS - 28/28 checks matched`.
 
 ## Placement is decided by content
 

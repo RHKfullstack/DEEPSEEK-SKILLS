@@ -182,3 +182,28 @@ usage and `--sink` refusal cases. It asserts that report mode writes nothing, th
 that the junction's target survives, that the manifest, plan, journal and project log hold the purge,
 and that `organizer-gate.mjs` exits `0` on the swept sink. It also holds four keep-reason cases for a git repository inside a run (a `.git` directory, a `.git` file pointing at a linked worktree's gitdir, a `.GIT` spelling in another letter case, and a bare `mirror.git` directory), and refuses a `--sink` given as a junction into a run with exit `2` before writing any record or removing anything. It also proves that `--apply` with a named-but-missing dated `--sink` creates that sink and exits `0`, that an existing undated directory passed as `--sink` exits `2` and removes nothing, and that a dangling junction named as `--sink` exits `2` without a stack trace and removes nothing. It prints `RESULT: PASS - 29/29 checks
 matched` and exits non-zero on any mismatch.
+## The drive-wide junk explorer
+
+`scripts/junk-explorer.mjs` (with `junk-scan.mjs`) scans whole roots, so its removals happen outside
+the project that runs it and are not validated by `organizer-gate.mjs`. Its own record is the proof:
+
+- `--out <dir>` receives `junk-report-<date>.md`, `junk-result-<date>.json` and
+  `junk-journal-<date>.jsonl`.
+- Each expired `.work` run is removed by `sink-retention.mjs` in its own project, so that project's
+  manifest, plan, journal and `retention-log.jsonl` carry the normal purge rows; the explorer journal
+  gets one `purge-work-runs` summary line per swept project.
+- Each direct removal (TEMP entry, `~/.dsh/tmp` entry, generated project scratch folder, legacy dated
+  `work/<run>` child) appends a `planned` line with path, bytes, files, newest time, rule and the two
+  grant fields before `rmSync`, then a `result` line with `status: purged`, `failed` or `refused`.
+- The automatic classes, the review-only stores and the guards are in `safety.md` section 2d.
+
+Prove it with:
+
+    node <skill-base>/scripts/junk-explorer-selftest.mjs --out <run-sink>/tmp/junk-explorer-fixtures
+
+The harness builds fixture drives, TEMP and home folders under `--out` and checks report mode writes
+nothing, old TEMP entries of any tool (files and folders) are removed, recent entries survive, old
+generated project scratch and a legacy dated `work/<run>` child are removed while the `work/` parent
+survives, links and their targets survive, review-only archives and attachments survive, and the
+journal holds one planned and one result line per direct removal. It prints
+`RESULT: PASS - 28/28 checks matched` and exits non-zero on any mismatch.
